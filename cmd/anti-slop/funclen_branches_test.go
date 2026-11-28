@@ -56,8 +56,6 @@ func TestCaseTableSyntax(t *testing.T) {
 			"\nfor range other {}\n_ = cases\n", 76},
 		{"assignment in a loop with an early exit", "var cases []int\n" +
 			"for range n {\nif n > 1 { break }\ncases = " + longCases + "\n}\nfor range cases {}\n", 78},
-		{"declaration preserved by an early exit", "cases := " + longCases +
-			"\nfor {\nif n > 0 { break }\ncases = nil\n}\nfor range cases {}\n", 0},
 		{"overwrite before an early exit counts", "cases := " + longCases +
 			"\nfor {\ncases = nil\nif n > 0 { break }\n}\nfor range cases {}\n", 78},
 		{"conditional loop with an early exit counts", "cases := " + longCases +
@@ -80,6 +78,14 @@ func TestCaseTableSyntax(t *testing.T) {
 			assertFunctionLengthOutput(t, "cases_test.go", header+tc.body+"}\n", want)
 		})
 	}
+}
+
+func TestFunctionLengthCountsTableBeforeLoopWithEarlyExit(t *testing.T) {
+	const header = "package example\nfunc test(n int) {\n"
+	table := "cases := []int{\n" + strings.Repeat("0,\n", 71) + "}\n"
+	const loops = "for {\nif n > 0 { break }\ncases = nil\n}\nfor range cases {}\n"
+	const want = "cases_test.go:2:1: funclen: function body is 78 lines; limit is 70\n"
+	assertFunctionLengthOutput(t, "cases_test.go", header+table+loops+"}\n", want)
 }
 
 func TestLabeledCaseRangeCountsLabelAndAssertions(t *testing.T) {

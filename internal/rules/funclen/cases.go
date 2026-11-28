@@ -37,14 +37,7 @@ func (found tables) addAdjacent(statements []ast.Stmt) {
 		if !ok {
 			continue
 		}
-		name := rangedName(loop.X)
-		if i >= 2 && startsWithBreak(previous) {
-			declared, table := assignedLiteral(statements[i-2], token.DEFINE)
-			if table != nil && declared == name {
-				found[table] = struct{}{}
-			}
-		}
-		found.addConditionalAssignments(previous, name)
+		found.addConditionalAssignments(previous, rangedName(loop.X))
 	}
 }
 
@@ -149,19 +142,6 @@ func assignedLiteral(statement ast.Stmt, operator token.Token) (string, *ast.Com
 		return "", nil
 	}
 	return local.Name, caseLiteral(assignment.Rhs[0])
-}
-
-func startsWithBreak(statement ast.Stmt) bool {
-	loop, ok := statement.(*ast.ForStmt)
-	if !ok || loop.Init != nil || loop.Cond != nil || len(loop.Body.List) == 0 {
-		return false
-	}
-	guard, ok := loop.Body.List[0].(*ast.IfStmt)
-	if !ok || guard.Init != nil || len(guard.Body.List) != 1 {
-		return false
-	}
-	exit, ok := guard.Body.List[0].(*ast.BranchStmt)
-	return ok && exit.Tok == token.BREAK && exit.Label == nil
 }
 
 func caseLiteral(expression ast.Expr) *ast.CompositeLit {

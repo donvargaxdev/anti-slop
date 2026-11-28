@@ -78,12 +78,10 @@ An `if` without an initializer immediately before the range can also supply the
 table. A branch qualifies when its sole statement assigns the literal to the
 ranged variable, as in `cases = []testCase{…}`. Both branches can qualify.
 
-A conditionless loop between the declaration and range can preserve the declared
-table when its first statement is an `if` whose body is a bare `break`. The loop
-and the `if` must have no initializer, so that the break can precede a later
-overwrite such as `cases = nil`. Literal lines count when the range uses an
-alias or a slice expression such as `cases[:]` or `cases[1:]`. Table literals
-assigned within a loop also count.
+Literal lines count when the range uses an alias or a slice expression such as
+`cases[:]` or `cases[1:]`. They also count when matching the table to the range
+would require following assignments through a loop, including when an early
+`break` could preserve the table for a later range.
 
 Only the physical lines spanned by case elements inside the literal's brace
 lines are exempt. The literal's brace lines, blank lines and comments between
