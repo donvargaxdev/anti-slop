@@ -45,6 +45,8 @@ import (
 	"github.com/donvargaxdev/anti-slop/internal/slices/count/stdin"
 	funclen "github.com/donvargaxdev/anti-slop/internal/slices/funclen/command"
 	recursion "github.com/donvargaxdev/anti-slop/internal/slices/recursion/command"
+	unitslast "github.com/donvargaxdev/anti-slop/internal/slices/unitslast/command"
+	unitslastloader "github.com/donvargaxdev/anti-slop/internal/slices/unitslast/loader"
 	"github.com/donvargaxdev/anti-slop/internal/version"
 )
 
@@ -64,6 +66,7 @@ type commandLine struct {
 	Conditions conditions.CLI `cmd:"" help:"Report long compound if and for conditions."`
 	Recursion  recursion.CLI  `cmd:"" help:"Report direct and short Go recursion cycles."`
 	Funclen    funclen.CLI    `cmd:"" help:"Report Go function bodies longer than 70 lines."`
+	Unitslast  unitslast.CLI  `cmd:"" help:"Report Go declarations with a leading unit or qualifier."`
 	Version    cli.Version    `cmd:"" help:"Print the version and the commit it was built from."`
 	Completion cli.Completion `cmd:"" help:"Print a shell completion script."`
 	Complete   struct{}       `cmd:"" name:"__complete" hidden:""`
@@ -95,6 +98,7 @@ type adapters struct {
 	Recursion  checking.Checker
 	Conditions checking.Checker
 	Funclen    checking.Checker
+	Unitslast  checking.Checker
 }
 
 // diskAdapters is every port bound to the real adapter.
@@ -106,6 +110,7 @@ func diskAdapters() adapters {
 		Recursion:  typed.WithAnalyzer(recursionrule.Analyzer),
 		Conditions: commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
 		Funclen:    commentsloader.Checker{Report: commentsloader.ReportSources(funclenrule.Analyzer)},
+		Unitslast:  unitslastloader.Checker{},
 	}
 }
 
@@ -175,6 +180,9 @@ func run(ctx context.Context, args []string, in io.Reader, stdout, stderr io.Wri
 	case "funclen":
 		ui.Classifiers = []cli.Classifier{c.Funclen.Classify}
 		return c.Funclen.Run(ctx, ui, funclen.Handler{Checker: a.Funclen})
+	case "unitslast":
+		ui.Classifiers = []cli.Classifier{c.Unitslast.Classify}
+		return c.Unitslast.Run(ctx, ui, unitslast.Handler{Checker: a.Unitslast})
 	case "version":
 		// What --version prints, as kong prints it, or with --json the
 		// version and commit that text is made of.
