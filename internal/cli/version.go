@@ -10,7 +10,7 @@ type Version struct {
 }
 
 // Help is version's own help: the shape of its --json object and the exit
-// codes it can return, as count's help gives its own. A scenario checks the
+// codes it can return. A scenario checks the
 // wording and a script reads it.
 //
 // The block is indented, so it is preformatted and holds its lines whole at

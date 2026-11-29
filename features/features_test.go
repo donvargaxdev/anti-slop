@@ -86,7 +86,7 @@ func TestFeatures(t *testing.T) {
 	}
 	suite := godog.TestSuite{
 		Name:                "anti-slop",
-		ScenarioInitializer: func(sc *godog.ScenarioContext) { Initialize(sc, &binary{root: root, bin: bin}) },
+		ScenarioInitializer: func(sc *godog.ScenarioContext) { Initialize(sc, &binary{bin: bin}) },
 		Options: &godog.Options{
 			Format:   "pretty",
 			Paths:    []string{"."},

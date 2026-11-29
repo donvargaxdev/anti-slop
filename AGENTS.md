@@ -3,8 +3,8 @@
 If `TEMPLATE.md` exists, read it first: it holds what only this repository's own development
 needs.
 
-This project is a Go command line, `anti-slop count`, over a private counting domain, with
-black-box scenarios in `features/` that godog runs against the built binary.
+This project is a Go command line, `anti-slop`, for static analysis of Go code. Godog runs its
+black-box scenarios in `features/` against the built binary.
 
 Where to start in each part of the code is in `MAP.md`. Read it first, then the architecture
 document's sections 1, 2 and 9: `docs/architecture/01-introduction-and-goals.md`,
@@ -61,10 +61,7 @@ Keep #6, #7 and #12 open.
 - Code differing by OS takes the OS as a value. Build tags hold only a call unavailable on one
   OS, with no mutation site; never branch on `runtime.GOOS` inside logic.
 - Look for an existing library before building what one likely solves; settle the choice in
-  the spec. The count example uses Go's standard-library whitespace tokenization, not a custom
-  word parser.
-- The additive counting property uses newline-terminated pieces. Arbitrary concatenation can
-  join words and is not additive.
+  the spec.
 - Treat every input as hostile: a file, a flag, an environment variable, a path or a checkout.
 - No credentials in fixtures, logs or committed files. Go vulnerability checks are not
   credential scans; the pinned gitleaks is, `tools/bin/pinned gitleaks dir . --redact`.

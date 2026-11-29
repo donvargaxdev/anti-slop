@@ -33,7 +33,7 @@ func TestCompoundConditions(t *testing.T) {
 		t.Run(tc.fixture, func(t *testing.T) {
 			pattern := "./" + filepath.ToSlash(filepath.Join(fixtures, tc.fixture, "..."))
 			var stdout, stderr bytes.Buffer
-			code := run(t.Context(), []string{"conditions", pattern}, strings.NewReader(""),
+			code := run(t.Context(), []string{"conditions", pattern},
 				&stdout, &stderr, diskAdapters())
 			if code != 0 || stderr.Len() != 0 || stdout.String() != tc.want {
 				t.Errorf("conditions %s exited %d, stdout %q, stderr %q; want success, stdout %q and no stderr",
@@ -61,7 +61,7 @@ func TestConditionsClassifiesCheckerFailures(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			checker := porttest.Checker{Failures: map[string]port.CheckFailure{"./...": tc.failure}}
 			var stdout, stderr bytes.Buffer
-			code := run(t.Context(), []string{"conditions", "./..."}, strings.NewReader(""),
+			code := run(t.Context(), []string{"conditions", "./..."},
 				&stdout, &stderr, withFakeCheckers(adapters{}, checker))
 			if code != tc.code || stdout.Len() != 0 || !strings.Contains(stderr.String(), "anti-slop: "+tc.message) {
 				t.Errorf("conditions exited %d, stdout %q, stderr %q; want exit %d and error containing %q",

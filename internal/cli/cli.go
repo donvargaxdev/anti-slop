@@ -17,11 +17,10 @@ import (
 	"slices"
 )
 
-// UI is a command's ends: what it reads and where it writes, and the
+// UI is a command's output streams and the
 // classifiers that turn its slices' failures into problems. Nothing here
 // asks a question, so there is no terminal to know of.
 type UI struct {
-	In     io.Reader
 	Stdout io.Writer
 	Stderr io.Writer
 	// Classifiers are cmd's, one per slice, tried in turn.

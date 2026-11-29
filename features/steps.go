@@ -13,7 +13,6 @@ package features
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -31,13 +30,10 @@ const stampedVersion = "1.2.3-features"
 // release's build stamps the commit it was built from.
 const stampedCommit = "0123456789abcdef0123456789abcdef01234567"
 
-// Run is one anti-slop run a step asks for: its words, the
-// variables added to the clean environment, and the text it reads from its
-// standard input, "" for none.
+// Run holds the command words and variables added to the clean environment.
 type Run struct {
-	Args  []string
-	Env   []Variable
-	Stdin string
+	Args []string
+	Env  []Variable
 }
 
 // Variable is one NAME=value a run's environment is given.
@@ -51,33 +47,19 @@ type Result struct {
 
 // Driver is where a scenario's fixtures live and how anti-slop runs.
 // Setup starts a scenario with nothing in it and Teardown removes what it
-// made. Write and Mkdir make a file and a folder at a path relative to the
-// scenario's folder, as Run's words name them.
+// made. Write makes a fixture relative to the scenario's folder.
 type Driver interface {
 	Setup() error
 	Teardown()
 	Write(name string, data []byte) error
-	Mkdir(name string) error
 	Run(Run) (Result, error)
-}
-
-// Waiter is what a Driver holds if it can run anti-slop with its
-// standard input left open and interrupt it (decision 14: a signal is the
-// binary driver's). Start returns without waiting for the run, Interrupt
-// ends it once it waits and gives its result, and Stop ends one still under
-// way, so no scenario leaves a process behind.
-type Waiter interface {
-	Start(args []string) error
-	Interrupt() (Result, error)
-	Stop()
 }
 
 // world is one scenario's state.
 type world struct {
 	d            Driver
 	result       Result
-	stdin        string // the text the run reads from its standard input, "" for none
-	outsideShard bool   // the scenario is another share's (-shard): skipped, nothing set up
+	outsideShard bool // the scenario is another share's (-shard): skipped, nothing set up
 }
 
 // Initialize registers the steps and the timing hooks, over d.
@@ -86,7 +68,7 @@ func Initialize(sc *godog.ScenarioContext, d Driver) {
 	clock := timeScenario(sc)
 	defer clock.end(sc)
 	sc.Before(func(ctx context.Context, s *godog.Scenario) (context.Context, error) {
-		w.result, w.stdin = Result{}, ""
+		w.result = Result{}
 		if w.outsideShard = !inShard(s); w.outsideShard {
 			return ctx, godog.ErrSkip
 		}
@@ -99,13 +81,14 @@ func Initialize(sc *godog.ScenarioContext, d Driver) {
 			return ctx, nil
 		}
 		_ = timed("(the scenario's clean-up)", func() error {
-			if waiter, ok := d.(Waiter); ok {
-				waiter.Stop()
-			}
 			d.Teardown()
 			return nil
 		})
 		return ctx, nil
+	})
+
+	sc.Step(`^the file "([^"]*)" contains "([^"]*)"$`, func(name, line string) error {
+		return w.d.Write(name, []byte(line+"\n"))
 	})
 
 	// Split before anything else is expanded, so a word with a space in it
@@ -117,11 +100,6 @@ func Initialize(sc *godog.ScenarioContext, d Driver) {
 	sc.Step(`^anti-slop runs with "([^"]*)" and the environment "([^"]*)"$`, func(args, vars string) error {
 		return w.runWith(args, vars)
 	})
-	// A run that waits on its input until something ends it, and the
-	// interrupt that does, which only a driver that is a Waiter can give.
-	sc.Step(`^anti-slop runs with "([^"]*)" and its standard input left open$`, w.startWithInputOpen)
-	sc.Step(`^it is interrupted while it waits$`, w.interruptWhileWaiting)
-
 	sc.Step(`^it exits with code (\d+)$`, w.exitsWith)
 	sc.Step(`^its standard output lists "([^"]*)"$`, func(text string) error {
 		if !slices.Contains(outputLines(w.result.Stdout), text) {
@@ -189,30 +167,12 @@ func Initialize(sc *godog.ScenarioContext, d Driver) {
 	// The --json object, as a script reads it.
 	sc.Step(`^its JSON output gives the subject "([^"]*)" as "([^"]*)"$`, w.jsonGivesSubject)
 	sc.Step(`^its JSON output names the problem "([^"]*)"$`, w.jsonNamesProblem)
-	sc.Step(`^its JSON output gives file "([^"]*)", (\d+) lines and (\d+) words$`, w.jsonGivesCounts)
-	sc.Step(`^its JSON output gives each problem a rule, a message and a fix$`, w.jsonProblemsComplete)
 	sc.Step(`^its JSON output gives the stamped version and commit$`, w.jsonGivesBuild)
 	sc.Step(`^its standard output is one line$`, w.stdoutIsOneLine)
 
-	// The fixtures a scenario asks for. godog takes one parameter per
-	// capturing group and none variadic, so the second text is its own
-	// group, empty where the scenario names one.
-	sc.Step(`^the file "([^"]*)" contains "([^"]*)"(?:, "([^"]*)")?$`, func(name, first, second string) error {
-		texts := []string{first}
-		if second != "" {
-			texts = append(texts, second)
-		}
-		return w.fileContains(name, texts...)
-	})
 	sc.Step(`^the file "([^"]*)" holds:$`, func(name string, doc *godog.DocString) error {
 		return w.d.Write(name, []byte(doc.Content+"\n"))
 	})
-	sc.Step(`^the file "([^"]*)" holds a line of (\d+) characters$`, w.fileHoldsLine)
-	sc.Step(`^standard input holds "([^"]*)"$`, func(text string) error {
-		w.stdin = text
-		return nil
-	})
-	sc.Step(`^an empty folder "([^"]*)"$`, w.emptyFolder)
 }
 
 // runWith runs anti-slop with args, split as a scenario wrote them,
@@ -223,40 +183,13 @@ func (w *world) runWith(args, vars string) error {
 	if err != nil {
 		return err
 	}
-	run := Run{Args: fields, Stdin: w.stdin}
+	run := Run{Args: fields}
 	for _, one := range strings.Split(vars, ";") {
 		if name, value, ok := strings.Cut(one, "="); ok {
 			run.Env = append(run.Env, Variable{name, value})
 		}
 	}
 	w.result, err = w.d.Run(run)
-	return err
-}
-
-// startWithInputOpen starts anti-slop with args and its standard
-// input held open, and returns without waiting for it.
-func (w *world) startWithInputOpen(args string) error {
-	waiter, ok := w.d.(Waiter)
-	if !ok {
-		return errors.New("this driver cannot hold a run's standard input open: the scenario is @binary-only")
-	}
-	fields, err := commandWords(args)
-	if err != nil {
-		return err
-	}
-	return waiter.Start(fields)
-}
-
-// interruptWhileWaiting interrupts the run startWithInputOpen started once
-// it reads its input, and takes what it wrote and its exit code for the
-// Then steps.
-func (w *world) interruptWhileWaiting() error {
-	waiter, ok := w.d.(Waiter)
-	if !ok {
-		return errors.New("this driver cannot interrupt a run: the scenario is @binary-only")
-	}
-	var err error
-	w.result, err = waiter.Interrupt()
 	return err
 }
 
@@ -301,28 +234,6 @@ func commandWords(line string) ([]string, error) {
 		words = append(words, word.String())
 	}
 	return words, nil
-}
-
-// Fixture steps.
-
-// fileContains writes name in the scenario's folder, one line per text the
-// scenario named, each ending in the newline a text file's last line has.
-func (w *world) fileContains(name string, texts ...string) error {
-	if len(texts) == 0 || texts[0] == "" {
-		return fmt.Errorf("the file %q is given no text to contain", name)
-	}
-	return w.d.Write(name, []byte(strings.Join(texts, "\n")+"\n"))
-}
-
-// fileHoldsLine writes name holding one line of count characters, long
-// enough to beat a token limit a reader might have, and no other line.
-func (w *world) fileHoldsLine(name string, count int) error {
-	return w.d.Write(name, []byte(strings.Repeat("x", count)+"\n"))
-}
-
-// emptyFolder makes a folder in the scenario's folder.
-func (w *world) emptyFolder(name string) error {
-	return w.d.Mkdir(name)
 }
 
 // Then steps.
@@ -409,32 +320,6 @@ func (w *world) jsonGivesSubject(key, value string) error {
 	return fmt.Errorf("no problem of the JSON output has %s %q\n%s", key, value, w.report())
 }
 
-// jsonGivesCounts is whether the success object's file is file, its lines
-// the count and its words the count.
-func (w *world) jsonGivesCounts(file string, lines, words int) error {
-	object, err := w.json()
-	if err != nil {
-		return err
-	}
-	if object["ok"] != true {
-		return fmt.Errorf("the JSON output's ok is %v, not true\n%s", object["ok"], w.report())
-	}
-	for _, want := range []struct {
-		key  string
-		got  any
-		want any
-	}{
-		{"file", object["file"], file},
-		{"lines", numberOf(object["lines"]), lines},
-		{"words", numberOf(object["words"]), words},
-	} {
-		if want.got != want.want {
-			return fmt.Errorf("the JSON output's %s is %v, not %v\n%s", want.key, want.got, want.want, w.report())
-		}
-	}
-	return nil
-}
-
 // jsonGivesBuild is whether the success object of version --json is schema
 // 1 and ok, and gives the version and the commit the harness stamped.
 func (w *world) jsonGivesBuild() error {
@@ -465,33 +350,4 @@ func (w *world) stdoutIsOneLine() error {
 		return fmt.Errorf("standard output is not one line\n%s", w.report())
 	}
 	return nil
-}
-
-// jsonProblemsComplete is whether the object's problems all carry a rule, a
-// message and a fix, and there is one.
-func (w *world) jsonProblemsComplete() error {
-	object, err := w.json()
-	if err != nil {
-		return err
-	}
-	problems, _ := object["problems"].([]any)
-	if len(problems) == 0 {
-		return fmt.Errorf("the JSON output lists no problem\n%s", w.report())
-	}
-	for i, one := range problems {
-		problem, _ := one.(map[string]any)
-		for _, key := range []string{"rule", "message", "fix"} {
-			if text, _ := problem[key].(string); text == "" {
-				return fmt.Errorf("problem %d of the JSON output has no %s\n%s", i+1, key, w.report())
-			}
-		}
-	}
-	return nil
-}
-
-// numberOf is the number a decoded JSON value holds, a float64 as encoding/
-// json decodes every number into.
-func numberOf(value any) int {
-	number, _ := value.(float64)
-	return int(number)
 }

@@ -151,7 +151,7 @@ func flagsOf(node *kong.Node) []*kong.Flag {
 }
 
 // commandPath is node's command as a person writes it after the program:
-// count, or a group's subcommand after it.
+// version, or a group's subcommand after it.
 func commandPath(node *kong.Node) string {
 	var words []string
 	for n := node; n != nil && n.Type == kong.CommandNode; n = n.Parent {

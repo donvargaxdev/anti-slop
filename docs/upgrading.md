@@ -1,5 +1,13 @@
 # Upgrading
 
+## Removal of `anti-slop count`
+
+Replace `anti-slop count` calls in scripts with a line and word counter. If you consumed
+`count --json`, update the script to read the replacement's output. Choose a counter that
+includes a final line without a newline if your inputs need that behavior.
+
+## Repository tools and releases
+
 Read the current branch's configuration and tool comments before moving a pin. Preserve verified
 checksums when upgrading the tools fetched by `tools/bin/pinned`; never update only a version
 beside stale hashes.

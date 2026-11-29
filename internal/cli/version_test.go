@@ -11,7 +11,7 @@ import (
 func runVersion(t *testing.T, asJSON bool, text, version, commit string) (stdout, stderr string) {
 	t.Helper()
 	var out, errs strings.Builder
-	ui := &UI{In: strings.NewReader(""), Stdout: &out, Stderr: &errs}
+	ui := &UI{Stdout: &out, Stderr: &errs}
 	if code := (Version{JSON: asJSON}).Run(ui, text, version, commit); code != 0 {
 		t.Fatalf("Run exit = %d, want 0", code)
 	}

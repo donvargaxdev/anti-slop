@@ -20,7 +20,7 @@ Two codes come from outside square/exit: 75 for a failure that may pass when run
 unchanged, and 130 for an interrupt, what a shell reports for a command SIGINT ended. We took
 the set from itos-cc (donvargax/itos-cc), whose `docs/CLI.md` makes the same case, in decision 13.
 
-Each problem carries a stable `rule`, a dotted lower-case id such as `count.input-missing`, and
+Each problem carries a stable `rule`, a dotted lower-case id such as `flags.unknown`, and
 its own `exit` code, as [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) gives each problem
 detail its own `status`. Its subject, such as the `file` or the `flag`, sits beside them as a
 flat key, as RFC 9457's extension members do; `rule`, `message`, `fix` and `exit` are reserved.
@@ -31,8 +31,7 @@ has, not the highest: 130, 80, 81, 100, 82, 75, 1. The first says the most about
 after it could be trusted: an interrupted run proves nothing, and a misused one checked nothing.
 `internal/cli`'s `Precedence` holds the order and `ExitCode` applies it, and a code missing from
 it is a defect of ours, exit 100. Only `internal/cli` turns problems into an exit code: a
-domain's failures carry no code, rule or wording, and each slice's classifier,
-`internal/slices/count/command/classify.go` for `count`, gives them theirs
+domain's failures carry no code, rule or wording. Each slice's classifier maps them to problems
 (`docs/architecture/08-crosscutting-concepts.md`).
 
 ## Sources
@@ -84,12 +83,12 @@ When a run has problems of several codes, it exits with the first of these it ha
 **130, 80, 81, 100, 82, 75, 1** (`cli.Precedence`). An interrupt comes first, because nothing else
 in the run can be trusted after it, then the command line that was wrong, then a bug, then the
 environment. A script tells failures with the same code apart by their rule IDs, such as
-`count.input-missing` and `count.input-unreadable`.
+`flags.unknown` and `flags.repeated`.
 
 ### Problems
 
 A failure is one or more problems. A problem has a stable, dotted, lower-case `rule` (such as
-`count.input-missing`, `flags.unknown`, `interrupted`, `usage` or `internal`), a `message` and a
+`flags.unknown`, `flags.repeated`, `interrupted`, `usage` or `internal`), a `message` and a
 `fix`, which are sentences for people, and its own `exit` code. What it is about, such as the
 `file` or the `flag`, is a key of its own beside them in `--json`, so a script reads it without
 parsing a message. `rule`, `message`, `fix` and `exit` are reserved: no subject uses them. The
@@ -123,7 +122,7 @@ reports. They are told by the types of the kong fork's parse errors (decision 12
    stdout and exit 0. (CLIG `#help`; GNU-HELP.) Not yet: there is no `help <command>`, which
    exits 81 as an unknown command.
 10. In the help of each command, give the shape of its `--json` output and its exit codes.
-    `count --help` and `version --help` do both.
+    `version --help` does both.
 11. Support `--version` and `version`, printing the same. The first line is
     `anti-slop <version>`. A second line, `commit <full commit id>`, follows when the build
     knows the commit it was built from. `version --json` gives the two as one object (rule 27);
@@ -170,8 +169,7 @@ may repeat, but no command has one yet.
 26. Write the main output to stdout. Write logs, progress and errors to stderr. (CLIG
     `#the-basics`.)
 27. Print JSON only with `--json`. `--json` prints one object with `"schema": 1`, and a later
-    release only adds keys to it. `count --json` prints `ok`, `file` (the argument as given, `-`
-    for stdin), `lines` and `words`. `version --json` prints `ok`, `version` and `commit`, the
+    release only adds keys to it. `version --json` prints `ok`, `version` and `commit`, the
     commit left out when the build knows none. (CLIG `#output`; ITOS.)
 28. When the plain output looks like data, write a line on stderr telling the reader to use
     `--json` in scripts. `version`'s two short lines are not data a script scrapes, so it prints
@@ -202,8 +200,7 @@ may repeat, but no command has one yet.
 
 35. Start each environment variable the CLI reads with `ANTI_SLOP_`, in uppercase with
     underscores. Give one to a flag only where it is worth setting once for a shell, through
-    kong's `env` tag. `ANTI_SLOP_JSON` is the one there is, read by `count` and
-    `version`. (CLIG `#environment-variables`.)
+    kong's `env` tag. `version` reads `ANTI_SLOP_JSON`. (CLIG `#environment-variables`.)
 36. Read settings in this order: flag, then environment variable, then configuration file. A flag
     overrides its variable: `ANTI_SLOP_JSON=1` with `--no-json` prints the plain output.
     There is no configuration file yet. (CLIG `#configuration`.)
@@ -240,9 +237,9 @@ may repeat, but no command has one yet.
 42. On an interrupt, Ctrl-C, cancel the command's context so it stops promptly, and exit 130.
     Say so in one stderr line, or with `--json` print the failure object with rule `interrupted`
     (rule 29). A second interrupt ends the process at once with 130, skipping cleanup.
-    `internal/cli`'s `StopOnInterrupt` does both for every command, `cmd` feeding it from
-    `signal.Notify`, and an adapter whose read waits, as standard input's does, ends it once the
-    context is done, with a failure the UI turns into 130 (decision 8). (CLIG
+    `cmd` feeds signals from `signal.Notify` to `internal/cli`'s `StopOnInterrupt`. Adapters
+    stop their work when the context is done, returning a failure the UI turns into 130
+    (decision 8). (CLIG
     `#robustness-guidelines`.)
 43. Write a file by publishing a temporary one beside it once it is whole, so an interrupt,
     a second one included, never leaves half a file. The initializer publishes each new file
