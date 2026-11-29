@@ -1,0 +1,24 @@
+{
+  "name": "ui-tool-check",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Spike: hands-on check of candidate UI lint tools",
+  "type": "commonjs",
+  "dependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@codepress/interactions-playwright": "1.3.0",
+    "@playwright/test": "1.63.0",
+    "@projectwallace/stylelint-plugin": "1.1.1",
+    "@spelech/playwright-layout-inspector": "1.0.0",
+    "axe-core": "4.14.1",
+    "playwright": "1.63.0",
+    "playwright-core": "1.63.0",
+    "stylelint": "18.1.0",
+    "stylelint-plugin-property": "1.3.1"
+  },
+  "scripts": {
+    "runtime": "node harness/run.mjs",
+    "static": "node harness/run-static.mjs",
+    "check": "node checks/cli.mjs"
+  }
+}

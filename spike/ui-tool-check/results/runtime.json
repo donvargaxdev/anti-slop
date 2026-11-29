@@ -1,0 +1,1962 @@
+[
+  {
+    "rule": "r1-shadow",
+    "tool": "own: checks/shadow.mjs",
+    "fixture": "bad-badge-absolute.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": [
+      "body > main > div.avatar > span.badge: box-shadow \"rgba(0, 0, 0, 0.4) 0px 1px 4px 0px\" on an element that is not floating"
+    ]
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "own: checks/shadow.mjs",
+    "fixture": "bad-card-named-menu.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": [
+      "body > main > section.menu-card: box-shadow \"rgba(0, 0, 0, 0.2) 0px 2px 8px 0px\" on an element that is not floating"
+    ]
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "own: checks/shadow.mjs",
+    "fixture": "bad-card.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": [
+      "body > main > div.card: box-shadow \"rgba(0, 0, 0, 0.2) 0px 2px 8px 0px\" on an element that is not floating"
+    ]
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "own: checks/shadow.mjs",
+    "fixture": "bad-grouped-selector.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": [
+      "body > main > div.card: box-shadow \"rgba(0, 0, 0, 0.2) 0px 2px 8px 0px\" on an element that is not floating"
+    ]
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "own: checks/shadow.mjs",
+    "fixture": "bad-pseudo.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": [
+      "body > main > div.panel::after: box-shadow \"rgba(0, 0, 0, 0.2) 0px 2px 8px 0px\" on an element that is not floating"
+    ]
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "own: checks/shadow.mjs",
+    "fixture": "good-dialog.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "own: checks/shadow.mjs",
+    "fixture": "good-menu.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "own: checks/shadow.mjs",
+    "fixture": "good-popover.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "own: checks/shadow.mjs",
+    "fixture": "good-toast.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "own: checks/shadow.mjs",
+    "fixture": "good-tooltip.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "@axe-core/playwright target-size minSize 44",
+    "fixture": "bad-icon-32.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 255,
+    "error": null,
+    "findings": [
+      "button: Fix any of the following: Target has insufficient size (32px by 32px, should be at least 44px by 44px)"
+    ]
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "@axe-core/playwright target-size minSize 44",
+    "fixture": "bad-spaced-30.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 262,
+    "error": null,
+    "findings": [
+      "button[aria-label=\"Previous\"]: Fix any of the following: Target has insufficient size (30px by 30px, should be at least 44px by 44px)",
+      "button[aria-label=\"Next\"]: Fix any of the following: Target has insufficient size (30px by 30px, should be at least 44px by 44px)"
+    ]
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "@axe-core/playwright target-size minSize 44",
+    "fixture": "good-icon-44.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 262,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "@axe-core/playwright target-size minSize 44",
+    "fixture": "good-inline-link.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 247,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "@codepress/interactions-playwright small_tap_target 44 touch",
+    "fixture": "bad-icon-32.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 13,
+    "error": null,
+    "findings": [
+      "layout.small_tap_target html/body/main/button on /:id/:id @390x844: width_px=32 height_px=32 min_size_px=44 [16c9097b4c5ef1af3075945c4c914427]"
+    ]
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "@codepress/interactions-playwright small_tap_target 44 touch",
+    "fixture": "bad-spaced-30.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 10,
+    "error": null,
+    "findings": [
+      "layout.small_tap_target html/body/main/div/button on /:id/:id @390x844: width_px=30 height_px=30 min_size_px=44 nearest_control_gap_px=240 [2944c7f8f999a2e534877c0071182796]",
+      "layout.small_tap_target html/body/main/div/button on /:id/:id @390x844: width_px=30 height_px=30 min_size_px=44 nearest_control_gap_px=240 [2944c7f8f999a2e534877c0071182796]"
+    ]
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "@codepress/interactions-playwright small_tap_target 44 touch",
+    "fixture": "good-icon-44.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 12,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "@codepress/interactions-playwright small_tap_target 44 touch",
+    "fixture": "good-inline-link.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": true,
+    "correct": false,
+    "ms": 14,
+    "error": null,
+    "findings": [
+      "layout.small_tap_target html/body/main/p/a on /:id/:id @390x844: width_px=112.92 height_px=17 min_size_px=44 inline_in_text [8ed19efa3673f292a56d82e7a6f0a9df]"
+    ]
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "@spelech/playwright-layout-inspector toHaveTouchFriendlyTargets 44",
+    "fixture": "bad-icon-32.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 45,
+    "error": null,
+    "findings": [
+      "- html > body > main > button.icon (32x32px < 44px)"
+    ]
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "@spelech/playwright-layout-inspector toHaveTouchFriendlyTargets 44",
+    "fixture": "bad-spaced-30.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 42,
+    "error": null,
+    "findings": [
+      "- html > body > main > div.row > button.icon (30x30px < 44px)",
+      "- html > body > main > div.row > button.icon:nth-of-type(2) (30x30px < 44px)"
+    ]
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "@spelech/playwright-layout-inspector toHaveTouchFriendlyTargets 44",
+    "fixture": "good-icon-44.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 44,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "@spelech/playwright-layout-inspector toHaveTouchFriendlyTargets 44",
+    "fixture": "good-inline-link.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": true,
+    "correct": false,
+    "ms": 26,
+    "error": null,
+    "findings": [
+      "- html > body > main > p > a (113x17px < 44px)"
+    ]
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "own: checks/tap-target.mjs",
+    "fixture": "bad-icon-32.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": [
+      "body > main > button.icon: target is 32.0x32.0 px, below 44x44 px"
+    ]
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "own: checks/tap-target.mjs",
+    "fixture": "bad-spaced-30.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": [
+      "body > main > div.row > button.icon:nth-of-type(1): target is 30.0x30.0 px, below 44x44 px",
+      "body > main > div.row > button.icon:nth-of-type(2): target is 30.0x30.0 px, below 44x44 px"
+    ]
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "own: checks/tap-target.mjs",
+    "fixture": "good-icon-44.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r2-tap",
+    "tool": "own: checks/tap-target.mjs",
+    "fixture": "good-inline-link.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll",
+    "fixture": "bad-body-overflow-hidden.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 14,
+    "error": null,
+    "findings": [
+      "layout.page_h_scroll html/body/main/div on /:id/:id @390x844: document_width_px=616 client_width_px=390 overflow_px=226 subject_right_px=616 culprit_count=1 [17c5a23aae755ba51cd7ff0a4e7c6a7b]"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll",
+    "fixture": "bad-body-overflow-hidden.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 12,
+    "error": null,
+    "findings": [
+      "layout.page_h_scroll html/body/main/div on /:id/:id @320x568: document_width_px=616 client_width_px=320 overflow_px=296 subject_right_px=616 culprit_count=1 [17c5a23aae755ba51cd7ff0a4e7c6a7b]"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll",
+    "fixture": "bad-clipped-hidden.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 10,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll",
+    "fixture": "bad-clipped-hidden.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 12,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll",
+    "fixture": "bad-fixed-600.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 11,
+    "error": null,
+    "findings": [
+      "layout.page_h_scroll html/body/main/div on /:id/:id @390x844: document_width_px=616 client_width_px=390 overflow_px=226 subject_right_px=616 culprit_count=1 [17c5a23aae755ba51cd7ff0a4e7c6a7b]"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll",
+    "fixture": "bad-fixed-600.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 11,
+    "error": null,
+    "findings": [
+      "layout.page_h_scroll html/body/main/div on /:id/:id @320x568: document_width_px=616 client_width_px=320 overflow_px=296 subject_right_px=616 culprit_count=1 [17c5a23aae755ba51cd7ff0a4e7c6a7b]"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll",
+    "fixture": "good-full-bleed.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 11,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll",
+    "fixture": "good-full-bleed.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 12,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll",
+    "fixture": "good-plain.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 11,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll",
+    "fixture": "good-plain.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 11,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll",
+    "fixture": "good-table-scroll.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 12,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll",
+    "fixture": "good-table-scroll.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 11,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll+spill",
+    "fixture": "bad-body-overflow-hidden.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 11,
+    "error": null,
+    "findings": [
+      "layout.page_h_scroll html/body/main/div on /:id/:id @390x844: document_width_px=616 client_width_px=390 overflow_px=226 subject_right_px=616 culprit_count=1 [17c5a23aae755ba51cd7ff0a4e7c6a7b]"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll+spill",
+    "fixture": "bad-body-overflow-hidden.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 13,
+    "error": null,
+    "findings": [
+      "layout.page_h_scroll html/body/main/div on /:id/:id @320x568: document_width_px=616 client_width_px=320 overflow_px=296 subject_right_px=616 culprit_count=1 [17c5a23aae755ba51cd7ff0a4e7c6a7b]"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll+spill",
+    "fixture": "bad-clipped-hidden.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 10,
+    "error": null,
+    "findings": [
+      "layout.spill html/body/main/div/div × html/body/main/div on /:id/:id @390x844: overflow_left_px=0 overflow_right_px=242 overflow_top_px=0 overflow_bottom_px=0 visible_ratio=0.5967 subject_has_text container_is_parent subject_has_content [b4a88b65496c8467d1857922a7f2c863]"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll+spill",
+    "fixture": "bad-clipped-hidden.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 10,
+    "error": null,
+    "findings": [
+      "layout.spill html/body/main/div/div × html/body/main/div on /:id/:id @320x568: overflow_left_px=0 overflow_right_px=312 overflow_top_px=0 overflow_bottom_px=0 visible_ratio=0.48 subject_has_text container_is_parent subject_has_content [b4a88b65496c8467d1857922a7f2c863]"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll+spill",
+    "fixture": "bad-fixed-600.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 9,
+    "error": null,
+    "findings": [
+      "layout.page_h_scroll html/body/main/div on /:id/:id @390x844: document_width_px=616 client_width_px=390 overflow_px=226 subject_right_px=616 culprit_count=1 [17c5a23aae755ba51cd7ff0a4e7c6a7b]"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll+spill",
+    "fixture": "bad-fixed-600.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 10,
+    "error": null,
+    "findings": [
+      "layout.page_h_scroll html/body/main/div on /:id/:id @320x568: document_width_px=616 client_width_px=320 overflow_px=296 subject_right_px=616 culprit_count=1 [17c5a23aae755ba51cd7ff0a4e7c6a7b]"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll+spill",
+    "fixture": "good-full-bleed.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 13,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll+spill",
+    "fixture": "good-full-bleed.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 10,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll+spill",
+    "fixture": "good-plain.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 9,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll+spill",
+    "fixture": "good-plain.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 10,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll+spill",
+    "fixture": "good-table-scroll.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 11,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@codepress/interactions-playwright page_h_scroll+spill",
+    "fixture": "good-table-scroll.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 11,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoLayoutOverflow",
+    "fixture": "bad-body-overflow-hidden.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 24,
+    "error": null,
+    "findings": [
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mhtml > body > main > div.wide\u001b[0m (+226px)",
+      "\u001b[36mFix:\u001b[0m Replace fixed width '600px' with responsive max-width (e.g. max-w-full, width: 100%, or fit-content) or add media queries.",
+      "\u001b[31m✖\u001b[0m [Container Bleed] \u001b[1mhtml > body > main > div.wide\u001b[0m inside html > body > main (+242px)",
+      "\u001b[36mFix:\u001b[0m Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'."
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoLayoutOverflow",
+    "fixture": "bad-body-overflow-hidden.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 23,
+    "error": null,
+    "findings": [
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mhtml > body > main > div.wide\u001b[0m (+296px)",
+      "\u001b[36mFix:\u001b[0m Replace fixed width '600px' with responsive max-width (e.g. max-w-full, width: 100%, or fit-content) or add media queries.",
+      "\u001b[31m✖\u001b[0m [Container Bleed] \u001b[1mhtml > body > main > div.wide\u001b[0m inside html > body > main (+312px)",
+      "\u001b[36mFix:\u001b[0m Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'."
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoLayoutOverflow",
+    "fixture": "bad-clipped-hidden.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 26,
+    "error": null,
+    "findings": [
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mhtml > body > main > div.clip > div.wide\u001b[0m (+226px)",
+      "\u001b[36mFix:\u001b[0m Replace fixed width '600px' with responsive max-width (e.g. max-w-full, width: 100%, or fit-content) or add media queries.",
+      "\u001b[31m✖\u001b[0m [Container Bleed] \u001b[1mhtml > body > main > div.clip > div.wide\u001b[0m inside html > body > main > div.clip (+242px)",
+      "\u001b[36mFix:\u001b[0m Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'."
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoLayoutOverflow",
+    "fixture": "bad-clipped-hidden.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 22,
+    "error": null,
+    "findings": [
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mhtml > body > main > div.clip > div.wide\u001b[0m (+296px)",
+      "\u001b[36mFix:\u001b[0m Replace fixed width '600px' with responsive max-width (e.g. max-w-full, width: 100%, or fit-content) or add media queries.",
+      "\u001b[31m✖\u001b[0m [Container Bleed] \u001b[1mhtml > body > main > div.clip > div.wide\u001b[0m inside html > body > main > div.clip (+312px)",
+      "\u001b[36mFix:\u001b[0m Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'."
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoLayoutOverflow",
+    "fixture": "bad-fixed-600.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 24,
+    "error": null,
+    "findings": [
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mhtml > body > main > div.wide\u001b[0m (+226px)",
+      "\u001b[36mFix:\u001b[0m Replace fixed width '600px' with responsive max-width (e.g. max-w-full, width: 100%, or fit-content) or add media queries.",
+      "\u001b[31m✖\u001b[0m [Container Bleed] \u001b[1mhtml > body > main > div.wide\u001b[0m inside html > body > main (+242px)",
+      "\u001b[36mFix:\u001b[0m Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'."
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoLayoutOverflow",
+    "fixture": "bad-fixed-600.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 22,
+    "error": null,
+    "findings": [
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mhtml > body > main > div.wide\u001b[0m (+296px)",
+      "\u001b[36mFix:\u001b[0m Replace fixed width '600px' with responsive max-width (e.g. max-w-full, width: 100%, or fit-content) or add media queries.",
+      "\u001b[31m✖\u001b[0m [Container Bleed] \u001b[1mhtml > body > main > div.wide\u001b[0m inside html > body > main (+312px)",
+      "\u001b[36mFix:\u001b[0m Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'."
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoLayoutOverflow",
+    "fixture": "good-full-bleed.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": true,
+    "correct": false,
+    "ms": 25,
+    "error": null,
+    "findings": [
+      "\u001b[31m✖\u001b[0m [Container Bleed] \u001b[1mhtml > body > main > div.bleed\u001b[0m inside html > body > main (+16px)",
+      "\u001b[36mFix:\u001b[0m Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'."
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoLayoutOverflow",
+    "fixture": "good-full-bleed.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": true,
+    "correct": false,
+    "ms": 23,
+    "error": null,
+    "findings": [
+      "\u001b[31m✖\u001b[0m [Container Bleed] \u001b[1mhtml > body > main > div.bleed\u001b[0m inside html > body > main (+16px)",
+      "\u001b[36mFix:\u001b[0m Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'."
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoLayoutOverflow",
+    "fixture": "good-plain.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 26,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoLayoutOverflow",
+    "fixture": "good-plain.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 24,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoLayoutOverflow",
+    "fixture": "good-table-scroll.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": true,
+    "correct": false,
+    "ms": 27,
+    "error": null,
+    "findings": [
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mhtml > body > main > div.scroller > table\u001b[0m (+526px)",
+      "\u001b[36mFix:\u001b[0m Replace fixed width '900px' with responsive max-width (e.g. max-w-full, width: 100%, or fit-content) or add media queries.",
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mhtml > body > main > div.scroller > table > tbody\u001b[0m (+526px)",
+      "\u001b[36mFix:\u001b[0m Replace fixed width '899px' with responsive max-width (e.g. max-w-full, width: 100%, or fit-content) or add media queries.",
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mbody > main > div.scroller > table > tbody > tr\u001b[0m (+526px)",
+      "\u001b[36mFix:\u001b[0m Replace fixed width '899px' with responsive max-width (e.g. max-w-full, width: 100%, or fit-content) or add media queries.",
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mmain > div.scroller > table > tbody > tr > td:nth-of-type(3)\u001b[0m (+106px)",
+      "\u001b[36mFix:\u001b[0m Set max-width: 100% or overflow-x: auto on parent container.",
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mmain > div.scroller > table > tbody > tr > td:nth-of-type(4)\u001b[0m (+262px)",
+      "\u001b[36mFix:\u001b[0m Set max-width: 100% or overflow-x: auto on parent container.",
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mmain > div.scroller > table > tbody > tr > td:nth-of-type(5)\u001b[0m (+409px)",
+      "\u001b[36mFix:\u001b[0m Set max-width: 100% or overflow-x: auto on parent container.",
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mmain > div.scroller > table > tbody > tr > td:nth-of-type(6)\u001b[0m (+526px)",
+      "\u001b[36mFix:\u001b[0m Set max-width: 100% or overflow-x: auto on parent container."
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoLayoutOverflow",
+    "fixture": "good-table-scroll.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": true,
+    "correct": false,
+    "ms": 24,
+    "error": null,
+    "findings": [
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mhtml > body > main > div.scroller > table\u001b[0m (+596px)",
+      "\u001b[36mFix:\u001b[0m Replace fixed width '900px' with responsive max-width (e.g. max-w-full, width: 100%, or fit-content) or add media queries.",
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mhtml > body > main > div.scroller > table > tbody\u001b[0m (+596px)",
+      "\u001b[36mFix:\u001b[0m Replace fixed width '899px' with responsive max-width (e.g. max-w-full, width: 100%, or fit-content) or add media queries.",
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mbody > main > div.scroller > table > tbody > tr\u001b[0m (+596px)",
+      "\u001b[36mFix:\u001b[0m Replace fixed width '899px' with responsive max-width (e.g. max-w-full, width: 100%, or fit-content) or add media queries.",
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mmain > div.scroller > table > tbody > tr > td:nth-of-type(3)\u001b[0m (+176px)",
+      "\u001b[36mFix:\u001b[0m Set max-width: 100% or overflow-x: auto on parent container.",
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mmain > div.scroller > table > tbody > tr > td:nth-of-type(4)\u001b[0m (+332px)",
+      "\u001b[36mFix:\u001b[0m Set max-width: 100% or overflow-x: auto on parent container.",
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mmain > div.scroller > table > tbody > tr > td:nth-of-type(5)\u001b[0m (+479px)",
+      "\u001b[36mFix:\u001b[0m Set max-width: 100% or overflow-x: auto on parent container.",
+      "\u001b[31m✖\u001b[0m [Viewport Bleed] \u001b[1mmain > div.scroller > table > tbody > tr > td:nth-of-type(6)\u001b[0m (+596px)",
+      "\u001b[36mFix:\u001b[0m Set max-width: 100% or overflow-x: auto on parent container."
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoContainerOverflow",
+    "fixture": "bad-body-overflow-hidden.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 25,
+    "error": null,
+    "findings": [
+      "- Child html > body > main > div.wide overflows container html > body > main by +242px (fix: Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'.)"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoContainerOverflow",
+    "fixture": "bad-body-overflow-hidden.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 23,
+    "error": null,
+    "findings": [
+      "- Child html > body > main > div.wide overflows container html > body > main by +312px (fix: Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'.)"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoContainerOverflow",
+    "fixture": "bad-clipped-hidden.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 25,
+    "error": null,
+    "findings": [
+      "- Child html > body > main > div.clip > div.wide overflows container html > body > main > div.clip by +242px (fix: Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'.)"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoContainerOverflow",
+    "fixture": "bad-clipped-hidden.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 22,
+    "error": null,
+    "findings": [
+      "- Child html > body > main > div.clip > div.wide overflows container html > body > main > div.clip by +312px (fix: Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'.)"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoContainerOverflow",
+    "fixture": "bad-fixed-600.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 24,
+    "error": null,
+    "findings": [
+      "- Child html > body > main > div.wide overflows container html > body > main by +242px (fix: Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'.)"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoContainerOverflow",
+    "fixture": "bad-fixed-600.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 22,
+    "error": null,
+    "findings": [
+      "- Child html > body > main > div.wide overflows container html > body > main by +312px (fix: Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'.)"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoContainerOverflow",
+    "fixture": "good-full-bleed.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": true,
+    "correct": false,
+    "ms": 24,
+    "error": null,
+    "findings": [
+      "- Child html > body > main > div.bleed overflows container html > body > main by +16px (fix: Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'.)"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoContainerOverflow",
+    "fixture": "good-full-bleed.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": true,
+    "correct": false,
+    "ms": 23,
+    "error": null,
+    "findings": [
+      "- Child html > body > main > div.bleed overflows container html > body > main by +16px (fix: Set 'flex-wrap: wrap' on flex parent or use responsive grid 'grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))'.)"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoContainerOverflow",
+    "fixture": "good-plain.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 25,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoContainerOverflow",
+    "fixture": "good-plain.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 24,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoContainerOverflow",
+    "fixture": "good-table-scroll.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 27,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoContainerOverflow",
+    "fixture": "good-table-scroll.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 30,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "own: checks/overflow.mjs",
+    "fixture": "bad-body-overflow-hidden.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": [
+      "body > main > div.wide: box spans 16..616 px, outside viewport 0..390 px"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "own: checks/overflow.mjs",
+    "fixture": "bad-body-overflow-hidden.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": [
+      "body > main > div.wide: box spans 16..616 px, outside viewport 0..320 px"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "own: checks/overflow.mjs",
+    "fixture": "bad-clipped-hidden.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": [
+      "body > main > div.clip > div.wide: box spans 16..616 px, outside viewport 0..390 px"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "own: checks/overflow.mjs",
+    "fixture": "bad-clipped-hidden.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": [
+      "body > main > div.clip > div.wide: box spans 16..616 px, outside viewport 0..320 px"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "own: checks/overflow.mjs",
+    "fixture": "bad-fixed-600.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": [
+      "html: page scroll width 616 px exceeds viewport 390 px",
+      "body > main > div.wide: box spans 16..616 px, outside viewport 0..390 px"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "own: checks/overflow.mjs",
+    "fixture": "bad-fixed-600.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": [
+      "html: page scroll width 616 px exceeds viewport 320 px",
+      "body > main > div.wide: box spans 16..616 px, outside viewport 0..320 px"
+    ]
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "own: checks/overflow.mjs",
+    "fixture": "good-full-bleed.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "own: checks/overflow.mjs",
+    "fixture": "good-full-bleed.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "own: checks/overflow.mjs",
+    "fixture": "good-plain.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "own: checks/overflow.mjs",
+    "fixture": "good-plain.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "own: checks/overflow.mjs",
+    "fixture": "good-table-scroll.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r3-overflow",
+    "tool": "own: checks/overflow.mjs",
+    "fixture": "good-table-scroll.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@codepress/interactions-playwright overlap",
+    "fixture": "bad-covered-button.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 11,
+    "error": null,
+    "findings": [
+      "layout.overlap html/body/main/div/button × html/body/main/div/div on /:id/:id @390x844: overlap_px=3520 overlap_width_px=80 overlap_height_px=44 subject_covered_ratio=0.6667 other_covered_ratio=0.3438 subject_blocked_points=3 subject_tested_points=5 subject_blocked_controls=1 center_blocked subject_text_covered subject_text_overlap_px=861.73 subject_text_covered_ratio=0.8258 subject_content_covered other_text_overlap_px=471.3 paint_order_from_hit_test subject_interactive subject_has_content other_has_content subject_depth_to_common=1 other_depth_to_common=1 common_parent_positioned [677098d48d9eb5103b0c3e2db95a7cd8]"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@codepress/interactions-playwright overlap",
+    "fixture": "bad-covered-button.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 12,
+    "error": null,
+    "findings": [
+      "layout.overlap html/body/main/div/button × html/body/main/div/div on /:id/:id @320x568: overlap_px=3520 overlap_width_px=80 overlap_height_px=44 subject_covered_ratio=0.6667 other_covered_ratio=0.3438 subject_blocked_points=3 subject_tested_points=5 subject_blocked_controls=1 center_blocked subject_text_covered subject_text_overlap_px=861.73 subject_text_covered_ratio=0.8258 subject_content_covered other_text_overlap_px=471.3 paint_order_from_hit_test subject_interactive subject_has_content other_has_content subject_depth_to_common=1 other_depth_to_common=1 common_parent_positioned [677098d48d9eb5103b0c3e2db95a7cd8]"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@codepress/interactions-playwright overlap",
+    "fixture": "bad-labels-overlap.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 10,
+    "error": null,
+    "findings": [
+      "layout.overlap html/body/main/div/span × html/body/main/div/span on /:id/:id @390x844: overlap_px=953.44 overlap_width_px=59.59 overlap_height_px=16 subject_covered_ratio=0.3989 other_covered_ratio=0.3236 subject_blocked_points=0 subject_tested_points=0 subject_blocked_controls=0 subject_text_covered subject_text_overlap_px=715.08 subject_text_covered_ratio=0.4224 subject_content_covered other_text_overlap_px=774.67 subject_has_content other_has_content subject_depth_to_common=1 other_depth_to_common=1 common_parent_positioned [23b044a6d78e267f877bda90920636f0]"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@codepress/interactions-playwright overlap",
+    "fixture": "bad-labels-overlap.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 11,
+    "error": null,
+    "findings": [
+      "layout.overlap html/body/main/div/span × html/body/main/div/span on /:id/:id @320x568: overlap_px=953.44 overlap_width_px=59.59 overlap_height_px=16 subject_covered_ratio=0.3989 other_covered_ratio=0.3236 subject_blocked_points=0 subject_tested_points=0 subject_blocked_controls=0 subject_text_covered subject_text_overlap_px=715.08 subject_text_covered_ratio=0.4224 subject_content_covered other_text_overlap_px=774.67 subject_has_content other_has_content subject_depth_to_common=1 other_depth_to_common=1 common_parent_positioned [23b044a6d78e267f877bda90920636f0]"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@codepress/interactions-playwright overlap",
+    "fixture": "bad-sticky-header.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 12,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@codepress/interactions-playwright overlap",
+    "fixture": "bad-sticky-header.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 13,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@codepress/interactions-playwright overlap",
+    "fixture": "good-open-dialog.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 15,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@codepress/interactions-playwright overlap",
+    "fixture": "good-open-dialog.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 11,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@codepress/interactions-playwright overlap",
+    "fixture": "good-plain.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 11,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@codepress/interactions-playwright overlap",
+    "fixture": "good-plain.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 12,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@codepress/interactions-playwright overlap",
+    "fixture": "good-popover-over-text.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 10,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@codepress/interactions-playwright overlap",
+    "fixture": "good-popover-over-text.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 9,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoElementCollisions",
+    "fixture": "bad-covered-button.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 25,
+    "error": null,
+    "findings": [
+      "- html > body > main > div.stage > button collides with html > body > main > div.stage > div.cover (overlap: 3520px²)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoElementCollisions",
+    "fixture": "bad-covered-button.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 41,
+    "error": null,
+    "findings": [
+      "- html > body > main > div.stage > button collides with html > body > main > div.stage > div.cover (overlap: 3520px²)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoElementCollisions",
+    "fixture": "bad-labels-overlap.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 24,
+    "error": null,
+    "findings": [
+      "- html > body > main > div.stage > span.a collides with html > body > main > div.stage > span.b:nth-of-type(2) (overlap: 953px²)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoElementCollisions",
+    "fixture": "bad-labels-overlap.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 22,
+    "error": null,
+    "findings": [
+      "- html > body > main > div.stage > span.a collides with html > body > main > div.stage > span.b:nth-of-type(2) (overlap: 953px²)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoElementCollisions",
+    "fixture": "bad-sticky-header.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 48,
+    "error": null,
+    "findings": [
+      "- html > body > header collides with html > body > main (overlap: 20406px²)",
+      "- html > body > header collides with html > body > main > p:nth-of-type(2) (overlap: 13962px²)",
+      "- html > body > header collides with html > body > main > p:nth-of-type(3) (overlap: 716px²)",
+      "- html > body > header > strong collides with html > body > main (overlap: 704px²)",
+      "- html > body > header > strong collides with html > body > main > p:nth-of-type(2) (overlap: 675px²)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoElementCollisions",
+    "fixture": "bad-sticky-header.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 39,
+    "error": null,
+    "findings": [
+      "- html > body > header collides with html > body > main (overlap: 16416px²)",
+      "- html > body > header collides with html > body > main > p:nth-of-type(2) (overlap: 11232px²)",
+      "- html > body > header collides with html > body > main > p:nth-of-type(3) (overlap: 576px²)",
+      "- html > body > header > strong collides with html > body > main (overlap: 704px²)",
+      "- html > body > header > strong collides with html > body > main > p:nth-of-type(2) (overlap: 675px²)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoElementCollisions",
+    "fixture": "good-open-dialog.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 27,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoElementCollisions",
+    "fixture": "good-open-dialog.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 24,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoElementCollisions",
+    "fixture": "good-plain.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 26,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoElementCollisions",
+    "fixture": "good-plain.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 40,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoElementCollisions",
+    "fixture": "good-popover-over-text.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": true,
+    "correct": false,
+    "ms": 26,
+    "error": null,
+    "findings": [
+      "- html > body > main collides with #p (overlap: 4364px²)",
+      "- html > body > main collides with div#p > button (overlap: 2187px²)",
+      "- html > body > main > p collides with #p (overlap: 3636px²)",
+      "- html > body > main > p collides with div#p > button (overlap: 2187px²)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoElementCollisions",
+    "fixture": "good-popover-over-text.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": true,
+    "correct": false,
+    "ms": 24,
+    "error": null,
+    "findings": [
+      "- html > body > main collides with #p (overlap: 4364px²)",
+      "- html > body > main collides with div#p > button (overlap: 2187px²)",
+      "- html > body > main > p collides with #p (overlap: 4364px²)",
+      "- html > body > main > p collides with div#p > button (overlap: 2187px²)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoOccludedActions",
+    "fixture": "bad-covered-button.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 25,
+    "error": null,
+    "findings": [
+      "- html > body > main > div.stage > button (occluded by: html > body > main > div.stage > div.cover, ratio: 60%)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoOccludedActions",
+    "fixture": "bad-covered-button.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 22,
+    "error": null,
+    "findings": [
+      "- html > body > main > div.stage > button (occluded by: html > body > main > div.stage > div.cover, ratio: 60%)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoOccludedActions",
+    "fixture": "bad-labels-overlap.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 26,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoOccludedActions",
+    "fixture": "bad-labels-overlap.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 22,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoOccludedActions",
+    "fixture": "bad-sticky-header.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 51,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoOccludedActions",
+    "fixture": "bad-sticky-header.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 36,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoOccludedActions",
+    "fixture": "good-open-dialog.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": true,
+    "correct": false,
+    "ms": 27,
+    "error": null,
+    "findings": [
+      "- html > body > main > button (occluded by: #d, ratio: 100%)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoOccludedActions",
+    "fixture": "good-open-dialog.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": true,
+    "correct": false,
+    "ms": 22,
+    "error": null,
+    "findings": [
+      "- html > body > main > button (occluded by: #d, ratio: 100%)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoOccludedActions",
+    "fixture": "good-plain.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 24,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoOccludedActions",
+    "fixture": "good-plain.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 40,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoOccludedActions",
+    "fixture": "good-popover-over-text.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 26,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoOccludedActions",
+    "fixture": "good-popover-over-text.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 25,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoStickyOcclusion",
+    "fixture": "bad-covered-button.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 24,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoStickyOcclusion",
+    "fixture": "bad-covered-button.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 22,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoStickyOcclusion",
+    "fixture": "bad-labels-overlap.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 27,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoStickyOcclusion",
+    "fixture": "bad-labels-overlap.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 23,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoStickyOcclusion",
+    "fixture": "bad-sticky-header.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 44,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoStickyOcclusion",
+    "fixture": "bad-sticky-header.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "ms": 36,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoStickyOcclusion",
+    "fixture": "good-open-dialog.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 46,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoStickyOcclusion",
+    "fixture": "good-open-dialog.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 23,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoStickyOcclusion",
+    "fixture": "good-plain.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 25,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoStickyOcclusion",
+    "fixture": "good-plain.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 41,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoStickyOcclusion",
+    "fixture": "good-popover-over-text.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 28,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "@spelech/playwright-layout-inspector toHaveNoStickyOcclusion",
+    "fixture": "good-popover-over-text.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 23,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "own: checks/overlap.mjs",
+    "fixture": "bad-covered-button.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": [
+      "body > main > div.stage > button: text at (76, 58) is covered by body > main > div.stage > div.cover"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "own: checks/overlap.mjs",
+    "fixture": "bad-covered-button.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": [
+      "body > main > div.stage > button: text at (76, 58) is covered by body > main > div.stage > div.cover"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "own: checks/overlap.mjs",
+    "fixture": "bad-labels-overlap.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": [
+      "body > main > div.stage > span.a:nth-of-type(1): text at (66, 38) is covered by body > main > div.stage > span.b:nth-of-type(2)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "own: checks/overlap.mjs",
+    "fixture": "bad-labels-overlap.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": [
+      "body > main > div.stage > span.a:nth-of-type(1): text at (66, 38) is covered by body > main > div.stage > span.b:nth-of-type(2)"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "own: checks/overlap.mjs",
+    "fixture": "bad-sticky-header.html",
+    "viewport": "390x844",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 4,
+    "error": null,
+    "findings": [
+      "body > main > p:nth-of-type(2): text at (177, 3) is covered by body > header"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "own: checks/overlap.mjs",
+    "fixture": "bad-sticky-header.html",
+    "viewport": "320x568",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": [
+      "body > main > p:nth-of-type(2): text at (151, 3) is covered by body > header"
+    ]
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "own: checks/overlap.mjs",
+    "fixture": "good-open-dialog.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "own: checks/overlap.mjs",
+    "fixture": "good-open-dialog.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "own: checks/overlap.mjs",
+    "fixture": "good-plain.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "own: checks/overlap.mjs",
+    "fixture": "good-plain.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 2,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "own: checks/overlap.mjs",
+    "fixture": "good-popover-over-text.html",
+    "viewport": "390x844",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": []
+  },
+  {
+    "rule": "r4-overlap",
+    "tool": "own: checks/overlap.mjs",
+    "fixture": "good-popover-over-text.html",
+    "viewport": "320x568",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "ms": 3,
+    "error": null,
+    "findings": []
+  }
+]

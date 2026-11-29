@@ -1,0 +1,2 @@
+body { margin: 0; padding: 16px; font: 16px/1.5 sans-serif; }
+.toast { position: fixed; bottom: 16px; left: 16px; padding: 12px; background: #222; color: #fff; box-shadow: 0 4px 16px rgb(0 0 0 / 0.4); }

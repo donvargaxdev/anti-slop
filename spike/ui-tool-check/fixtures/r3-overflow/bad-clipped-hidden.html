@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bad-clipped-hidden</title>
+<style>
+body { margin: 0; padding: 16px; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+button { font: inherit; }
+.clip { overflow: hidden; } .wide { width: 600px; background: #eee; }
+</style>
+</head>
+<body>
+<main><div class="clip"><div class="wide">A 600 px element clipped by its overflow:hidden parent, so its right part is cut off.</div></div></main>
+<script>
+
+document.documentElement.dataset.ready = "1";
+</script>
+</body>
+</html>

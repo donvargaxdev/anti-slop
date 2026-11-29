@@ -1,0 +1,148 @@
+ok    r1-shadow | own: checks/shadow.mjs | bad-badge-absolute.html @390x844 | expected fail, flagged | 3 ms
+ok    r1-shadow | own: checks/shadow.mjs | bad-card-named-menu.html @390x844 | expected fail, flagged | 3 ms
+ok    r1-shadow | own: checks/shadow.mjs | bad-card.html @390x844 | expected fail, flagged | 3 ms
+ok    r1-shadow | own: checks/shadow.mjs | bad-grouped-selector.html @390x844 | expected fail, flagged | 2 ms
+ok    r1-shadow | own: checks/shadow.mjs | bad-pseudo.html @390x844 | expected fail, flagged | 3 ms
+ok    r1-shadow | own: checks/shadow.mjs | good-dialog.html @390x844 | expected pass, clean | 2 ms
+ok    r1-shadow | own: checks/shadow.mjs | good-menu.html @390x844 | expected pass, clean | 2 ms
+ok    r1-shadow | own: checks/shadow.mjs | good-popover.html @390x844 | expected pass, clean | 2 ms
+ok    r1-shadow | own: checks/shadow.mjs | good-toast.html @390x844 | expected pass, clean | 2 ms
+ok    r1-shadow | own: checks/shadow.mjs | good-tooltip.html @390x844 | expected pass, clean | 3 ms
+ok    r2-tap | @axe-core/playwright target-size minSize 44 | bad-icon-32.html @390x844 | expected fail, flagged | 255 ms
+ok    r2-tap | @axe-core/playwright target-size minSize 44 | bad-spaced-30.html @390x844 | expected fail, flagged | 262 ms
+ok    r2-tap | @axe-core/playwright target-size minSize 44 | good-icon-44.html @390x844 | expected pass, clean | 262 ms
+ok    r2-tap | @axe-core/playwright target-size minSize 44 | good-inline-link.html @390x844 | expected pass, clean | 247 ms
+ok    r2-tap | @codepress/interactions-playwright small_tap_target 44 touch | bad-icon-32.html @390x844 | expected fail, flagged | 13 ms
+ok    r2-tap | @codepress/interactions-playwright small_tap_target 44 touch | bad-spaced-30.html @390x844 | expected fail, flagged | 10 ms
+ok    r2-tap | @codepress/interactions-playwright small_tap_target 44 touch | good-icon-44.html @390x844 | expected pass, clean | 12 ms
+MISS  r2-tap | @codepress/interactions-playwright small_tap_target 44 touch | good-inline-link.html @390x844 | expected pass, flagged | 14 ms
+ok    r2-tap | @spelech/playwright-layout-inspector toHaveTouchFriendlyTargets 44 | bad-icon-32.html @390x844 | expected fail, flagged | 45 ms
+ok    r2-tap | @spelech/playwright-layout-inspector toHaveTouchFriendlyTargets 44 | bad-spaced-30.html @390x844 | expected fail, flagged | 42 ms
+ok    r2-tap | @spelech/playwright-layout-inspector toHaveTouchFriendlyTargets 44 | good-icon-44.html @390x844 | expected pass, clean | 44 ms
+MISS  r2-tap | @spelech/playwright-layout-inspector toHaveTouchFriendlyTargets 44 | good-inline-link.html @390x844 | expected pass, flagged | 26 ms
+ok    r2-tap | own: checks/tap-target.mjs | bad-icon-32.html @390x844 | expected fail, flagged | 3 ms
+ok    r2-tap | own: checks/tap-target.mjs | bad-spaced-30.html @390x844 | expected fail, flagged | 3 ms
+ok    r2-tap | own: checks/tap-target.mjs | good-icon-44.html @390x844 | expected pass, clean | 2 ms
+ok    r2-tap | own: checks/tap-target.mjs | good-inline-link.html @390x844 | expected pass, clean | 2 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll | bad-body-overflow-hidden.html @390x844 | expected fail, flagged | 14 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll | bad-body-overflow-hidden.html @320x568 | expected fail, flagged | 12 ms
+MISS  r3-overflow | @codepress/interactions-playwright page_h_scroll | bad-clipped-hidden.html @390x844 | expected fail, clean | 10 ms
+MISS  r3-overflow | @codepress/interactions-playwright page_h_scroll | bad-clipped-hidden.html @320x568 | expected fail, clean | 12 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll | bad-fixed-600.html @390x844 | expected fail, flagged | 11 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll | bad-fixed-600.html @320x568 | expected fail, flagged | 11 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll | good-full-bleed.html @390x844 | expected pass, clean | 11 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll | good-full-bleed.html @320x568 | expected pass, clean | 12 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll | good-plain.html @390x844 | expected pass, clean | 11 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll | good-plain.html @320x568 | expected pass, clean | 11 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll | good-table-scroll.html @390x844 | expected pass, clean | 12 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll | good-table-scroll.html @320x568 | expected pass, clean | 11 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll+spill | bad-body-overflow-hidden.html @390x844 | expected fail, flagged | 11 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll+spill | bad-body-overflow-hidden.html @320x568 | expected fail, flagged | 13 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll+spill | bad-clipped-hidden.html @390x844 | expected fail, flagged | 10 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll+spill | bad-clipped-hidden.html @320x568 | expected fail, flagged | 10 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll+spill | bad-fixed-600.html @390x844 | expected fail, flagged | 9 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll+spill | bad-fixed-600.html @320x568 | expected fail, flagged | 10 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll+spill | good-full-bleed.html @390x844 | expected pass, clean | 13 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll+spill | good-full-bleed.html @320x568 | expected pass, clean | 10 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll+spill | good-plain.html @390x844 | expected pass, clean | 9 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll+spill | good-plain.html @320x568 | expected pass, clean | 10 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll+spill | good-table-scroll.html @390x844 | expected pass, clean | 11 ms
+ok    r3-overflow | @codepress/interactions-playwright page_h_scroll+spill | good-table-scroll.html @320x568 | expected pass, clean | 11 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoLayoutOverflow | bad-body-overflow-hidden.html @390x844 | expected fail, flagged | 24 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoLayoutOverflow | bad-body-overflow-hidden.html @320x568 | expected fail, flagged | 23 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoLayoutOverflow | bad-clipped-hidden.html @390x844 | expected fail, flagged | 26 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoLayoutOverflow | bad-clipped-hidden.html @320x568 | expected fail, flagged | 22 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoLayoutOverflow | bad-fixed-600.html @390x844 | expected fail, flagged | 24 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoLayoutOverflow | bad-fixed-600.html @320x568 | expected fail, flagged | 22 ms
+MISS  r3-overflow | @spelech/playwright-layout-inspector toHaveNoLayoutOverflow | good-full-bleed.html @390x844 | expected pass, flagged | 25 ms
+MISS  r3-overflow | @spelech/playwright-layout-inspector toHaveNoLayoutOverflow | good-full-bleed.html @320x568 | expected pass, flagged | 23 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoLayoutOverflow | good-plain.html @390x844 | expected pass, clean | 26 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoLayoutOverflow | good-plain.html @320x568 | expected pass, clean | 24 ms
+MISS  r3-overflow | @spelech/playwright-layout-inspector toHaveNoLayoutOverflow | good-table-scroll.html @390x844 | expected pass, flagged | 27 ms
+MISS  r3-overflow | @spelech/playwright-layout-inspector toHaveNoLayoutOverflow | good-table-scroll.html @320x568 | expected pass, flagged | 24 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoContainerOverflow | bad-body-overflow-hidden.html @390x844 | expected fail, flagged | 25 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoContainerOverflow | bad-body-overflow-hidden.html @320x568 | expected fail, flagged | 23 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoContainerOverflow | bad-clipped-hidden.html @390x844 | expected fail, flagged | 25 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoContainerOverflow | bad-clipped-hidden.html @320x568 | expected fail, flagged | 22 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoContainerOverflow | bad-fixed-600.html @390x844 | expected fail, flagged | 24 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoContainerOverflow | bad-fixed-600.html @320x568 | expected fail, flagged | 22 ms
+MISS  r3-overflow | @spelech/playwright-layout-inspector toHaveNoContainerOverflow | good-full-bleed.html @390x844 | expected pass, flagged | 24 ms
+MISS  r3-overflow | @spelech/playwright-layout-inspector toHaveNoContainerOverflow | good-full-bleed.html @320x568 | expected pass, flagged | 23 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoContainerOverflow | good-plain.html @390x844 | expected pass, clean | 25 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoContainerOverflow | good-plain.html @320x568 | expected pass, clean | 24 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoContainerOverflow | good-table-scroll.html @390x844 | expected pass, clean | 27 ms
+ok    r3-overflow | @spelech/playwright-layout-inspector toHaveNoContainerOverflow | good-table-scroll.html @320x568 | expected pass, clean | 30 ms
+ok    r3-overflow | own: checks/overflow.mjs | bad-body-overflow-hidden.html @390x844 | expected fail, flagged | 2 ms
+ok    r3-overflow | own: checks/overflow.mjs | bad-body-overflow-hidden.html @320x568 | expected fail, flagged | 2 ms
+ok    r3-overflow | own: checks/overflow.mjs | bad-clipped-hidden.html @390x844 | expected fail, flagged | 3 ms
+ok    r3-overflow | own: checks/overflow.mjs | bad-clipped-hidden.html @320x568 | expected fail, flagged | 2 ms
+ok    r3-overflow | own: checks/overflow.mjs | bad-fixed-600.html @390x844 | expected fail, flagged | 2 ms
+ok    r3-overflow | own: checks/overflow.mjs | bad-fixed-600.html @320x568 | expected fail, flagged | 3 ms
+ok    r3-overflow | own: checks/overflow.mjs | good-full-bleed.html @390x844 | expected pass, clean | 2 ms
+ok    r3-overflow | own: checks/overflow.mjs | good-full-bleed.html @320x568 | expected pass, clean | 2 ms
+ok    r3-overflow | own: checks/overflow.mjs | good-plain.html @390x844 | expected pass, clean | 2 ms
+ok    r3-overflow | own: checks/overflow.mjs | good-plain.html @320x568 | expected pass, clean | 2 ms
+ok    r3-overflow | own: checks/overflow.mjs | good-table-scroll.html @390x844 | expected pass, clean | 2 ms
+ok    r3-overflow | own: checks/overflow.mjs | good-table-scroll.html @320x568 | expected pass, clean | 2 ms
+ok    r4-overlap | @codepress/interactions-playwright overlap | bad-covered-button.html @390x844 | expected fail, flagged | 11 ms
+ok    r4-overlap | @codepress/interactions-playwright overlap | bad-covered-button.html @320x568 | expected fail, flagged | 12 ms
+ok    r4-overlap | @codepress/interactions-playwright overlap | bad-labels-overlap.html @390x844 | expected fail, flagged | 10 ms
+ok    r4-overlap | @codepress/interactions-playwright overlap | bad-labels-overlap.html @320x568 | expected fail, flagged | 11 ms
+MISS  r4-overlap | @codepress/interactions-playwright overlap | bad-sticky-header.html @390x844 | expected fail, clean | 12 ms
+MISS  r4-overlap | @codepress/interactions-playwright overlap | bad-sticky-header.html @320x568 | expected fail, clean | 13 ms
+ok    r4-overlap | @codepress/interactions-playwright overlap | good-open-dialog.html @390x844 | expected pass, clean | 15 ms
+ok    r4-overlap | @codepress/interactions-playwright overlap | good-open-dialog.html @320x568 | expected pass, clean | 11 ms
+ok    r4-overlap | @codepress/interactions-playwright overlap | good-plain.html @390x844 | expected pass, clean | 11 ms
+ok    r4-overlap | @codepress/interactions-playwright overlap | good-plain.html @320x568 | expected pass, clean | 12 ms
+ok    r4-overlap | @codepress/interactions-playwright overlap | good-popover-over-text.html @390x844 | expected pass, clean | 10 ms
+ok    r4-overlap | @codepress/interactions-playwright overlap | good-popover-over-text.html @320x568 | expected pass, clean | 9 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoElementCollisions | bad-covered-button.html @390x844 | expected fail, flagged | 25 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoElementCollisions | bad-covered-button.html @320x568 | expected fail, flagged | 41 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoElementCollisions | bad-labels-overlap.html @390x844 | expected fail, flagged | 24 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoElementCollisions | bad-labels-overlap.html @320x568 | expected fail, flagged | 22 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoElementCollisions | bad-sticky-header.html @390x844 | expected fail, flagged | 48 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoElementCollisions | bad-sticky-header.html @320x568 | expected fail, flagged | 39 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoElementCollisions | good-open-dialog.html @390x844 | expected pass, clean | 27 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoElementCollisions | good-open-dialog.html @320x568 | expected pass, clean | 24 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoElementCollisions | good-plain.html @390x844 | expected pass, clean | 26 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoElementCollisions | good-plain.html @320x568 | expected pass, clean | 40 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoElementCollisions | good-popover-over-text.html @390x844 | expected pass, flagged | 26 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoElementCollisions | good-popover-over-text.html @320x568 | expected pass, flagged | 24 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoOccludedActions | bad-covered-button.html @390x844 | expected fail, flagged | 25 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoOccludedActions | bad-covered-button.html @320x568 | expected fail, flagged | 22 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoOccludedActions | bad-labels-overlap.html @390x844 | expected fail, clean | 26 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoOccludedActions | bad-labels-overlap.html @320x568 | expected fail, clean | 22 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoOccludedActions | bad-sticky-header.html @390x844 | expected fail, clean | 51 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoOccludedActions | bad-sticky-header.html @320x568 | expected fail, clean | 36 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoOccludedActions | good-open-dialog.html @390x844 | expected pass, flagged | 27 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoOccludedActions | good-open-dialog.html @320x568 | expected pass, flagged | 22 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoOccludedActions | good-plain.html @390x844 | expected pass, clean | 24 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoOccludedActions | good-plain.html @320x568 | expected pass, clean | 40 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoOccludedActions | good-popover-over-text.html @390x844 | expected pass, clean | 26 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoOccludedActions | good-popover-over-text.html @320x568 | expected pass, clean | 25 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoStickyOcclusion | bad-covered-button.html @390x844 | expected fail, clean | 24 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoStickyOcclusion | bad-covered-button.html @320x568 | expected fail, clean | 22 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoStickyOcclusion | bad-labels-overlap.html @390x844 | expected fail, clean | 27 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoStickyOcclusion | bad-labels-overlap.html @320x568 | expected fail, clean | 23 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoStickyOcclusion | bad-sticky-header.html @390x844 | expected fail, clean | 44 ms
+MISS  r4-overlap | @spelech/playwright-layout-inspector toHaveNoStickyOcclusion | bad-sticky-header.html @320x568 | expected fail, clean | 36 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoStickyOcclusion | good-open-dialog.html @390x844 | expected pass, clean | 46 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoStickyOcclusion | good-open-dialog.html @320x568 | expected pass, clean | 23 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoStickyOcclusion | good-plain.html @390x844 | expected pass, clean | 25 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoStickyOcclusion | good-plain.html @320x568 | expected pass, clean | 41 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoStickyOcclusion | good-popover-over-text.html @390x844 | expected pass, clean | 28 ms
+ok    r4-overlap | @spelech/playwright-layout-inspector toHaveNoStickyOcclusion | good-popover-over-text.html @320x568 | expected pass, clean | 23 ms
+ok    r4-overlap | own: checks/overlap.mjs | bad-covered-button.html @390x844 | expected fail, flagged | 3 ms
+ok    r4-overlap | own: checks/overlap.mjs | bad-covered-button.html @320x568 | expected fail, flagged | 3 ms
+ok    r4-overlap | own: checks/overlap.mjs | bad-labels-overlap.html @390x844 | expected fail, flagged | 2 ms
+ok    r4-overlap | own: checks/overlap.mjs | bad-labels-overlap.html @320x568 | expected fail, flagged | 3 ms
+ok    r4-overlap | own: checks/overlap.mjs | bad-sticky-header.html @390x844 | expected fail, flagged | 4 ms
+ok    r4-overlap | own: checks/overlap.mjs | bad-sticky-header.html @320x568 | expected fail, flagged | 3 ms
+ok    r4-overlap | own: checks/overlap.mjs | good-open-dialog.html @390x844 | expected pass, clean | 3 ms
+ok    r4-overlap | own: checks/overlap.mjs | good-open-dialog.html @320x568 | expected pass, clean | 2 ms
+ok    r4-overlap | own: checks/overlap.mjs | good-plain.html @390x844 | expected pass, clean | 2 ms
+ok    r4-overlap | own: checks/overlap.mjs | good-plain.html @320x568 | expected pass, clean | 2 ms
+ok    r4-overlap | own: checks/overlap.mjs | good-popover-over-text.html @390x844 | expected pass, clean | 3 ms
+ok    r4-overlap | own: checks/overlap.mjs | good-popover-over-text.html @320x568 | expected pass, clean | 3 ms
+
+wrote results/runtime.json

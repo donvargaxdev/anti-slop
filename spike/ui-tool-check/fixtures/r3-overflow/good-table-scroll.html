@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>good-table-scroll</title>
+<style>
+body { margin: 0; padding: 16px; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+button { font: inherit; }
+.scroller { overflow-x: auto; } table { width: 900px; border-collapse: collapse; } td { border: 1px solid #999; padding: 4px; }
+</style>
+</head>
+<body>
+<main><p>A wide table inside a horizontal scroller.</p><div class="scroller"><table><tr><td>One</td><td>Two</td><td>Three</td><td>Four</td><td>Five</td><td>Six</td></tr></table></div></main>
+<script>
+
+document.documentElement.dataset.ready = "1";
+</script>
+</body>
+</html>

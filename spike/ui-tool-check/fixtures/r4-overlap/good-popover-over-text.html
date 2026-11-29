@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>good-popover-over-text</title>
+<style>
+body { margin: 0; padding: 16px; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+button { font: inherit; }
+[popover] { position: fixed; inset: auto; top: 40px; left: 24px; margin: 0; padding: 8px; border: 1px solid #999; background: #fff; }
+</style>
+</head>
+<body>
+<main><p>Page text that an open popover covers on purpose, like a dropdown or a tooltip over content.</p><p>More page text under the popover.</p></main><div id="p" popover><button>Pick me</button></div>
+<script>
+document.getElementById("p").showPopover();
+document.documentElement.dataset.ready = "1";
+</script>
+</body>
+</html>

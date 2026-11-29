@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>good-plain</title>
+<style>
+body { margin: 0; padding: 16px; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+button { font: inherit; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<main><h1>Plain page</h1><div class="row"><span>First label</span><span>Second label</span></div><p>Text that wraps inside the viewport.</p><button style="min-height:44px">Continue</button></main>
+<script>
+
+document.documentElement.dataset.ready = "1";
+</script>
+</body>
+</html>

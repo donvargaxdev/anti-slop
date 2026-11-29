@@ -1,0 +1,7 @@
+{
+  "rules": {
+    "rule-selector-property-disallowed-list": {
+      "/^(?!.*(popover|dialog|menu|toast|tooltip)).*/": ["box-shadow"]
+    }
+  }
+}

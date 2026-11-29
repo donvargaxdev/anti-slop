@@ -1,0 +1,206 @@
+[
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint-plugin-property block-properties",
+    "fixture": "bad-badge-absolute.css",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "findings": [
+      "bad-badge-absolute.css:3:101 Property \"box-shadow\" within selector \".badge\" and value \"0 1px 4px rgb(0 0 0 / 0.4)\" is blocked: box-shadow: 0 1px 4px rgb(0 0 0 / 0.4) (plugin-property/block-properties)"
+    ]
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint-plugin-property block-properties",
+    "fixture": "bad-card-named-menu.css",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint-plugin-property block-properties",
+    "fixture": "bad-card.css",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "findings": [
+      "bad-card.css:2:44 Property \"box-shadow\" within selector \".card\" and value \"0 2px 8px rgb(0 0 0 / 0.2)\" is blocked: box-shadow: 0 2px 8px rgb(0 0 0 / 0.2) (plugin-property/block-properties)"
+    ]
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint-plugin-property block-properties",
+    "fixture": "bad-grouped-selector.css",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "findings": [
+      "bad-grouped-selector.css:2:32 Property \"box-shadow\" within selector \".card, dialog\" and value \"0 2px 8px rgb(0 0 0 / 0.2)\" is blocked: box-shadow: 0 2px 8px rgb(0 0 0 / 0.2) (plugin-property/block-properties)"
+    ]
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint-plugin-property block-properties",
+    "fixture": "bad-pseudo.css",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "findings": [
+      "bad-pseudo.css:3:60 Property \"box-shadow\" within selector \".panel::after\" and value \"0 2px 8px rgb(0 0 0 / 0.2)\" is blocked: box-shadow: 0 2px 8px rgb(0 0 0 / 0.2) (plugin-property/block-properties)"
+    ]
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint-plugin-property block-properties",
+    "fixture": "good-dialog.css",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint-plugin-property block-properties",
+    "fixture": "good-menu.css",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint-plugin-property block-properties",
+    "fixture": "good-popover.css",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint-plugin-property block-properties",
+    "fixture": "good-toast.css",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint-plugin-property block-properties",
+    "fixture": "good-tooltip.css",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "findings": []
+  },
+  {
+    "tool": "stylelint-plugin-property block-properties",
+    "medianMsAllFiles": 180,
+    "files": 10
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint rule-selector-property-disallowed-list",
+    "fixture": "bad-badge-absolute.css",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "findings": [
+      "bad-badge-absolute.css:3:101 Disallowed property \"box-shadow\" for selector \".badge\" (rule-selector-property-disallowed-list)"
+    ]
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint rule-selector-property-disallowed-list",
+    "fixture": "bad-card-named-menu.css",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint rule-selector-property-disallowed-list",
+    "fixture": "bad-card.css",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "findings": [
+      "bad-card.css:2:44 Disallowed property \"box-shadow\" for selector \".card\" (rule-selector-property-disallowed-list)"
+    ]
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint rule-selector-property-disallowed-list",
+    "fixture": "bad-grouped-selector.css",
+    "expected": "fail",
+    "flagged": false,
+    "correct": false,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint rule-selector-property-disallowed-list",
+    "fixture": "bad-pseudo.css",
+    "expected": "fail",
+    "flagged": true,
+    "correct": true,
+    "findings": [
+      "bad-pseudo.css:3:60 Disallowed property \"box-shadow\" for selector \".panel::after\" (rule-selector-property-disallowed-list)"
+    ]
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint rule-selector-property-disallowed-list",
+    "fixture": "good-dialog.css",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint rule-selector-property-disallowed-list",
+    "fixture": "good-menu.css",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint rule-selector-property-disallowed-list",
+    "fixture": "good-popover.css",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint rule-selector-property-disallowed-list",
+    "fixture": "good-toast.css",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "findings": []
+  },
+  {
+    "rule": "r1-shadow",
+    "tool": "stylelint rule-selector-property-disallowed-list",
+    "fixture": "good-tooltip.css",
+    "expected": "pass",
+    "flagged": false,
+    "correct": true,
+    "findings": []
+  },
+  {
+    "tool": "stylelint rule-selector-property-disallowed-list",
+    "medianMsAllFiles": 180,
+    "files": 10
+  }
+]

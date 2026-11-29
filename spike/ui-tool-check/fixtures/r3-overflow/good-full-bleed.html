@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>good-full-bleed</title>
+<style>
+body { margin: 0; padding: 16px; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+button { font: inherit; }
+.bleed { margin: 0 -16px; padding: 16px; background: #eee; }
+</style>
+</head>
+<body>
+<main><p>Body text inside the page padding.</p><div class="bleed">A full-bleed band that spills into the body padding but stays inside the viewport.</div></main>
+<script>
+
+document.documentElement.dataset.ready = "1";
+</script>
+</body>
+</html>

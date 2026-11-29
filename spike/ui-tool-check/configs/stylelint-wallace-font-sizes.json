@@ -1,0 +1,6 @@
+{
+  "plugins": ["@projectwallace/stylelint-plugin"],
+  "rules": {
+    "projectwallace/max-unique-font-sizes": 3
+  }
+}
