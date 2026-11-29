@@ -15,6 +15,9 @@ The analyzers print findings with source locations.
 | `funclen` | Go function bodies longer than 70 lines |
 | `recursion` | Direct recursion and short call cycles |
 
+Scripts that used `anti-slop count` need a replacement for line and word counts.
+See the [count migration guide](docs/upgrading.md#removal-of-anti-slop-count).
+
 The public behaviour lives in [features/](features/README.md) as scenarios, which godog runs
 in process against the ports' fakes, and against the binary the harness builds for the platform
 it is on where `ANTI_SLOP_FEATURES_BINARY_DRIVER=1` is set. The release machinery a
