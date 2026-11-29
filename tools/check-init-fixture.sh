@@ -2,6 +2,11 @@
 set -eu
 
 root=$(CDPATH="" cd -- "$(dirname -- "$0")/.." && pwd)
+mode=${1:-go}
+if [ "$mode" = interrupt ]; then
+	cd "$root"
+	exec go test ./features -count=1 -run '^TestInitializeInterruptsToolResolution$'
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 (cd "$root" && go build -o "$tmp/anti-slop" ./cmd/anti-slop)
@@ -14,7 +19,6 @@ init() {
 	}
 }
 
-mode=${1:-go}
 case "$mode" in
 go)
 	git init -q --bare -b main "$tmp/origin.git"
@@ -107,9 +111,6 @@ prose)
 	grep -Fq 'BasedOnStyles = ai-tells' .vale.ini
 	grep -Fq 'http:ai-tells' mise.lock
 	grep -Fq 'vale --config=.vale.ini' .reviewdog.yml
-	;;
-interrupt)
-	python3 "$root/tools/check-init-interrupt-fixture.py" "$tmp"
 	;;
 *) echo "usage: $0 [go|typescript|mixed|prose|interrupt]" >&2; exit 2 ;;
 esac

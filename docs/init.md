@@ -69,4 +69,5 @@ See the reporter setup for GitHub Actions. [Reviewdog GitHub PR reviews](https:/
 Run `sh tools/check-init-fixture.sh go` to check changed-line reporting against a local Git
 repository and its tracked default branch. The `typescript` mode checks the generated lock
 and its negative controls. The `mixed`, `prose`, and `interrupt` modes cover stack detection
-and signal handling. The TypeScript lock and POSIX interrupt checks use Python 3.11 or later.
+and signal handling. The TypeScript lock check uses Python 3.11 or later. The interrupt
+fixture runs on Unix.

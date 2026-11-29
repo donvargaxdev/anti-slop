@@ -3,9 +3,11 @@ package project
 import (
 	"context"
 	"embed"
-	"io/fs"
 
-	"github.com/donvargaxdev/anti-slop/internal/rules"
+	"github.com/donvargaxdev/anti-slop/internal/rules/comments"
+	"github.com/donvargaxdev/anti-slop/internal/rules/conditions"
+	"github.com/donvargaxdev/anti-slop/internal/rules/funclen"
+	"github.com/donvargaxdev/anti-slop/internal/rules/recursion"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
 
@@ -110,14 +112,10 @@ func addGo(f files) error {
 			return err
 		}
 	}
-	return fs.WalkDir(rules.Sources, ".", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() {
-			return err
-		}
-		data, err := rules.Sources.ReadFile(path)
-		if err == nil {
-			f[".anti-slop/go/"+path] = data
-		}
-		return err
-	})
+	f[".anti-slop/go/comments/comments.go"] = []byte(comments.Source)
+	f[".anti-slop/go/conditions/conditions.go"] = []byte(conditions.Source)
+	f[".anti-slop/go/funclen/funclen.go"] = []byte(funclen.Source)
+	f[".anti-slop/go/funclen/cases.go"] = []byte(funclen.CasesSource)
+	f[".anti-slop/go/recursion/recursion.go"] = []byte(recursion.Source)
+	return nil
 }
