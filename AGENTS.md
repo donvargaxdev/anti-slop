@@ -42,6 +42,10 @@ the closest checks, the language and scope of each, and the concrete gap they le
 open-source linter already implements the check, document how to enable the upstream check
 in the issue. Implement only the behavior the existing checks leave uncovered.
 
+For Go function length, golangci-lint's `funlen` can enforce a 70-line limit. Its settings
+offer no exemption for case data in table-driven tests, so anti-slop keeps `funclen` for that
+exemption.
+
 For #6, landmines covers unsignaled polling and elapsed-time bounds in TypeScript. Its
 flake-masking rule for #7 also targets TypeScript. For #12, revive's `time-naming` and
 `epoch-naming` cover specific conventions in Go. The proposal covers unit or qualifier

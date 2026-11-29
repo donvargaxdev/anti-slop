@@ -62,6 +62,9 @@ Its other gates are formatting, vet, golangci-lint, the architecture check,
 govulncheck, domain coverage of at least 80 percent and a fresh mutation run over the pushed
 commits; [docs/go.md](docs/go.md) describes each. `.github/workflows/ci.yml` runs them.
 
+golangci-lint's `funlen` supports a 70-line function limit and has no setting to exempt case
+data in table-driven tests. anti-slop keeps `funclen` to provide that exemption.
+
 ## Hooks
 
 A clone runs the hooks it declares in its own `.git/config`, so a fresh clone has none until it
