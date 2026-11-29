@@ -21,15 +21,15 @@ Feature: Shell completion
 
   @ID-COMPL-02 @count-cli
   Scenario: a flag of a command completes from its name's start
-    When anti-slop runs with "__complete count notes.txt --js"
+    When anti-slop runs with "__complete version --js"
     Then it exits with code 0
     And its standard output lists "--json"
     And the last line of its standard output is ":none"
 
-  # count's argument is a path, so the shell is the one that knows the file names.
+  # The shell completes file names for comments' positional arguments.
   @ID-COMPL-03 @count-cli
   Scenario: a command's argument is left to the shell's completion of file names
-    When anti-slop runs with "__complete count ''"
+    When anti-slop runs with "__complete comments ''"
     Then it exits with code 0
     And the last line of its standard output is ":files"
 
