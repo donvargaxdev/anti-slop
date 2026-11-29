@@ -57,10 +57,9 @@ func run(args []string) int {
 			return inspection(err)
 		}
 		paths := architecture.Domains(pkgs, module)
-		if len(paths) == 0 {
-			return inspection(fmt.Errorf("no domain packages"))
+		for _, path := range paths {
+			fmt.Println(path)
 		}
-		fmt.Println(strings.Join(paths, "\n"))
 	}
 	if checks != (architecture.Checks{}) {
 		violations, err := architecture.Inspect(ctx, dir, checks)

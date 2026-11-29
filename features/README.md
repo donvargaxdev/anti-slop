@@ -10,22 +10,20 @@ any one's own generator behaviour.
 One set of feature files runs under two drivers (decision 14), sharing the steps in `steps.go`:
 
 - **In process**, the default: `cmd/anti-slop`'s `TestScenarios` calls `run` with buffers
-  for the UI and `porttest`'s fake for the `Files` port, the Given steps filling the fake. No
+  for the UI and `porttest`'s fake checker. No
   binary is built and no process starts, so a scenario takes milliseconds and `go test ./cmd/...`
   runs them all.
 - **The built binary**: `TestFeatures` here builds the program and runs it with the real adapters,
-  which proves `main`'s wiring, the real disk, exit codes and signals. It runs only where
+  which exercises `main`'s wiring, package loading and exit codes. It runs only where
   `ANTI_SLOP_FEATURES_BINARY_DRIVER=1` is set, which every CI job that runs the features
   sets; anywhere else it logs that it ran nothing and passes.
 
 A fake may stand in for its adapter because both pass the port's one contract suite
-(`porttest.FilesContract`). `TestEveryPortIsBoundOnDiskAndInProcess` in `cmd` fails when a port is
+(`porttest.CheckerContract`). `TestEveryPortIsBoundOnDiskAndInProcess` in `cmd` fails when a port is
 bound in one driver and not the other.
 
-A scenario only the binary can hold carries `@binary-only`, and the in-process driver leaves it
-out: the interrupts (`ID-CLI-14`, `ID-CLI-15`), which need a real process and a real signal, and
-the scenarios that read the stamped version and commit (`ID-CLI-01`, `02`, `03`, `10`, `11`,
-`12`), which need a build with `-ldflags -X`. A scenario is never copied for the other driver.
+Scenarios that load Go packages or read the stamped version carry `@binary-only`. The
+in-process driver skips them.
 
 ## What goes in a feature file
 
@@ -54,13 +52,6 @@ Commands run in a clean environment: no `GIT_*`, `ITOS_CC_*`, `ANTI_SLOP_*`, `GI
 caller's PATH unchanged. A `GOCOVERDIR` that exists builds the
 binary with `-cover` and collects what each run did, for itos-cc to merge with `go test`'s.
 
-An interrupt is sent as each system delivers Ctrl-C, from one build-tagged file per system:
-`os.Interrupt` on Linux and macOS, and on Windows `CTRL_BREAK_EVENT` to the binary started in a
-process group of its own, which Go reports as the same signal. The step first writes more to the
-binary's open stdin than any pipe holds unread, so the write returns only once the binary is
-reading, its interrupt handling already in place; no sleep guesses when. A run the interrupt
-killed by the system's default action fails the step: it never handled the interrupt.
-
 ## Running them
 
 ```sh
@@ -87,14 +78,14 @@ running nothing. Each scenario is a subtest of `TestFeatures`, named after the s
 | Tag               | Meaning                                                                              |
 | ----------------- | ------------------------------------------------------------------------------------ |
 | `@phase-<n>`      | The phase a scenario belongs to.                                                     |
-| `@<item>`         | The work item that turns it green (`@count-cli`).                                     |
+| `@<item>`         | The work item that turns it green (`@comments-rule`).                                     |
 | `@ID-<AREA>-<nn>` | Stable scenario ID. Never reuse or renumber them.           |
 | `@bug-<n>`        | Reproduces a fixed bug. Added by `fix:` commits.                                     |
 | `@wip`            | Written, not yet implemented. Excluded from every run, and a `feat` may not name it. |
 | `@binary-only`    | Only the binary driver can hold it. The in-process driver leaves it out.             |
 
 **IDs.** `<AREA>` is one word in capitals for the area of behaviour, and one feature file holds
-one area: `COUNT` is `count.feature`, `CLI` is `cli.feature`, `COMPL` is `completion.feature`.
+one area: `CLI` is `cli.feature`, `COMPL` is `completion.feature`.
 `<nn>` counts up within the area from `01`; a removed scenario's number is not given again. A new
 area gets a new word and a new file.
 
@@ -126,8 +117,6 @@ with the program named as the built binary is.
 | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | `anti-slop runs with "…"`                                                       | Runs the binary in the scratch folder with those words.          |
 | `anti-slop runs with "…" and the environment "NAME=value"`                     | The same, with that variable added to the clean environment.     |
-| `anti-slop runs with "…" and its standard input left open`                     | Starts the binary, its stdin a pipe held open, and does not wait. |
-| `it is interrupted while it waits`                                                    | Interrupts that run once it reads its stdin; waits for it to stop. |
 | `it exits with code <n>`                                                              | The binary's exit status.                                         |
 | `its standard output says "…"` / `does not say "…"` / `lists "…"` / `does not list "…"` | Containment, or one whole line equal to the text.                |
 | `its standard output is empty`                                                        | Nothing at all on stdout.                                        |
@@ -135,12 +124,7 @@ with the program named as the built binary is.
 | `the first line of its standard output is "…" and the stamped version`                | The stamped version the harness built with.                      |
 | `the second line of its standard output is "…" and the stamped commit`                | The stamped commit.                                               |
 | `the last line of its standard output is "…"`                                          | The completion protocol's instruction line.                       |
+| `its JSON output gives the subject "…" as "…"`                                      | That a problem has the given subject.                            |
 | `its JSON output names the problem "…"`                                               | That the object lists a problem with that rule.                  |
-| `its JSON output gives file "…", <n> lines and <n> words`                             | The success object's file, lines and words.                      |
-| `its JSON output gives each problem a rule, a message and a fix`                      | That no problem is missing one of the three.                     |
 | `its JSON output gives the stamped version and commit`                                | version's object: schema 1, ok, the stamped version and commit.  |
 | `its standard output is one line`                                                     | Exactly one line, as `--json` prints its object.                 |
-| `the file "…" contains "…", "…"`                                                      | Each text is in the file.                                         |
-| `the file "…" holds a line of <n> characters`                                         | A file written for the scenario, long enough to beat a token limit. |
-| `standard input holds "…"`                                                            | The text the run reads from its standard input.                   |
-| `an empty folder "…"`                                                                 | A folder in the scratch directory.                                |

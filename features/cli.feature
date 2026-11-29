@@ -132,7 +132,7 @@ Feature: The command line
     And its JSON output gives the subject "flag" as "--bogus"
     And its error output is empty
 
-  @wip @ID-CLI-18 @issue-8
+  @ID-CLI-18 @issue-8
   Scenario: the removed count command is unknown
     When anti-slop runs with "count --json"
     Then it exits with code 81

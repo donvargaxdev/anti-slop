@@ -343,15 +343,15 @@ linters:
             - $all
           deny:
             - pkg: github.com/golang/mock
-              desc: "no mocking library: write an in-memory fake or stub of the port in its porttest package, as internal/engine/counting/port/porttest does"
+              desc: "no mocking library: write an in-memory fake or stub of the port in its porttest package, as internal/engine/checking/port/porttest does"
             - pkg: go.uber.org/mock
-              desc: "no mocking library: write an in-memory fake or stub of the port in its porttest package, as internal/engine/counting/port/porttest does"
+              desc: "no mocking library: write an in-memory fake or stub of the port in its porttest package, as internal/engine/checking/port/porttest does"
             - pkg: github.com/stretchr/testify/mock
-              desc: "no mocking library: write an in-memory fake or stub of the port in its porttest package, as internal/engine/counting/port/porttest does"
+              desc: "no mocking library: write an in-memory fake or stub of the port in its porttest package, as internal/engine/checking/port/porttest does"
             - pkg: github.com/vektra/mockery
-              desc: "no mocking library: write an in-memory fake or stub of the port in its porttest package, as internal/engine/counting/port/porttest does"
+              desc: "no mocking library: write an in-memory fake or stub of the port in its porttest package, as internal/engine/checking/port/porttest does"
             - pkg: github.com/maxbrunsfeld/counterfeiter
-              desc: "no mocking library: write an in-memory fake or stub of the port in its porttest package, as internal/engine/counting/port/porttest does"
+              desc: "no mocking library: write an in-memory fake or stub of the port in its porttest package, as internal/engine/checking/port/porttest does"
         # Properties are unit tests of a domain: rapid comes in only in a
         # domain package's own tests, not its code, its ports or porttest.
         rapid:

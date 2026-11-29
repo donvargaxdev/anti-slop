@@ -21,6 +21,10 @@ floor=80
 # Every engine domain package the Go graph holds, nested ones too, from the
 # architecture check's own role classification, so the roles live in one place.
 packages=$(tools/bin/architecture-check --domains)
+if [ -z "$packages" ]; then
+	echo "domain-coverage: no domain packages"
+	exit 0
+fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
