@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -14,13 +15,10 @@ import (
 	"github.com/donvargaxdev/anti-slop/features"
 	checking "github.com/donvargaxdev/anti-slop/internal/engine/checking/port"
 	checkingtest "github.com/donvargaxdev/anti-slop/internal/engine/checking/port/porttest"
-	"github.com/donvargaxdev/anti-slop/internal/engine/counting/port"
-	"github.com/donvargaxdev/anti-slop/internal/engine/counting/port/porttest"
 )
 
 // The feature files run in process (decision 14): the steps of package
-// features, through a driver that keeps every file in memory and runs
-// anti-slop through run with buffers and porttest's fake Files. This
+// features, through a driver that calls run with buffers and porttest's fake checker. This
 // is the default and builds no binary. The binary driver (features.TestFeatures)
 // runs the same scenarios against the built program where CI opts in; a
 // scenario only it can hold carries @binary-only and is left out here, never
@@ -60,54 +58,30 @@ func TestScenarios(t *testing.T) {
 	}
 }
 
-// memory is the in-process driver: one scenario's files and folders, held in
-// memory by the path a scenario names, which the fake Files answers for.
-// Nothing it does reaches the disk.
-type memory struct {
-	files   map[string][]byte
-	folders map[string]bool
-}
+type memory struct{}
 
-var _ features.Driver = (*memory)(nil)
+var _ features.Driver = memory{}
 
-func (m *memory) Setup() error {
-	m.files, m.folders = map[string][]byte{}, map[string]bool{}
-	return nil
-}
+func (memory) Setup() error { return nil }
+func (memory) Teardown()    {}
 
-func (*memory) Teardown() {}
-
-func (m *memory) Write(name string, data []byte) error {
-	m.files[name] = data
-	return nil
-}
-
-// Mkdir makes a folder, which cannot be read as a file: the fake is told so,
-// as the disk's read of a directory fails.
-func (m *memory) Mkdir(name string) error {
-	m.folders[name] = true
-	return nil
+func (memory) Write(name string, _ []byte) error {
+	return fmt.Errorf("fixture %q requires the binary driver", name)
 }
 
 // Run runs anti-slop through run, in process, over the fakes
 // inProcessAdapters binds, in the clean environment a scenario expects: no
 // ANTI_SLOP_ variable of the caller's, and the run's own set.
-func (m *memory) Run(r features.Run) (features.Result, error) {
+func (m memory) Run(r features.Run) (features.Result, error) {
 	restore := cleanEnv(r.Env)
 	defer restore()
 	var stdout, stderr bytes.Buffer
-	code := run(context.Background(), r.Args, strings.NewReader(r.Stdin), &stdout, &stderr, m.inProcessAdapters())
+	code := run(context.Background(), r.Args, &stdout, &stderr, m.inProcessAdapters())
 	return features.Result{Exit: code, Stdout: stdout.String(), Stderr: stderr.String()}, nil
 }
 
-// inProcessAdapters is diskAdapters' twin: every port bound to porttest's
-// fake over the memory.
-func (m *memory) inProcessAdapters() adapters {
-	failures := map[string]port.ReadFailure{}
-	for name := range m.folders {
-		failures[name] = porttest.Unreadable(name)
-	}
-	return withFakeCheckers(adapters{Files: porttest.Files{Data: m.files, Failures: failures}}, checkingtest.Checker{})
+func (memory) inProcessAdapters() adapters {
+	return withFakeCheckers(adapters{}, checkingtest.Checker{})
 }
 
 // Bind the same fake to every checker port so tests can run before a new

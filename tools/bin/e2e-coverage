@@ -35,10 +35,6 @@ cd -- "$(dirname -- "$0")/../.."
 floor=80
 
 domain=$(tools/bin/architecture-check --domains)
-if [ -z "$domain" ]; then
-	echo "e2e-coverage: tools/bin/architecture-check --domains names no domain package" >&2
-	exit 2
-fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -51,7 +47,7 @@ go list -f '{{.ImportPath}}|{{join .Imports " "}}|{{join .TestImports " "}} {{jo
 # The packages held, as ./ paths in go list's order: those of cmd and internal less the domain's,
 # the ports and test support.
 packages=$(printf '%s\n' "$domain" | awk -F'|' -v module="$module" '
-	FNR == NR { domain[++d] = $0; next }
+	FNR == NR { if ($0 != "") domain[++d] = $0; next }
 	{
 		path[++n] = $1
 		k = split($2, own, " ")

@@ -1,21 +1,4 @@
-// Command anti-slop counts the lines and words of a file or of
-// standard input. It runs alone, as anti-slop.
-//
-// kong declares the command line: the flags and commands are the fields of
-// commandLine, each switch with its --no- pair and its environment variable.
-// The main output goes to stdout; logs, structured, and errors go to stderr.
-//
-// main only assembles: the count command is a slice, its kong struct and its
-// handler in a package of its own (internal/count), and main makes the
-// context an interrupt cancels, gives the slice its adapters (internal/stdin, falling back on
-// internal/disk), parses the command line, runs the one it names through the
-// UI the slices share (internal/cli) and exits with the code that slice
-// returns. The UI imports nothing of ours: main hands it each slice's
-// classifier, which turns that slice's failures into problems. A usage error
-// or an unknown command, which kong finds before any slice runs, is the one
-// failure main reports itself, through that UI, as the problem
-// internal/cli's ParseProblem makes of kong's typed error; internal/cli's
-// Flags hold kong to the rules on flags it does not hold by itself.
+// Command anti-slop runs static checks on Go code.
 package main
 
 import (
@@ -33,16 +16,12 @@ import (
 	"github.com/donvargaxdev/anti-slop/internal/cli"
 	"github.com/donvargaxdev/anti-slop/internal/engine/checking/loader"
 	checking "github.com/donvargaxdev/anti-slop/internal/engine/checking/port"
-	"github.com/donvargaxdev/anti-slop/internal/engine/counting/disk"
-	"github.com/donvargaxdev/anti-slop/internal/engine/counting/port"
 	conditionsrule "github.com/donvargaxdev/anti-slop/internal/rules/conditions"
 	funclenrule "github.com/donvargaxdev/anti-slop/internal/rules/funclen"
 	recursionrule "github.com/donvargaxdev/anti-slop/internal/rules/recursion"
 	comments "github.com/donvargaxdev/anti-slop/internal/slices/comments/command"
 	commentsloader "github.com/donvargaxdev/anti-slop/internal/slices/comments/loader"
 	conditions "github.com/donvargaxdev/anti-slop/internal/slices/conditions/command"
-	count "github.com/donvargaxdev/anti-slop/internal/slices/count/command"
-	"github.com/donvargaxdev/anti-slop/internal/slices/count/stdin"
 	funclen "github.com/donvargaxdev/anti-slop/internal/slices/funclen/command"
 	recursion "github.com/donvargaxdev/anti-slop/internal/slices/recursion/command"
 	unitslast "github.com/donvargaxdev/anti-slop/internal/slices/unitslast/command"
@@ -61,7 +40,6 @@ type commandLine struct {
 	// and no environment variable.
 	ShowVersion kong.VersionFlag `name:"version" help:"Print the version and the commit it was built from, and exit."`
 
-	Count      count.CLI      `cmd:"" help:"Count the lines and words of a file, or of standard input."`
 	Comments   comments.CLI   `cmd:"" help:"Report the Go comments that no tool reads."`
 	Conditions conditions.CLI `cmd:"" help:"Report long compound if and for conditions."`
 	Recursion  recursion.CLI  `cmd:"" help:"Report direct and short Go recursion cycles."`
@@ -85,7 +63,7 @@ func main() {
 	interrupts := make(chan os.Signal, 2)
 	signal.Notify(interrupts, os.Interrupt)
 	go cli.StopOnInterrupt(interrupts, cancel, os.Exit)
-	os.Exit(run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr, diskAdapters()))
+	os.Exit(run(ctx, os.Args[1:], os.Stdout, os.Stderr, diskAdapters()))
 }
 
 // adapters is every port the commands read through, bound to the adapters
@@ -93,7 +71,6 @@ func main() {
 // porttest's fakes (scenarios_test.go), and TestEveryPortIsBoundOnDiskAndInProcess
 // holds both to every field, so a new port is bound in each before it passes.
 type adapters struct {
-	Files      port.Files
 	Comments   checking.Checker
 	Recursion  checking.Checker
 	Conditions checking.Checker
@@ -105,7 +82,6 @@ type adapters struct {
 func diskAdapters() adapters {
 	typed := loader.Checker{}
 	return adapters{
-		Files:      disk.Files{},
 		Comments:   commentsloader.Checker{},
 		Recursion:  typed.WithAnalyzer(recursionrule.Analyzer),
 		Conditions: commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
@@ -121,14 +97,9 @@ func diskAdapters() adapters {
 // kong's own exit is taken over and becomes run's return: --help and
 // --version print and ask kong to stop, and a run that returns the code is
 // what main exits with, so a test can read what a run printed.
-//
-// ctx, the UI and each slice's handler are kong's bindings, so a command's
-// Run is handed them by type: the count command's handler reads through the
-// stdin adapter, which falls back on the files port a is given (the disk, in
-// main), so no adapter imports another.
-func run(ctx context.Context, args []string, in io.Reader, stdout, stderr io.Writer, a adapters) int {
+func run(ctx context.Context, args []string, stdout, stderr io.Writer, a adapters) int {
 	slog.SetDefault(logger(stderr))
-	ui := &cli.UI{In: in, Stdout: stdout, Stderr: stderr, Classifiers: []cli.Classifier{count.Classify}}
+	ui := &cli.UI{Stdout: stdout, Stderr: stderr}
 	if len(args) == 0 {
 		args = []string{"--help"}
 	}
@@ -136,12 +107,10 @@ func run(ctx context.Context, args []string, in io.Reader, stdout, stderr io.Wri
 	var c commandLine
 	parser, err := kong.New(&c, append(cli.Flags(),
 		kong.Name(programName),
-		kong.Description("Count the lines and words of a file, or of standard input."),
+		kong.Description("Run static checks on Go code."),
 		kong.Writers(stdout, stderr),
 		kong.Exit(func(code int) { stopped = code }),
 		kong.Vars{"version": version.Text(programName)},
-		kong.BindTo(ctx, (*context.Context)(nil)),
-		kong.Bind(ui, count.Handler{Files: stdin.Files{Fallback: a.Files, In: in}}),
 	)...)
 	if err != nil {
 		// A model kong refuses is a bug, reported as one.
@@ -162,13 +131,6 @@ func run(ctx context.Context, args []string, in io.Reader, stdout, stderr io.Wri
 		return ui.Emit(wantsJSON(args), []*cli.Problem{cli.ParseProblem(err)})
 	}
 	switch command, _, _ := strings.Cut(parsed.Command(), " "); command {
-	case "count":
-		out, err := parsed.Call(c.Count.Run)
-		if err != nil {
-			// Run asks for something nothing bound: a bug.
-			return ui.Fail(err, c.Count.JSON)
-		}
-		return out[0].(int)
 	case "comments":
 		ui.Classifiers = []cli.Classifier{comments.Classify}
 		return c.Comments.Run(ctx, ui, comments.Handler{Checker: a.Comments})

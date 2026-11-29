@@ -15,29 +15,7 @@ is a slice that uses engines through their ports and never another slice.
 - An engine is `internal/engine/<name>/{domain,port,port/porttest,<adapter>}`.
 - A slice is `internal/slices/<cmd>/{command,domain,port,<adapter>}`.
 
-The counting example is one engine, `internal/engine/counting`:
-
-- `domain` owns counting and its result, and reads input only through its port. A function that
-  calls the port takes a `context.Context` first (decision 7); pure logic, such as counting
-  bytes, takes none.
-- `port` declares `Files` and its sealed set of failures: `Missing`, `Unreadable` and
-  `Cancelled`. `Files.Read` takes the context first.
-- `port/porttest` holds our in-memory fake of `Files` for the tests.
-- `disk` is the adapter that reads real files and translates OS errors into the port's failures.
-
-The `count` command is one slice, `internal/slices/count`:
-
-- `command` is the command, named for it. Its kong struct and `Run` are the UI; its `Query`,
-  carrying domain values, and `Handler.Handle(ctx, q)`, which only calls the engine through its
-  port, are the application. `Run` assembling the `Query` from kong's flags is the one copy the
-  layout accepts. `Classify` is the slice's classifier: it gives the port's failures their
-  problems, so `internal/cli` need not know them. `Input` is the checked file argument.
-- `stdin` is the slice's adapter of the engine's port: it reads standard input for `-`, stops
-  with `Cancelled` once the context is done, and hands every other path to a fallback it is
-  given. It imports nothing of ours but the port.
-
-The `comments` command is the second slice, `internal/slices/comments`, and runs the first rule,
-`internal/rules/comments`:
+The analyzer commands use the checking engine.
 
 - `internal/rules/<name>` is a rule: a `go/analysis` pass over syntax, importing the standard
   library and the analysis framework and nothing of ours (`rule`, `rule-tests`). Rule fixtures
@@ -99,14 +77,12 @@ Around them:
   flag from an unknown command by the fork's typed parse errors, and stops a command on Ctrl-C
   (decision 8).
 - `cmd/anti-slop` assembles everything: it makes the context, feeds the interrupts to
-  `internal/cli`, hands it each slice's classifier, gives `stdin` the disk as its fallback, and
-  hands the context and the handler to `Run` through kong's bindings. It is the only place that knows every package.
+  `internal/cli` and passes each slice its checker and context.
 - `internal/version` says what the build is, and `internal/release` is the library of the
   release tools that `tools/bin/release-version` and `tools/bin/release-notes` run. Neither is
   a command.
 
-The domain is shared, not part of any command, so a second command reuses counting through its
-port without reaching into another command's package. A context carries cancellation and
+Commands share the checking engine through its port. A context carries cancellation and
 deadlines only, always as the first parameter and never in a struct or as a value.
 
 The rules are taken from itos-container's `.golangci.yml` and its `tools/architecture`, and are
@@ -162,13 +138,12 @@ the package is in the wrong role; move it, never loosen a rule.
   passing silently.
 
 A new sealed failure set, an interface with an unexported marker method like
-`port.ReadFailure`, is annotated `//sumtype:decl` and given its problems, with their codes, in one
+`port.CheckFailure`, is annotated `//sumtype:decl` and given its problems, with their codes, in one
 switch in its slice's classifier that names every kind. gochecksumtype then refuses the switch when a kind is
 added and left out; without the annotation nothing checks it.
 
 Code that differs by OS takes the OS as a value. Logic never branches on `runtime.GOOS`. A
-build-tagged file holds only a call that one OS lacks, with no mutation site: the scenarios'
-interrupt step is the example, `os.Interrupt` on Unix and `CTRL_BREAK_EVENT` on Windows.
+build-tagged file holds only a call that one OS lacks, with no mutation site.
 
 ## Secure by design: where each input is checked
 
@@ -180,35 +155,20 @@ under `internal/`, which no other module can import, so nothing outside reaches 
 
 | Edge                  | Input                                   | Checked value                                  | Where it is checked                                                                                  |
 | --------------------- | --------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Command line          | `count`'s file argument                 | `command.Input` (path, or `-` for stdin)       | `command.NewInput`, called by `Run`; an empty argument or one with a NUL byte is `count.input-invalid` |
 | Command line          | `comments`' package arguments           | `command.Patterns` (go list patterns)          | `command.NewPatterns`, called by `Run`; none given, an empty one, one with a NUL byte, one starting with `-` or of the form `name=value` is `comments.pattern-invalid` |
 | Command line          | `--json` and `--no-json`                | kong's bool, in the command's `CLI`          | `internal/cli`'s `Flags` mappers and hook: a value, or a second giving, is `flags.switch-value` or `flags.repeated` |
 | Command line          | an unknown flag or command              | none: refused                                  | kong's parse, told by its typed errors in `internal/cli`'s `ParseProblem`: `flags.unknown`, `command.unknown` |
 | Command line          | `completion`'s shell                    | kong's enum                                    | kong's `enum` tag, refused as a usage failure                                                        |
 | Environment           | `ANTI_SLOP_JSON`                 | the same bool as `--json`                      | kong's `env` tag, through the same mappers; the variable is not the flag, so it is never given twice |
-| Standard input        | the bytes behind `-`                    | `[]byte` from the Files port                   | `stdin.Files.Read`: a read that fails or is cancelled is a typed `port.ReadFailure`; the bytes are only counted, never interpreted |
-| Files                 | the bytes of the named file             | `[]byte` from the Files port                   | `disk.Files.Read`: a missing or unreadable file is a typed `port.ReadFailure`                        |
 | Build                 | the version and commit stamped by the linker | strings                                   | `internal/version`, which only prints them; none is parsed                                           |
 
 ## Tests
 
-The domain's unit tests use the `porttest` fake and assert results and typed failures.
-The disk adapter's tests use real temporary files, since translating OS errors is what
-the adapter does. The `count` slice's tests use the fake too, standard input being its `-`
-key; reading standard input, and stopping when the context is done, is `internal/stdin`'s,
-held by its own tests. The scenarios in `features/` run under two drivers (decision 14): in process by default, through
-`cmd`'s `run` with buffers and the `porttest` fake, and as the built binary where
-`ANTI_SLOP_FEATURES_BINARY_DRIVER=1` is set, which CI sets. A scenario only the binary can
-hold, an interrupt or the build's stamp, is tagged `@binary-only`. The binary driver interrupts the
-program once it waits on an open standard input to show the 130 exit. A second Ctrl-C
-ending the process at once is held by `internal/cli`'s unit tests, which feed it fake
-interrupts on every system: `count` has no cleanup for a scenario to see skipped.
-
-Properties use `pgregory.net/rapid` and live in the domain's tests. The counting property
-joins newline-terminated pieces and checks that their counts add. Arbitrary concatenation
-can join two words, so it is not promised to be additive. Every run sets
-`RAPID_CHECKS=1`: one new random case per property, as fast as an example test, with the
-seed printed on failure. The nightly runs them at a thousand checks (below).
+The checker port's contract suite runs against its fake and adapters. The scenarios in
+`features/` run through two drivers (decision 14). The in-process driver calls `cmd`'s
+`run` with buffers and the fake checker. CI sets `ANTI_SLOP_FEATURES_BINARY_DRIVER=1` to run the
+built binary as well. Scenarios that load Go packages or read the stamped version carry
+`@binary-only`. The tests in `internal/cli` exercise interrupt handling with fake signals.
 
 A push judges and a nightly explores (decision 15). On a push, Linux runs every test and the
 architecture check's fixtures and the scenarios under both drivers (the test job runs the binary
@@ -233,9 +193,7 @@ with each platform's paths, shell and line endings.
   (`tools/bin/nightly-report`), and a green night closes it.
 
 A failure the nightly finds is fixed by a regression test, or by committing the fuzz input or the
-property's fail file it printed, which every push then replays. `FuzzCount` in the counting
-domain and `FuzzNewInput` in the count slice are the examples: add a target wherever hostile input
-enters.
+property's fail file it printed, which every push then replays.
 
 GitHub schedules a workflow from the default branch only. A project whose default branch has the
 code gets the nightly from its `schedule`.

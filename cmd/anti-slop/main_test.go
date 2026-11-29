@@ -14,8 +14,7 @@ import (
 	"github.com/donvargaxdev/anti-slop/internal/version"
 )
 
-// The logs are held here: a run is quiet by default, and nothing count
-// logs below a warning, so no scenario sees a log line.
+// The logs are quiet by default and start at warning level.
 
 // A warning to a writer that is not a terminal is one JSON object, with its
 // level, its message and its attributes.
@@ -123,9 +122,9 @@ func TestWantsJSONReadsTheLastJSONFlagBeforeDashDash(t *testing.T) {
 		want bool
 	}{
 		{nil, false},
-		{[]string{"count", "--bogus"}, false},
-		{[]string{"count", "--json"}, true},
-		{[]string{"--json=true", "count"}, true},
+		{[]string{"version", "--bogus"}, false},
+		{[]string{"version", "--json"}, true},
+		{[]string{"--json=true", "version"}, true},
 		{[]string{"--json", "--no-json"}, false},
 		{[]string{"--json", "--json=false"}, false},
 		{[]string{"--no-json", "--json"}, true},
@@ -142,10 +141,10 @@ func TestWantsJSONReadsTheLastJSONFlagBeforeDashDash(t *testing.T) {
 // it can do on stdout and succeeds.
 func TestRunWithNoArgumentsPrintsTheHelpAndSucceeds(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	if code := run(t.Context(), nil, strings.NewReader(""), &stdout, &stderr, diskAdapters()); code != 0 {
+	if code := run(t.Context(), nil, &stdout, &stderr, diskAdapters()); code != 0 {
 		t.Fatalf("run with no arguments returned %d, want 0", code)
 	}
-	for _, want := range []string{"count", "version", "completion"} {
+	for _, want := range []string{"comments", "conditions", "funclen", "recursion", "version", "completion"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Errorf("the help does not name %q\n%s", want, stdout.String())
 		}
@@ -166,12 +165,11 @@ func TestRunReportsAParseFailureAsAUsageOrUnknownCommandExit(t *testing.T) {
 		rule   string
 		stderr string
 	}{
-		{[]string{"count"}, 80, "args.missing", "anti-slop: count needs <file>."},
-		{[]string{"count", "f", "--bogus"}, 80, "flags.unknown", "anti-slop: count takes no flag --bogus."},
-		{[]string{"coun"}, 81, "command.unknown", `anti-slop: there is no command "coun". Did you mean 'count'?`},
+		{[]string{"version", "--bogus"}, 80, "flags.unknown", "anti-slop: version takes no flag --bogus."},
+		{[]string{"versio"}, 81, "command.unknown", `anti-slop: there is no command "versio". Did you mean 'version'?`},
 	} {
 		var stdout, stderr bytes.Buffer
-		if code := run(t.Context(), c.args, strings.NewReader(""), &stdout, &stderr, diskAdapters()); code != c.code {
+		if code := run(t.Context(), c.args, &stdout, &stderr, diskAdapters()); code != c.code {
 			t.Fatalf("run of %v returned %d, want %d", c.args, code, c.code)
 		}
 		if !strings.HasPrefix(stderr.String(), c.stderr) || stdout.Len() != 0 {
@@ -179,7 +177,7 @@ func TestRunReportsAParseFailureAsAUsageOrUnknownCommandExit(t *testing.T) {
 		}
 		stdout.Reset()
 		stderr.Reset()
-		if code := run(t.Context(), append(c.args, "--json"), strings.NewReader(""), &stdout, &stderr, diskAdapters()); code != c.code {
+		if code := run(t.Context(), append(c.args, "--json"), &stdout, &stderr, diskAdapters()); code != c.code {
 			t.Fatalf("run of %v --json returned %d, want %d", c.args, code, c.code)
 		}
 		if !strings.Contains(stdout.String(), `"rule":"`+c.rule+`"`) || stderr.Len() != 0 {
@@ -192,10 +190,10 @@ func TestRunReportsAParseFailureAsAUsageOrUnknownCommandExit(t *testing.T) {
 // command: __complete is the shell's, and it lists what a new word fits.
 func TestRunOfCompleteAnswersFromTheModelWithoutRunningACommand(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	if code := run(t.Context(), []string{"__complete", ""}, strings.NewReader(""), &stdout, &stderr, diskAdapters()); code != 0 {
+	if code := run(t.Context(), []string{"__complete", ""}, &stdout, &stderr, diskAdapters()); code != 0 {
 		t.Fatalf("run of __complete returned %d, want 0", code)
 	}
-	for _, want := range []string{"count", "version", "completion"} {
+	for _, want := range []string{"comments", "conditions", "funclen", "recursion", "version", "completion"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Errorf("__complete does not offer %q\n%s", want, stdout.String())
 		}
@@ -209,7 +207,7 @@ func TestRunOfCompleteAnswersFromTheModelWithoutRunningACommand(t *testing.T) {
 // stamps what a release's build stamps, and this is where that is read.
 func TestRunPrintsTheStampVersionAndCommand(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	if code := run(t.Context(), []string{"version"}, strings.NewReader(""), &stdout, &stderr, diskAdapters()); code != 0 {
+	if code := run(t.Context(), []string{"version"}, &stdout, &stderr, diskAdapters()); code != 0 {
 		t.Fatalf("run of version returned %d, want 0", code)
 	}
 	if !strings.HasPrefix(stdout.String(), "anti-slop ") {
@@ -222,7 +220,7 @@ func TestRunPrintsTheStampVersionAndCommand(t *testing.T) {
 // text are made of the same two values.
 func TestRunOfVersionJSONGivesTheBuildsVersionAndCommit(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	if code := run(t.Context(), []string{"version", "--json"}, strings.NewReader(""), &stdout, &stderr, diskAdapters()); code != 0 {
+	if code := run(t.Context(), []string{"version", "--json"}, &stdout, &stderr, diskAdapters()); code != 0 {
 		t.Fatalf("run of version --json returned %d, want 0", code)
 	}
 	var object map[string]any
@@ -235,31 +233,5 @@ func TestRunOfVersionJSONGivesTheBuildsVersionAndCommit(t *testing.T) {
 	commit, has := object["commit"]
 	if want := version.Commit(); has != (want != "") || has && commit != want {
 		t.Errorf("commit = %v (present %v), want %q", commit, has, want)
-	}
-}
-
-// A line longer than any reader's token limit is still one line and is
-// counted whole, so the answer does not depend on the length of a line.
-func TestCountReadsALineWholePastAnyTokenLimit(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "long.txt")
-	if err := os.WriteFile(path, []byte(strings.Repeat("x", 100000)+"\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	var stdout, stderr bytes.Buffer
-	code := run(t.Context(), []string{"count", path, "--json"}, strings.NewReader(""), &stdout, &stderr, diskAdapters())
-	if code != 0 {
-		t.Fatalf("run of count returned %d: %s", code, stderr.String())
-	}
-	// The file is written as JSON writes it, whose escaping is the encoder's
-	// and not this test's: a Windows path holds backslashes, and the answer a
-	// script reads is the one with them escaped.
-	name, err := json.Marshal(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := `{"schema":1,"ok":true,"file":` + string(name) + `,"lines":1,"words":1}` + "\n"
-	if got := stdout.String(); got != want {
-		t.Errorf("standard output = %q, want %q", got, want)
 	}
 }

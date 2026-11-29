@@ -3,10 +3,7 @@
 Do not put credentials in committed files, fixtures or logs. The project's owner and module
 path identify a public project, not authentication data.
 
-The counting domain accesses input through its Files port. Its disk adapter reads files without
-executing or modifying their contents. It is not a filesystem sandbox; a caller must decide
-which paths it permits. The `count` CLI reads the path its own arguments name and writes no
-file, so what a script may read is the script's decision, not the binary's.
+The analyzer commands load Go packages matching the patterns supplied by the caller.
 
 Dependencies are locked with go.mod/go.sum and verified in CI. Tools keep their checked pins,
 upstream identities, licenses and notices. Go's vulnerability scan examines used dependencies,

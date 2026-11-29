@@ -2,21 +2,21 @@
 
 anti-slop is a command line, built from the Go module
 `github.com/donvargaxdev/anti-slop` and maintained by donvargaxdev.
-`anti-slop count <file>` counts a file's lines and words, `-` for standard input, and
-prints the counts for a person or one JSON object with `--json`.
 
 ## What it does
 
-`internal/engine/counting` is the private counting engine beneath the command, with a domain, a
-Files port, a disk adapter and an in-memory fake; `internal/slices/count` is the `count`
-command's slice, and
-`internal/cli` is the UI that turns a typed failure into an exit code and stops a command on
-Ctrl-C, exit 130. Lines are logical text lines separated by LF; CRLF is one separator, and a
-nonempty final line without a newline counts. Empty input has zero lines. Words are runs
-separated by Unicode whitespace, using Go's standard library; punctuation does not split a word.
-Thus `hello-world` is one word. The domain has no JSON, flags or exit codes, and file access is
-read-only through its port. Its additive property uses newline-terminated pieces to preserve
-word boundaries.
+Pass Go package patterns to an analyzer command, such as `anti-slop comments ./...`.
+The analyzers print findings with source locations.
+
+| Command | Reports |
+| --- | --- |
+| `comments` | Go comments that no tool reads |
+| `conditions` | Long compound `if` and `for` conditions |
+| `funclen` | Go function bodies longer than 70 lines |
+| `recursion` | Direct recursion and short call cycles |
+
+Scripts that used `anti-slop count` need a replacement for line and word counts.
+See the [count migration guide](docs/upgrading.md#removal-of-anti-slop-count).
 
 The public behaviour lives in [features/](features/README.md) as scenarios, which godog runs
 in process against the ports' fakes, and against the binary the harness builds for the platform

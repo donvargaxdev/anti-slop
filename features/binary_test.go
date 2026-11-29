@@ -15,20 +15,13 @@ import (
 	"strings"
 )
 
-// binary is the Driver over the built program, and a Waiter: it holds a
-// run's standard input open and interrupts it.
+// binary is the Driver over the built program.
 type binary struct {
-	root string // the anti-slop checkout: where go.mod is
-	bin  string // the anti-slop binary under test
-	dir  string // the scratch folder
-
-	running *running // the run started with its standard input left open, nil for none
+	bin string
+	dir string
 }
 
-var (
-	_ Driver = (*binary)(nil)
-	_ Waiter = (*binary)(nil)
-)
+var _ Driver = (*binary)(nil)
 
 // Setup makes the scenario's scratch folder.
 func (b *binary) Setup() error {
@@ -56,9 +49,6 @@ func (b *binary) Run(r Run) (Result, error) {
 	cmd := exec.Command(b.bin, r.Args...)
 	cmd.Dir = b.dir
 	cmd.Env = env
-	if r.Stdin != "" {
-		cmd.Stdin = strings.NewReader(r.Stdin)
-	}
 	var stdout, stderr strings.Builder
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

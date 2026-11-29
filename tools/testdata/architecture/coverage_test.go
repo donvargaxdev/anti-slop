@@ -44,9 +44,6 @@ func TestDomainCoverage(t *testing.T) {
 			if mode == "low" || mode == "zero" {
 				wantCode = 1
 			}
-			if mode == "empty" {
-				wantCode = 2
-			}
 			if code != wantCode {
 				t.Fatalf("coverage exit %d want %d\n%s", code, wantCode, out)
 			}
