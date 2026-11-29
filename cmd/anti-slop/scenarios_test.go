@@ -16,6 +16,7 @@ import (
 	checkingtest "github.com/donvargaxdev/anti-slop/internal/engine/checking/port/porttest"
 	"github.com/donvargaxdev/anti-slop/internal/engine/counting/port"
 	"github.com/donvargaxdev/anti-slop/internal/engine/counting/port/porttest"
+	projecttest "github.com/donvargaxdev/anti-slop/internal/slices/init/port/porttest"
 )
 
 // The feature files run in process (decision 14): the steps of package
@@ -107,7 +108,10 @@ func (m *memory) inProcessAdapters() adapters {
 	for name := range m.folders {
 		failures[name] = porttest.Unreadable(name)
 	}
-	return withFakeCheckers(adapters{Files: porttest.Files{Data: m.files, Failures: failures}}, checkingtest.Checker{})
+	return withFakeCheckers(adapters{
+		Files:   porttest.Files{Data: m.files, Failures: failures},
+		Project: &projecttest.Project{Files: m.files},
+	}, checkingtest.Checker{})
 }
 
 // Bind the same fake to every checker port so tests can run before a new
