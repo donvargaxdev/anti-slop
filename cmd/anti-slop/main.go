@@ -38,7 +38,6 @@ import (
 	conditionsrule "github.com/donvargaxdev/anti-slop/internal/rules/conditions"
 	funclenrule "github.com/donvargaxdev/anti-slop/internal/rules/funclen"
 	recursionrule "github.com/donvargaxdev/anti-slop/internal/rules/recursion"
-	testsrule "github.com/donvargaxdev/anti-slop/internal/rules/tests"
 	comments "github.com/donvargaxdev/anti-slop/internal/slices/comments/command"
 	commentsloader "github.com/donvargaxdev/anti-slop/internal/slices/comments/loader"
 	conditions "github.com/donvargaxdev/anti-slop/internal/slices/conditions/command"
@@ -46,7 +45,6 @@ import (
 	"github.com/donvargaxdev/anti-slop/internal/slices/count/stdin"
 	funclen "github.com/donvargaxdev/anti-slop/internal/slices/funclen/command"
 	recursion "github.com/donvargaxdev/anti-slop/internal/slices/recursion/command"
-	tests "github.com/donvargaxdev/anti-slop/internal/slices/tests/command"
 	"github.com/donvargaxdev/anti-slop/internal/version"
 )
 
@@ -64,7 +62,6 @@ type commandLine struct {
 	Count      count.CLI      `cmd:"" help:"Count the lines and words of a file, or of standard input."`
 	Comments   comments.CLI   `cmd:"" help:"Report the Go comments that no tool reads."`
 	Conditions conditions.CLI `cmd:"" help:"Report long compound if and for conditions."`
-	Tests      tests.CLI      `cmd:"" help:"Report sleeps and raw environment changes in Go test files."`
 	Recursion  recursion.CLI  `cmd:"" help:"Report direct and short Go recursion cycles."`
 	Funclen    funclen.CLI    `cmd:"" help:"Report Go function bodies longer than 70 lines."`
 	Version    cli.Version    `cmd:"" help:"Print the version and the commit it was built from."`
@@ -95,7 +92,6 @@ func main() {
 type adapters struct {
 	Files      port.Files
 	Comments   checking.Checker
-	Tests      checking.Checker
 	Recursion  checking.Checker
 	Conditions checking.Checker
 	Funclen    checking.Checker
@@ -107,7 +103,6 @@ func diskAdapters() adapters {
 	return adapters{
 		Files:      disk.Files{},
 		Comments:   commentsloader.Checker{},
-		Tests:      typed.WithAnalyzer(testsrule.Analyzer),
 		Recursion:  typed.WithAnalyzer(recursionrule.Analyzer),
 		Conditions: commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
 		Funclen:    commentsloader.Checker{Report: commentsloader.ReportSources(funclenrule.Analyzer)},
@@ -174,9 +169,6 @@ func run(ctx context.Context, args []string, in io.Reader, stdout, stderr io.Wri
 		return c.Comments.Run(ctx, ui, comments.Handler{Checker: a.Comments})
 	case "conditions":
 		return c.Conditions.Run(ctx, ui, conditions.Handler{Checker: a.Conditions})
-	case "tests":
-		ui.Classifiers = []cli.Classifier{tests.Classify}
-		return c.Tests.Run(ctx, ui, tests.Handler{Checker: a.Tests})
 	case "recursion":
 		ui.Classifiers = []cli.Classifier{c.Recursion.Classify}
 		return c.Recursion.Run(ctx, ui, recursion.Handler{Checker: a.Recursion})
