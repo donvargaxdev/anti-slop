@@ -54,13 +54,12 @@ test command. Add an entry for each slice or domain; say where to look, not what
 - Scenarios: `features/comments.feature`; the ones that load packages are `@binary-only`.
 - Test: `go test ./internal/rules/... ./internal/slices/comments/... ./cmd/... -count=1`
 
-## Test smells rule
+## Recursion rule
 
-- Start with `internal/rules/tests/tests.go` and its `analysistest` fixtures.
-- Slice packages are `internal/slices/tests/command` and `loader`. The loader uses the shared
-  checker port and its contract suite under `internal/engine/checking/port`.
-- Scenarios are in `features/tests.feature`.
-- Run `go test ./internal/rules/tests/... ./internal/slices/tests/...`.
+- Start with `internal/rules/recursion/recursion.go` and its catch and leave fixtures.
+- The slice is `internal/slices/recursion/command`, using the shared typed analyzer adapter.
+- Scenarios are in `features/recursion.feature`.
+- Run `go test ./cmd/anti-slop -run '^TestReportsRecursion$'`.
 
 ## Units and qualifiers rule
 
@@ -79,3 +78,10 @@ test command. Add an entry for each slice or domain; say where to look, not what
 - Scenarios are in `features/conditions.feature`.
 - Run the fixture checks with `go test ./cmd/anti-slop -run '^TestCompoundConditions$'`
   and the package-loading smoke test with `go test ./internal/rules/conditions/...`.
+
+## Function length rule
+
+- Analyzer and fixtures: `internal/rules/funclen`.
+- Command: `internal/slices/funclen/command`, using the source adapter shared with `comments`.
+- Scenarios: `features/funclen.feature`.
+- Test: `go test ./cmd/anti-slop -run TestFunctionLength` checks the fixtures through the CLI.

@@ -34,6 +34,24 @@ Do the work yourself and start no other agents.
 - Run slow gates through their configured hooks and CI, not by hand before committing. Fix a
   valid check's failure in the work, never by weakening the check. Stop on a wrong gate.
 
+## Proposing lint rules
+
+Before adding a lint rule, search the rule catalogs for golangci-lint, revive, go-critic,
+Staticcheck, Semgrep and landmines. Record the prior-art search in the proposal issue. Name
+the closest checks, the language and scope of each, and the concrete gap they leave. If an
+open-source linter already implements the check, document how to enable the upstream check
+in the issue. Implement only the behavior the existing checks leave uncovered.
+
+For Go function length, golangci-lint's `funlen` can enforce a 70-line limit. Its settings
+offer no exemption for case data in table-driven tests, so anti-slop keeps `funclen` for that
+exemption.
+
+For #6, landmines covers unsignaled polling and elapsed-time bounds in TypeScript. Its
+flake-masking rule for #7 also targets TypeScript. For #12, revive's `time-naming` and
+`epoch-naming` cover specific conventions in Go. The proposal covers unit or qualifier
+placement more generally. The search found no matching Go check for these three proposals.
+Keep #6, #7 and #12 open.
+
 ## Code boundaries
 
 - Keep thin entry points over domain-owned behavior through ports. The domain knows no UI,

@@ -40,24 +40,56 @@ The `comments` command is the second slice, `internal/slices/comments`, and runs
 `internal/rules/comments`:
 
 - `internal/rules/<name>` is a rule: a `go/analysis` pass over syntax, importing the standard
-  library and the analysis framework and nothing of ours (`rule`, `rule-tests`). Its fixtures are
-  `analysistest` packages under `testdata/src`, one that must be caught and one that must be left.
+  library and the analysis framework and nothing of ours (`rule`, `rule-tests`). Rule fixtures
+  are packages under `testdata/src`, one that must be caught and one that must be left.
   The graph check lets only an adapter import a rule, and `cmd` assemble one.
 - `internal/engine/checking/port` declares the shared `Checker`, `Finding` and the sealed failures
   `Failed` and `Cancelled`. Its `porttest` holds the fake and the contract suite for the adapters.
-- `loader` is the adapter: it loads the patterns with go list through `go/packages` and runs the
-  rule over each package's syntax, tests included, each finding once.
+- `internal/slices/comments/loader` loads the patterns with go list through `go/packages` and
+  runs a syntax rule over each package's original files, tests included, reporting each finding
+  once. The CLI assembly uses this loader for both `comments` and `funclen`.
 - `command` is the command: `Patterns` is the checked argument (no empty or NUL pattern, none a flag
   or a loader query), `Run` prints each finding as `path:line:col: comments: <reason>` and exits 0,
   since the rule only reports, and `Classify` gives the failures their problems.
 
-The `tests` slice uses the same checker port. Its loader requests type information through
-`go/packages` to resolve standard-library calls, including renamed and dot imports. The
-`internal/rules/tests` analyzer limits findings to `_test.go` files.
+The `recursion` slice uses the checker port through the typed analyzer adapter at
+`internal/engine/checking/loader`, which requests type information through `go/packages`.
+The `internal/rules/recursion` analyzer reports named functions and methods in cycles of up to
+three statically resolved calls within a package.
 
 The `conditions` analyzer reports an `if` or `for` condition with more than two `&&` or `||`
 operators. The CLI assembly binds it to the checker port using the same syntax adapter as
 `comments`. Its must-catch and must-leave fixtures run through the CLI.
+
+`anti-slop funclen` reports a function, method or function literal with more than 70 physical
+lines between its body braces. The brace lines of the body are outside the count. Generated
+files are skipped. The command prints `path:line:col: funclen: <reason>` and exits 0 on findings.
+
+In `_test.go` files, the rule recognizes case literals written directly in a range
+expression, as in `for _, tc := range []testCase{…}`. It also recognizes
+`cases := []testCase{…}` immediately followed in the same statement list by
+`for _, tc := range cases`, including when the range has a label. An adjacent
+block, `if` branch or `for` body can begin with that range, as can the callback
+of an adjacent `t.Run` call. The `if` and `for` headers in this pattern have no
+initializer, and the callback keeps the outer table name in scope.
+
+An `if` without an initializer immediately before the range can also supply the
+table. A branch qualifies when its sole statement assigns the literal to the
+ranged variable, as in `cases = []testCase{…}`. Both branches can qualify.
+
+Literal lines count when the range uses an alias or a slice expression such as
+`cases[:]` or `cases[1:]`. They also count when matching the table to the range
+would require following assignments through a loop, including when an early
+`break` could preserve the table for a later range.
+
+Only the physical lines spanned by case elements inside the literal's brace
+lines are exempt. The literal's brace lines, blank lines and comments between
+elements, setup, labels, loop and assertions all count.
+
+For a multiline `cases := []testCase{…}` followed immediately by a three-line range
+over `cases` with one assertion, the two literal brace lines and the three loop
+lines give five counted lines. Add 65 setup lines and the body passes at 70.
+Add one more setup line and the rule reports 71.
 
 Around them:
 
@@ -207,6 +239,76 @@ enters.
 
 GitHub schedules a workflow from the default branch only. A project whose default branch has the
 code gets the nightly from its `schedule`.
+
+### Reporting test calls with golangci-lint
+
+Save this standalone golangci-lint v2 configuration as `test-calls.yml` and run
+`golangci-lint run --config test-calls.yml ./...`. Findings are printed and leave
+the exit status at 0. The command runs without automatic fixes.
+[Upstream linter settings](https://golangci-lint.run/docs/linters/configuration/)
+
+```yaml
+version: "2"
+run:
+  issues-exit-code: 0
+linters:
+  default: none
+  enable:
+    - forbidigo
+    - usetesting
+  settings:
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: '^time\.Sleep$'
+          msg: Avoid time.Sleep in tests.
+        - pattern: '^os\.Unsetenv$'
+          msg: Avoid os.Unsetenv in tests.
+    usetesting:
+      os-create-temp: false
+      os-mkdir-temp: false
+      os-setenv: true
+      os-temp-dir: false
+      os-chdir: false
+      context-background: false
+      context-todo: false
+  exclusions:
+    rules:
+      - path-except: '_test\.go$'
+        linters:
+          - forbidigo
+```
+
+In `env_test.go`, the calls below produce three findings.
+
+```go
+package example
+
+import (
+    "os"
+    "testing"
+    "time"
+)
+
+func pause() {
+    time.Sleep(time.Millisecond) // forbidigo reports time.Sleep.
+}
+
+func TestEnvironment(t *testing.T) {
+    _ = os.Unsetenv("EXAMPLE_MODE")       // forbidigo reports os.Unsetenv.
+    _ = os.Setenv("EXAMPLE_MODE", "test") // usetesting suggests t.Setenv.
+}
+```
+
+`forbidigo` checks both identifiers anywhere in `_test.go` files, including
+helpers such as `pause` that have no testing handle. The `os-setenv` check
+looks for `os.Setenv` in tests where it can suggest a replacement such as
+`t.Setenv("EXAMPLE_MODE", "test")`, which restores the previous value at cleanup.
+A helper with no testing handle can still contain an unreported `os.Setenv` call.
+
+In ordinary production code such as `retry.go`, a retry delay written as
+`time.Sleep(backoff)` is outside the `forbidigo` file scope. Wall-clock polling
+and flake masking are covered by separate proposals.
 
 ## Quality checks
 

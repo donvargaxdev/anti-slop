@@ -1,4 +1,4 @@
-// Package command implements the tests subcommand.
+// Package command implements the recursion subcommand.
 package command
 
 import (
@@ -14,8 +14,8 @@ type CLI struct {
 }
 
 func (CLI) Help() string {
-	return "\nReport calls to time.Sleep, os.Setenv and os.Unsetenv in Go test files.\n\n" +
-		"    Stdout format: path:line:col: tests: <reason>\n" +
+	return "\nReport named functions and methods that call themselves within three calls in the same package.\n\n" +
+		"    Stdout format: path:line:col: recursion: <reason>\n" +
 		"    Exit codes:\n" +
 		"      0  success, with or without findings\n" +
 		"      80  the command line is wrong\n" +
@@ -37,7 +37,7 @@ func (h Handler) Handle(ctx context.Context, q Query) ([]port.Finding, port.Chec
 }
 
 func (c CLI) Run(ctx context.Context, ui *cli.UI, h Handler) int {
-	patterns, err := cli.NewPackagePatterns("tests", c.Patterns)
+	patterns, err := cli.NewPackagePatterns("recursion", c.Patterns)
 	if err != nil {
 		return ui.Fail(err, false)
 	}

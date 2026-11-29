@@ -27,7 +27,7 @@ func unitslastClassifier(t *testing.T) cli.Classifier {
 	return command.Classify
 }
 
-func TestClassifyDeclinesUnrelatedErrors(t *testing.T) {
+func TestUnitslastClassifyDeclinesUnrelatedErrors(t *testing.T) {
 	classify := unitslastClassifier(t)
 	if problems, ok := classify(errors.New("unrelated")); ok || problems != nil {
 		t.Errorf("Classify(unrelated) = %v, %v, want nil, false", problems, ok)
@@ -35,9 +35,9 @@ func TestClassifyDeclinesUnrelatedErrors(t *testing.T) {
 }
 
 // Embedding keeps the port's failure interface while introducing an unknown type.
-type unexpectedFailure struct{ *port.Failed }
+type unitslastUnexpectedFailure struct{ *port.Failed }
 
-func TestClassifyCheckerFailures(t *testing.T) {
+func TestUnitslastClassifyCheckerFailures(t *testing.T) {
 	classify := unitslastClassifier(t)
 	for _, tc := range []struct {
 		name    string
@@ -50,7 +50,7 @@ func TestClassifyCheckerFailures(t *testing.T) {
 			"unitslast.check-failed", "the packages cannot be loaded: invalid source"},
 		{"cancelled", &port.Cancelled{}, cli.CodeInterrupted,
 			"interrupted", "interrupted before it finished"},
-		{"unexpected failure", unexpectedFailure{&port.Failed{Reason: "unexpected"}}, cli.CodeInternal,
+		{"unexpected failure", unitslastUnexpectedFailure{&port.Failed{Reason: "unexpected"}}, cli.CodeInternal,
 			"internal", "cannot check: unexpected"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -81,7 +81,7 @@ func unitslastChecker(t *testing.T) port.Checker {
 
 const unitslastFixtures = "../../internal/rules/unitslast/testdata/src"
 
-func TestCheckerContract(t *testing.T) {
+func TestUnitslastCheckerContract(t *testing.T) {
 	checker := unitslastChecker(t)
 	t.Chdir(unitslastFixtures)
 	porttest.CheckerContract(t, func() porttest.CheckerCase {
@@ -94,7 +94,7 @@ func TestCheckerContract(t *testing.T) {
 	})
 }
 
-func TestCheckerRejectsAnEmptyPackageMatch(t *testing.T) {
+func TestUnitslastCheckerRejectsAnEmptyPackageMatch(t *testing.T) {
 	checker := unitslastChecker(t)
 	t.Chdir(t.TempDir())
 	if err := os.WriteFile("go.mod", []byte("module example.test/empty\n"), 0o600); err != nil {
@@ -107,7 +107,7 @@ func TestCheckerRejectsAnEmptyPackageMatch(t *testing.T) {
 	}
 }
 
-func TestCheckerKeepsAbsolutePathForFindingsOutsideItsDirectory(t *testing.T) {
+func TestUnitslastCheckerKeepsAbsolutePathForFindingsOutsideItsDirectory(t *testing.T) {
 	checker := unitslastChecker(t)
 	name, err := filepath.Abs(filepath.Join(unitslastFixtures, "catch", "catch.go"))
 	if err != nil {
