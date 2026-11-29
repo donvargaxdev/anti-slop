@@ -169,6 +169,13 @@ func TestPolicy(t *testing.T) {
 				write(t, dir, file, text)
 			}
 			imp := strings.ReplaceAll(p.Import, "$module", module)
+			if imp == "pgregory.net/rapid" {
+				// The probes check the import path. A local package keeps them
+				// buildable even when the project has no Rapid tests of its own.
+				write(t, dir, "testdata/rapid/go.mod", "module pgregory.net/rapid\n")
+				write(t, dir, "testdata/rapid/rapid.go", "package rapid\n")
+				must(t, dir, "go", "mod", "edit", "-require=pgregory.net/rapid@v0.0.0", "-replace=pgregory.net/rapid=./testdata/rapid")
+			}
 			text := p.Source
 			if text == "" {
 				text = source(p.File, imp)
