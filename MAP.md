@@ -54,14 +54,6 @@ test command. Add an entry for each slice or domain; say where to look, not what
 - Scenarios: `features/comments.feature`; the ones that load packages are `@binary-only`.
 - Test: `go test ./internal/rules/... ./internal/slices/comments/... ./cmd/... -count=1`
 
-## Test smells rule
-
-- Start with `internal/rules/tests/tests.go` and its `analysistest` fixtures.
-- The slice is `internal/slices/tests/command`. It uses the shared typed analyzer adapter
-  at `internal/engine/checking/loader`, with its contract suite under `internal/engine/checking/port`.
-- Scenarios are in `features/tests.feature`.
-- Run `go test ./internal/rules/tests/... ./internal/slices/tests/... ./internal/engine/checking/loader`.
-
 ## Recursion rule
 
 - Start with `internal/rules/recursion/recursion.go` and its catch and leave fixtures.

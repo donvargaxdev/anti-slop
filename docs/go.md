@@ -52,11 +52,10 @@ The `comments` command is the second slice, `internal/slices/comments`, and runs
   or a loader query), `Run` prints each finding as `path:line:col: comments: <reason>` and exits 0,
   since the rule only reports, and `Classify` gives the failures their problems.
 
-The `tests` and `recursion` slices use the same checker port. The shared typed analyzer adapter
-at `internal/engine/checking/loader` requests type information through `go/packages`.
-The `internal/rules/tests` analyzer resolves standard-library calls, including renamed and dot
-imports, in `_test.go` files. The `internal/rules/recursion` analyzer reports named functions
-and methods in cycles of up to three statically resolved calls within a package.
+The `recursion` slice uses the checker port through the typed analyzer adapter at
+`internal/engine/checking/loader`, which requests type information through `go/packages`.
+The `internal/rules/recursion` analyzer reports named functions and methods in cycles of up to
+three statically resolved calls within a package.
 
 The `conditions` analyzer reports an `if` or `for` condition with more than two `&&` or `||`
 operators. The CLI assembly binds it to the checker port using the same syntax adapter as
@@ -240,6 +239,76 @@ enters.
 
 GitHub schedules a workflow from the default branch only. A project whose default branch has the
 code gets the nightly from its `schedule`.
+
+### Reporting test calls with golangci-lint
+
+Save this standalone golangci-lint v2 configuration as `test-calls.yml` and run
+`golangci-lint run --config test-calls.yml ./...`. Findings are printed and leave
+the exit status at 0. The command runs without automatic fixes.
+[Upstream linter settings](https://golangci-lint.run/docs/linters/configuration/)
+
+```yaml
+version: "2"
+run:
+  issues-exit-code: 0
+linters:
+  default: none
+  enable:
+    - forbidigo
+    - usetesting
+  settings:
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: '^time\.Sleep$'
+          msg: Avoid time.Sleep in tests.
+        - pattern: '^os\.Unsetenv$'
+          msg: Avoid os.Unsetenv in tests.
+    usetesting:
+      os-create-temp: false
+      os-mkdir-temp: false
+      os-setenv: true
+      os-temp-dir: false
+      os-chdir: false
+      context-background: false
+      context-todo: false
+  exclusions:
+    rules:
+      - path-except: '_test\.go$'
+        linters:
+          - forbidigo
+```
+
+In `env_test.go`, the calls below produce three findings.
+
+```go
+package example
+
+import (
+    "os"
+    "testing"
+    "time"
+)
+
+func pause() {
+    time.Sleep(time.Millisecond) // forbidigo reports time.Sleep.
+}
+
+func TestEnvironment(t *testing.T) {
+    _ = os.Unsetenv("EXAMPLE_MODE")       // forbidigo reports os.Unsetenv.
+    _ = os.Setenv("EXAMPLE_MODE", "test") // usetesting suggests t.Setenv.
+}
+```
+
+`forbidigo` checks both identifiers anywhere in `_test.go` files, including
+helpers such as `pause` that have no testing handle. The `os-setenv` check
+looks for `os.Setenv` in tests where it can suggest a replacement such as
+`t.Setenv("EXAMPLE_MODE", "test")`, which restores the previous value at cleanup.
+A helper with no testing handle can still contain an unreported `os.Setenv` call.
+
+In ordinary production code such as `retry.go`, a retry delay written as
+`time.Sleep(backoff)` is outside the `forbidigo` file scope. Wall-clock polling
+and flake masking are covered by separate proposals.
 
 ## Quality checks
 

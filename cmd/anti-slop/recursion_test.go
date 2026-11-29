@@ -77,27 +77,12 @@ catch/other.go:3:6: recursion: c calls itself through a cycle
 }
 
 func TestCheckerContract(t *testing.T) {
-	t.Run("tests", func(t *testing.T) {
-		t.Chdir("../../internal/rules/tests/testdata/src")
-		checkerContract(t, diskAdapters().Tests)
-	})
-	t.Run("recursion", func(t *testing.T) {
-		recursionModule(t)
-		writeRecursionFile(t, "catch/catch.go", "package catch\nfunc first() { second() }\nfunc second() { first() }\n")
-		writeRecursionFile(t, "leave/leave.go", "package leave\nfunc leaf() {}\n")
-		field := reflect.ValueOf(diskAdapters()).FieldByName("Recursion")
-		if !field.IsValid() {
-			t.Fatal("disk adapters must provide the recursion checker")
-		}
-		checkerContract(t, field.Interface().(port.Checker))
-	})
-}
-
-func checkerContract(t *testing.T, checker port.Checker) {
-	t.Helper()
+	recursionModule(t)
+	writeRecursionFile(t, "catch/catch.go", "package catch\nfunc first() { second() }\nfunc second() { first() }\n")
+	writeRecursionFile(t, "leave/leave.go", "package leave\nfunc leaf() {}\n")
 	porttest.CheckerContract(t, func() porttest.CheckerCase {
 		return porttest.CheckerCase{
-			Checker: checker,
+			Checker: diskAdapters().Recursion,
 			Clean:   "./leave",
 			Dirty:   "./catch",
 			Broken:  "./missing",
@@ -124,7 +109,7 @@ func TestCheckerDiscardsFindingsOnAnalyzerFailure(t *testing.T) {
 			return nil, errors.New("analysis failed")
 		},
 	}
-	provider, ok := diskAdapters().Tests.(interface {
+	provider, ok := diskAdapters().Recursion.(interface {
 		WithAnalyzer(*analysis.Analyzer) port.Checker
 	})
 	if !ok {
