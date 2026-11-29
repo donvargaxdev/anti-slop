@@ -7,13 +7,7 @@ import (
 	"time"
 )
 
-// These tests feed StopOnInterrupt interrupts of their own, os.Interrupt
-// on every system, so they show on Linux, macOS and Windows alike what each
-// interrupt does. The scenarios interrupt the built binary, but they cannot
-// show the second interrupt: count has no cleanup, so once the first has
-// cancelled its read it exits 130 within a moment, and a second interrupt
-// either finds it gone or ends it with the same 130 a prompt stop gives. No
-// run can tell which ended it, so the double interrupt is held here.
+// These tests feed StopOnInterrupt two signals and observe cancellation and exit.
 
 // stopper is StopOnInterrupt running on fake interrupts: the context its
 // cancel ends, the codes its exit was called with, and whether it returned.

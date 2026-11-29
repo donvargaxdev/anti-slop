@@ -76,8 +76,8 @@ Feature: The command line
     Then it exits with code 80
     And its error output says "extra"
 
-  # A script reads the version as JSON, as it reads count's: one object on one
-  # line, schema 1, with the version and the commit the build was stamped with.
+  # A script reads the version and stamped commit in a one-line JSON object
+  # with schema 1.
   # A build that knows no commit leaves the commit key out, as its text has no
   # second line; the harness always stamps one, so the unit tests show that.
   @ID-CLI-10 @T-34 @binary-only
@@ -103,36 +103,12 @@ Feature: The command line
     And the first line of its standard output is "anti-slop" and the stamped version
     And the second line of its standard output is "commit" and the stamped commit
 
-  # As count's help does, version's names the shape of its --json object, so a
-  # script's author needs no source to read it.
+  # Version's help names the shape of its --json object.
   @ID-CLI-13 @T-34
   Scenario: version's help names its JSON shape
     When anti-slop runs with "version --help"
     Then it exits with code 0
     And its standard output says "--json prints one object: schema 1, ok true, version, and commit when the build knows it."
-
-  # Decision 8: an interrupt cancels the command's context, so a command waiting on
-  # its input stops promptly, and it exits 130 on every system, saying so once. The
-  # step interrupts only once the binary waits on its input: os.Interrupt on Linux
-  # and macOS, CTRL_BREAK_EVENT to the binary's own process group on Windows, which
-  # Go reports as the same signal. The input is left open, so nothing but the
-  # interrupt can end the wait.
-  @ID-CLI-14 @cli-ctrl-c @binary-only
-  Scenario: an interrupt while count waits on standard input exits 130 and says so
-    When anti-slop runs with "count -" and its standard input left open
-    And it is interrupted while it waits
-    Then it exits with code 130
-    And its error output says "interrupted"
-    And its standard output is empty
-
-  # Under --json the interrupt is a failure like any other: one object, ok false,
-  # its problem's rule what a script matches on.
-  @ID-CLI-15 @cli-ctrl-c @binary-only
-  Scenario: an interrupt under --json prints the interrupted problem
-    When anti-slop runs with "count - --json" and its standard input left open
-    And it is interrupted while it waits
-    Then it exits with code 130
-    And its JSON output names the problem "interrupted"
 
   # The problem names the command as it was written, in a key of its own beside the
   # rule, so a script reads it without parsing a sentence, and the fix says the one
@@ -154,4 +130,12 @@ Feature: The command line
     Then it exits with code 80
     And its JSON output names the problem "flags.unknown"
     And its JSON output gives the subject "flag" as "--bogus"
+    And its error output is empty
+
+  @wip @ID-CLI-18 @issue-8
+  Scenario: the removed count command is unknown
+    When anti-slop runs with "count --json"
+    Then it exits with code 81
+    And its JSON output names the problem "command.unknown"
+    And its JSON output gives the subject "command" as "count"
     And its error output is empty

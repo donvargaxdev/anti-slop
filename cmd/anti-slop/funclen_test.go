@@ -95,7 +95,7 @@ func TestFunctionLengthFixtures(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			args := []string{"funclen", "./" + fixtures + tc.name + "/..."}
-			code := run(t.Context(), args, strings.NewReader(""), &stdout, &stderr, diskAdapters())
+			code := run(t.Context(), args, &stdout, &stderr, diskAdapters())
 			var want strings.Builder
 			for _, line := range tc.want {
 				want.WriteString(filepath.FromSlash(fixtures+tc.name+"/") + line + "\n")

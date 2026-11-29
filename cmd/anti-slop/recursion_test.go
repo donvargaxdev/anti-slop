@@ -202,6 +202,6 @@ func writeRecursionFile(t *testing.T, path, source string) {
 func runRecursion(t *testing.T, a adapters, patterns ...string) (int, string, string) {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	code := run(t.Context(), append([]string{"recursion"}, patterns...), strings.NewReader(""), &stdout, &stderr, a)
+	code := run(t.Context(), append([]string{"recursion"}, patterns...), &stdout, &stderr, a)
 	return code, stdout.String(), stderr.String()
 }

@@ -111,7 +111,7 @@ func assertFunctionLengthOutput(t *testing.T, filename, source, want string) {
 	t.Chdir(dir)
 
 	var stdout, stderr bytes.Buffer
-	code := run(t.Context(), []string{"funclen", "./..."}, strings.NewReader(""), &stdout, &stderr, diskAdapters())
+	code := run(t.Context(), []string{"funclen", "./..."}, &stdout, &stderr, diskAdapters())
 	if code != 0 || stdout.String() != want || stderr.Len() != 0 {
 		t.Errorf("funclen returned exit %d, stdout %q, stderr %q; want exit 0, stdout %q, and empty stderr",
 			code, stdout.String(), stderr.String(), want)
