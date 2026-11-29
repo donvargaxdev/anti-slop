@@ -1,0 +1,4 @@
+{
+  "extends": [".anti-slop/landmines/configs/recommended.json"],
+  "ignorePatterns": [".anti-slop/**"]
+}

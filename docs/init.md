@@ -1,0 +1,72 @@
+# Initialize linting
+
+Run `anti-slop init` in the project root. It detects Go, TypeScript and prose by file extension,
+ignoring case, and configures every stack present. It skips Git internals, vendored dependencies,
+and its own output directories. It accepts already generated files with identical content and
+refuses to replace a file with different content. Projects without a supported file exit 82.
+
+| Stack | Native configuration |
+| --- | --- |
+| Go | `.golangci.yml`, `.custom-gcl.yml`, and the analyzer source and module checksums under `.anti-slop/go/` |
+| TypeScript | `oxlintrc.json` extending the pinned landmines plugin |
+| Prose | `.vale.ini` using the pinned ai-tells styles |
+
+Every project gets one `.reviewdog.yml`, `mise.toml`, `mise.lock`, and a generated pre-commit hook
+under `.anti-slop/`. Go uses the same anti-slop analyzers as the executable, including the
+test-table exemption in `funclen`. The upstream `funlen` rule applies its 70-line limit to
+non-test files. Go module builds require Git and Go 1.27 or later on PATH.
+
+Use mise 2026.10.22 or later. For TypeScript, initialization resolves the npm graph with
+embedded aube and requires registry access. It enforces a seven-day minimum release age during
+resolution and disables dependency build scripts. Commit the generated `.mise/locks/` sidecars
+alongside `mise.lock`. When updating pins, use exact versions and regenerate the lock and
+sidecars together.
+
+```sh
+AUBE_MINIMUM_RELEASE_AGE_STRICT=true mise lock
+mise install --locked
+```
+
+Native archive checksums come from the pinned releases. The analyzer module's Go checksums
+are in its generated `go.sum`. [Reviewdog](https://github.com/reviewdog/reviewdog/releases/tag/v0.21.0),
+[golangci-lint](https://github.com/golangci/golangci-lint/releases/tag/v2.14.0),
+[Vale](https://github.com/vale-cli/vale/releases/tag/v3.15.2),
+[ai-tells](https://github.com/tbhb/vale-ai-tells/releases/tag/v1.37.0).
+
+## Local lint and pre-commit
+
+Review the generated configuration and trust it in mise. Set the tracked default branch if
+the checkout lacks `origin/HEAD`. If you already have a pre-commit hook, review it before using
+mise's hook installer.
+
+```sh
+git remote set-head origin --auto
+mise trust ./mise.toml
+mise install --locked
+mise run lint
+mise generate git-pre-commit --write --task=lint
+```
+
+The task compares the working tree against the merge base of HEAD and the tracked default
+branch. Reviewdog reports findings on changed lines and returns success for findings. Tool
+and configuration failures can fail the task.
+
+## GitHub pull requests
+
+In a pull request job, check out the proposed changes, review and trust the generated mise
+configuration, then install the locked tools. Run Reviewdog with the same configuration and
+give the job's Reviewdog token pull request comment access.
+
+```sh
+mise install --locked
+mise exec -- reviewdog -conf .reviewdog.yml -reporter=github-pr-review
+```
+
+See the reporter setup for GitHub Actions. [Reviewdog GitHub PR reviews](https://github.com/reviewdog/reviewdog#reporter-github-pr-review--reportergithub-pr-review)
+
+## Verify the executable fixtures
+
+Run `sh tools/check-init-fixture.sh go` to check changed-line reporting against a local Git
+repository and its tracked default branch. The `typescript` mode checks the generated lock
+and its negative controls. The `mixed`, `prose`, and `interrupt` modes cover stack detection
+and signal handling. The TypeScript lock and POSIX interrupt checks use Python 3.11 or later.

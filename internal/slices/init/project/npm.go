@@ -1,0 +1,150 @@
+package project
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"go.yaml.in/yaml/v3"
+)
+
+type graph struct {
+	Tool, Version, Graph, Path, Digest string
+}
+
+func npmLock(ctx context.Context, generated files) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	dir, err := os.MkdirTemp("", "anti-slop-lock-")
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	config := "min_version = \"" + minimumMise + "\"\n[tools]\n" + typeScriptTools +
+		"\n[settings]\nlockfile = true\nminimum_release_age = \"7d\"\n" + npmSettings
+	if err := os.WriteFile(filepath.Join(dir, "mise.toml"), []byte(config), 0o600); err != nil {
+		return "", err
+	}
+	if _, err := mise(ctx, dir, "lock"); err != nil {
+		return "", err
+	}
+	list, err := mise(ctx, dir, "lock", "--sidecars", "--json")
+	if err != nil {
+		return "", err
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = root.Close() }()
+	if err := addSidecars(root, list, generated); err != nil {
+		return "", err
+	}
+	lock, err := root.ReadFile("mise.lock")
+	return string(lock), err
+}
+
+func mise(ctx context.Context, dir string, args ...string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, "mise", args...)
+	cmd.Dir = dir
+	cmd.Env = append(cmd.Environ(),
+		"AUBE_MINIMUM_RELEASE_AGE_STRICT=true",
+		"MISE_CEILING_PATHS="+filepath.Dir(dir),
+		"MISE_TRUSTED_CONFIG_PATHS="+dir,
+		"MISE_GLOBAL_CONFIG_FILE="+filepath.Join(dir, "global.toml"),
+		"MISE_SYSTEM_CONFIG_FILE="+filepath.Join(dir, "system.toml"),
+		"MISE_LOCKED=0",
+		"MISE_QUIET=1",
+		"NO_COLOR=1")
+	cmd.WaitDelay = 2 * time.Second
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("mise %s could not resolve the TypeScript tool pins: %w", strings.Join(args, " "), err)
+	}
+	return out, nil
+}
+
+func addSidecars(root *os.Root, data []byte, generated files) error {
+	var reports []struct {
+		Lockfile string
+		Sidecars []graph
+	}
+	if err := json.Unmarshal(data, &reports); err != nil {
+		return fmt.Errorf("read mise sidecar list: %w", err)
+	}
+	want := map[string]bool{"npm:oxlint": true, "npm:@interfere/landmines": true}
+	for _, report := range reports {
+		if report.Lockfile != "mise.lock" {
+			continue
+		}
+		for _, sidecar := range report.Sidecars {
+			if !want[sidecar.Tool] {
+				continue
+			}
+			if err := addSidecar(root, sidecar, generated); err != nil {
+				return err
+			}
+			delete(want, sidecar.Tool)
+		}
+	}
+	for tool := range want {
+		return fmt.Errorf("mise.lock has no aube sidecar for %s", tool)
+	}
+	return nil
+}
+
+func addSidecar(root *os.Root, sidecar graph, generated files) error {
+	parent := path.Dir(sidecar.Path)
+	insideLocks := path.Dir(parent) == ".mise/locks"
+	versionMatches := path.Base(sidecar.Path) == sidecar.Version
+	if sidecar.Graph != "aube" || !insideLocks || !strings.HasPrefix(path.Base(parent), "npm-") || !versionMatches || path.Clean(sidecar.Path) != sidecar.Path {
+		return fmt.Errorf("invalid mise sidecar for %s", sidecar.Tool)
+	}
+	lockPath := path.Join(sidecar.Path, "aube-lock.yaml")
+	raw, err := root.ReadFile(lockPath)
+	if err != nil {
+		return err
+	}
+	normalized := bytes.ReplaceAll(raw, []byte("\r\n"), []byte("\n"))
+	if fmt.Sprintf("sha256:%x", sha256.Sum256(normalized)) != sidecar.Digest {
+		return fmt.Errorf("mise.lock checksum does not match %s", lockPath)
+	}
+	if err := verifyPackages(normalized, lockPath); err != nil {
+		return err
+	}
+	manifest := path.Join(sidecar.Path, "package.json")
+	generated[manifest], err = root.ReadFile(manifest)
+	generated[lockPath] = raw
+	return err
+}
+
+func verifyPackages(raw []byte, lockPath string) error {
+	var lock struct {
+		Packages map[string]struct {
+			Resolution struct{ Integrity string }
+		}
+	}
+	if err := yaml.Unmarshal(raw, &lock); err != nil {
+		return fmt.Errorf("read %s: %w", lockPath, err)
+	}
+	if len(lock.Packages) == 0 {
+		return fmt.Errorf("%s has no resolved packages", lockPath)
+	}
+	for name, pkg := range lock.Packages {
+		value, ok := strings.CutPrefix(pkg.Resolution.Integrity, "sha512-")
+		digest, err := base64.StdEncoding.DecodeString(value)
+		if !ok || err != nil || len(digest) != 64 {
+			return fmt.Errorf("%s is missing SHA-512 integrity for %s", lockPath, name)
+		}
+	}
+	return nil
+}

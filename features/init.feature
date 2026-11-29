@@ -1,14 +1,14 @@
 Feature: Initialize lint configuration
   anti-slop init chooses linters from the source files in the current directory.
 
-  @wip @init @ID-INIT-01
+  @init @ID-INIT-01
   Scenario: Initialize a project containing only a Go test file
     Given the file "fixture_test.go" contains "package fixture"
     When anti-slop runs with "init"
     Then it exits with code 0
     And its standard output says "Lint configuration is ready"
 
-  @wip @init @ID-INIT-02
+  @init @ID-INIT-02
   Scenario: Refuse a project with only unsupported source files
     Given the file "main.js" contains "export {}"
     And the file "Makefile" contains "all:"

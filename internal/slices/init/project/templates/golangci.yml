@@ -1,0 +1,44 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - anti-slop
+    - forbidigo
+    - funlen
+    - nolintlint
+    - usetesting
+  settings:
+    custom:
+      anti-slop:
+        type: module
+        description: Anti-slop Go analyzers
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^time\.Sleep$
+          pkg: ^time$
+          msg: Wait for the operation to signal readiness instead of sleeping.
+    funlen:
+      lines: 70
+      statements: -1
+      ignore-comments: false
+    nolintlint:
+      allow-unused: false
+      require-explanation: true
+      require-specific: true
+    usetesting:
+      os-chdir: true
+      os-create-temp: true
+      os-mkdir-temp: true
+      os-setenv: true
+      os-temp-dir: true
+  exclusions:
+    rules:
+      - path-except: '_test\.go$'
+        linters: [forbidigo]
+      - path: '_test\.go$'
+        linters: [funlen]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

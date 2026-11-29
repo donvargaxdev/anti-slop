@@ -1,0 +1,6 @@
+version: v2.14.0
+name: custom-gcl
+destination: .anti-slop
+plugins:
+  - module: github.com/donvargaxdev/anti-slop-lint
+    path: ./.anti-slop/go

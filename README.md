@@ -97,6 +97,11 @@ real commits or pushes, accepted and refused. CI runs both. Neither proves anoth
 declared the hooks; that clone's `git config` does. golangci-lint, govulncheck and the tests
 stay in CI only.
 
+## Initialize project linting
+
+Run `anti-slop init` from the project directory to generate native lint settings for its Go,
+TypeScript and prose files. [Set up the locked tools, Git hook and CI reporter](docs/init.md).
+
 ## Working here
 
 Read [AGENTS.md](AGENTS.md) for the project's rules. [docs/CLI.md](docs/CLI.md) holds the

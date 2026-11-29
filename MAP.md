@@ -75,3 +75,11 @@ test command. Add an entry for each slice or domain; say where to look, not what
 - Command: `internal/slices/funclen/command`, using the source adapter shared with `comments`.
 - Scenarios: `features/funclen.feature`.
 - Test: `go test ./cmd/anti-slop -run TestFunctionLength` checks the fixtures through the CLI.
+
+## Init slice
+
+- Start with `internal/slices/init/domain/init.go` and the project port in `port/project.go`.
+- The disk adapter and native configuration templates are in `internal/slices/init/project`.
+  The in-process driver binds the project fake in `internal/slices/init/port/porttest`.
+- The CLI behavior is in `features/init.feature`. Use `sh tools/check-init-fixture.sh` for the
+  executable fixture with locked tools and Git history.
