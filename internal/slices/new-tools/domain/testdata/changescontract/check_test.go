@@ -72,6 +72,39 @@ func TestCheckDecision(t *testing.T) {
 	}
 }
 
+func TestCheckDecisionSetextUnderlines(t *testing.T) {
+	const candidates = "Upstream tools considered\n-\n- ShellCheck\n\n"
+	const rationale = "Why they do not fit\n=\nShellCheck only analyzes shell syntax.\n"
+	for _, tc := range []struct {
+		name       string
+		record     string
+		wantReport bool
+	}{
+		{name: "single character underlines", record: candidates + rationale},
+		{name: "Setext with closing ATX hashes", record: candidates + "## Why they do not fit ##\nShellCheck cannot compare <tree> revisions.\n"},
+		{name: "indented underlines with trailing whitespace", record: "Upstream tools considered\r\n   --- \t\r\n- ShellCheck\r\n\r\n" + rationale},
+		{name: "mixed marks", record: candidates + "Why they do not fit\n=-=\nShell only.\n", wantReport: true},
+		{name: "underline with trailing text", record: candidates + "Why they do not fit\n--- notes\nShell only.\n", wantReport: true},
+		{name: "indented code underline", record: candidates + "Why they do not fit\n    ---\nShell only.\n", wantReport: true},
+		{name: "commented underline", record: candidates + "Why they do not fit\n<!--\n---\n-->\nShell only.\n", wantReport: true},
+		{name: "fenced decision", record: "```markdown\n" + candidates + rationale + "```\n", wantReport: true},
+		{name: "fence separates heading from underline", record: candidates + "Why they do not fit\n```\nExample.\n```\n---\nShell only.\n", wantReport: true},
+		{name: "body before a fence counts", record: candidates + rationale + "```\nExample.\n```\n"},
+		{name: "thematic break after list item", record: "## Upstream tools considered\n- ShellCheck\n---\n" + rationale},
+		{name: "inline code stops at underline", record: candidates + "## Why they do not fit\n\nReferences `\n---\nSee `ShellCheck` docs.\n", wantReport: true},
+		{name: "indented marks inside inline code", record: "## Upstream tools considered\nShellCheck `<!--\n    ---\nexample`.\n\n" + rationale},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			head := []port.File{scriptFile, {Path: "docs/decisions/new.md", Content: []byte(tc.record)}}
+			var want []string
+			if tc.wantReport {
+				want = []string{scriptFile.Path}
+			}
+			assertFindings(t, porttest.Changes{Base: base, Head: head}, "docs/decisions", want)
+		})
+	}
+}
+
 func TestCheckPropagatesReadFailure(t *testing.T) {
 	findings, failure := domain.Check(t.Context(), porttest.Changes{}, base, "docs/decisions")
 	if _, ok := failure.(*port.Unavailable); !ok || findings != nil {

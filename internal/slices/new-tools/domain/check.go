@@ -67,41 +67,90 @@ func isDecision(file port.File, decisionsDir string) bool {
 	const rationale = "Why they do not fit"
 	activeSections := make(map[string]int)
 	sectionsWithText := make(map[string]bool)
-	var fence decisionFence
-	var inComment bool
-	for content := string(file.Content); content != ""; {
-		line, rest, _ := strings.Cut(content, "\n")
-		if !inComment && fence.skip(line) {
-			content = rest
-			continue
+	openHeading := func(title string, level int) {
+		for section, sectionLevel := range activeSections {
+			if level <= sectionLevel {
+				delete(activeSections, section)
+			}
 		}
-		line, content = visibleDecisionText(content, line, rest, &inComment)
-		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "#") {
-			heading := strings.TrimLeft(line, "#")
-			level := len(line) - len(heading)
-			for section, sectionLevel := range activeSections {
-				if level <= sectionLevel {
-					delete(activeSections, section)
-				}
-			}
-			section := strings.TrimSpace(heading)
-			withoutHashes := strings.TrimRight(section, "#")
-			if title := strings.TrimRight(withoutHashes, " \t"); title != withoutHashes {
-				section = title
-			}
-			if section == candidates || section == rationale {
-				activeSections[section] = level
-			}
-			continue
+		if title == candidates || title == rationale {
+			activeSections[title] = level
 		}
-		if strings.ContainsFunc(line, unicode.IsLetter) {
+	}
+	recordText := func(text string) {
+		if strings.ContainsFunc(text, unicode.IsLetter) {
 			for section := range activeSections {
 				sectionsWithText[section] = true
 			}
 		}
 	}
+	var paragraph []string
+	flushParagraph := func() {
+		recordText(strings.Join(paragraph, " "))
+		paragraph = paragraph[:0]
+	}
+	var fence decisionFence
+	var inComment bool
+	for content := string(file.Content); content != ""; {
+		line, rest, _ := strings.Cut(content, "\n")
+		if !inComment {
+			if fence.skip(line) {
+				flushParagraph()
+				content = rest
+				continue
+			}
+			if level := setextLevel(line); level != 0 {
+				if len(paragraph) != 0 {
+					openHeading(strings.Join(paragraph, " "), level)
+					paragraph = paragraph[:0]
+				}
+				content = rest
+				continue
+			}
+		}
+		line, content = visibleDecisionText(content, line, rest, &inComment)
+		line = strings.TrimSpace(line)
+		switch {
+		case line == "":
+			flushParagraph()
+		case strings.HasPrefix(line, "#"):
+			flushParagraph()
+			openHeading(atxHeading(line))
+		case afterListMarker(line) != line:
+			flushParagraph()
+			recordText(line)
+		default:
+			paragraph = append(paragraph, line)
+		}
+	}
+	flushParagraph()
 	return sectionsWithText[candidates] && sectionsWithText[rationale]
+}
+
+func atxHeading(line string) (title string, level int) {
+	heading := strings.TrimLeft(line, "#")
+	section := strings.TrimSpace(heading)
+	withoutHashes := strings.TrimRight(section, "#")
+	if title := strings.TrimRight(withoutHashes, " \t"); title != withoutHashes {
+		section = title
+	}
+	return section, len(line) - len(heading)
+}
+
+func setextLevel(line string) int {
+	line = strings.TrimRight(line, " \t\r\n")
+	marker := strings.TrimLeft(line, " ")
+	if marker == "" || len(line)-len(marker) >= 4 {
+		return 0
+	}
+	switch {
+	case strings.Trim(marker, "=") == "":
+		return 1
+	case strings.Trim(marker, "-") == "":
+		return 2
+	default:
+		return 0
+	}
 }
 
 func visibleDecisionText(content, line, rest string, inComment *bool) (string, string) {
@@ -176,7 +225,7 @@ func inlineCodeEnd(content string, opening int, multiline bool) int {
 
 func continuesInline(line string) bool {
 	text := strings.TrimSpace(line)
-	if text == "" || strings.HasPrefix(text, "#") {
+	if text == "" || strings.HasPrefix(text, "#") || setextLevel(line) != 0 {
 		return false
 	}
 	marker, _ := openingFence(text)

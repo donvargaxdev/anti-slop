@@ -181,6 +181,40 @@ func TestNewToolDecisionSubsections(t *testing.T) {
 	}
 }
 
+func TestNewToolDecisionSetextHeadings(t *testing.T) {
+	const candidates = "## Upstream tools considered\n- ShellCheck\n\n"
+	const rationale = "## Why they do not fit\n"
+	const reason = "ShellCheck only analyzes shell syntax.\n"
+	for _, tc := range []struct {
+		name       string
+		record     string
+		wantReport bool
+	}{
+		{name: "required headings", record: "Upstream tools considered\n---\n- ShellCheck\n\n" +
+			"Why they do not fit\n===\n" + reason},
+		{name: "same level closes the section", record: candidates + rationale +
+			"\nReferences\n---\nShellCheck documentation.\n", wantReport: true},
+		{name: "shallower wrapped heading closes the section", record: candidates + rationale +
+			"\nReferences and\nfurther reading\n===\nShellCheck documentation.\n", wantReport: true},
+		{name: "deeper heading keeps the section", record: candidates + "Why they do not fit\n===\n\n" +
+			"ShellCheck limitations\n---\n" + reason},
+		{name: "thematic break keeps the section", record: candidates + rationale + "\n---\n" + reason},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := toolRepository(t)
+			addNewTools(t, repo)
+			writeToolFixture(t, repo.dir, "docs/decisions/setext.md", tc.record, 0o600)
+			commitToolFixture(t, repo, "add tools and decision with Setext headings")
+			out := runNewTools(t, repo)
+			if tc.wantReport {
+				assertNewToolFindings(t, out)
+			} else if out != "" {
+				t.Errorf("expected the decision with Setext headings to clear all findings, got %q", out)
+			}
+		})
+	}
+}
+
 func TestExistingToolUnreported(t *testing.T) {
 	repo := toolRepository(t)
 	writeToolFixture(t, repo.dir, "README.md", "An unrelated change.\n", 0o600)
