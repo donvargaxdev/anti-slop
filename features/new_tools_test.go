@@ -24,6 +24,9 @@ func TestNewToolWithoutDecision(t *testing.T) {
 	addNewTools(t, repo)
 	writeToolFixture(t, repo.dir, "docs/decisions/empty.md", "# No decision\n\n## Upstream tools considered\n- Semgrep\n\n## Why they do not fit\n-\n", 0o600)
 	writeToolFixture(t, repo.dir, "docs/decisions/example.md", "```markdown\n"+upstreamDecision+"```\n", 0o600)
+	indentedDecision := strings.ReplaceAll(strings.TrimSpace(upstreamDecision), "\n", "\n    ")
+	listExample := "- Example only:\n\n    ```markdown\n    " + indentedDecision + "\n    ```\n"
+	writeToolFixture(t, repo.dir, "docs/decisions/list-example.md", listExample, 0o600)
 	writeToolFixture(t, repo.dir, "docs/decisions-archive/record.md", upstreamDecision, 0o600)
 	commitToolFixture(t, repo, "add tools and incomplete decision")
 	assertNewToolFindings(t, runNewTools(t, repo))
@@ -121,7 +124,7 @@ func TestCheckWithDecisionAndUnavailableBase(t *testing.T) {
 	}
 }
 
-func TestChangesContract(t *testing.T) {
+func TestNewToolDecisionFromSubdirectory(t *testing.T) {
 	repo := toolRepository(t)
 	addNewTools(t, repo)
 	writeToolFixture(t, repo.dir, "records/new.md", upstreamDecision, 0o600)

@@ -22,6 +22,9 @@ var (
 	mainFile     = port.File{Path: "tools/new-command/main.go", Package: "main", Content: []byte("package main\n")}
 	supportFile  = port.File{Path: "tools/old-command/helper.go", Package: "main", Content: []byte("package main\n")}
 	oldMainFile  = port.File{Path: "tools/old-command/main.go", Package: "main", Content: []byte("package main\n")}
+	oldLibrary   = port.File{Path: "tools/library/main.go", Package: "library", Content: []byte("package library\n")}
+	oldScript    = port.File{Path: "tools/bin/old-check", Executable: true, Content: []byte("#!/bin/sh\nexit 0\n")}
+	executable   = port.File{Path: "tools/bin/data", Executable: true, Content: []byte("Plain data.\n")}
 	decisionFile = port.File{
 		Path:    "records/new.md",
 		Content: []byte("## Upstream tools considered\n- ShellCheck\n## Why they do not fit\nShellCheck only checks shell.\n"),
@@ -29,24 +32,29 @@ var (
 )
 
 func TestChangesContract(t *testing.T) {
-	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	programs := []port.File{scriptFile, mainFile, supportFile}
+	candidates := []port.File{scriptFile, mainFile, supportFile, executable}
+	before := []port.File{oldScript, oldMainFile, oldLibrary}
+	editedScript := oldScript
+	editedScript.Content = []byte("#!/bin/sh\nexit 1\n")
+	head := append(slices.Clone(candidates), decisionFile, editedScript, oldMainFile, oldLibrary,
+		port.File{Path: "README.md", Content: []byte("Unrelated addition.\n")},
+		port.File{Path: "tools/bin/sample", Content: scriptFile.Content},
+		port.File{Path: "tools/new-command/example_test.go", Content: mainFile.Content},
+		port.File{Path: "records/example.txt", Content: decisionFile.Content},
+	)
 	for _, adapter := range []struct {
 		name string
-		open func(*testing.T) port.Changes
+		open func(*testing.T, []port.File, []port.File) port.Changes
 	}{
 		{name: "Git", open: gitChanges},
-		{name: "fake", open: func(*testing.T) port.Changes {
-			return porttest.Changes{Base: base, Snapshot: port.Snapshot{
-				Added: append(slices.Clone(programs), decisionFile), BaseGo: []port.File{oldMainFile},
-			}}
+		{name: "fake", open: func(_ *testing.T, before, head []port.File) port.Changes {
+			return porttest.Changes{Base: base, Before: before, Head: head}
 		}},
 	} {
 		t.Run(adapter.name, func(t *testing.T) {
-			changes := adapter.open(t)
-			assertSnapshot(t, changes, "docs/decisions", programs)
-			assertSnapshot(t, changes, "records", append(slices.Clone(programs), decisionFile))
+			changes := adapter.open(t, before, head)
+			assertSnapshot(t, changes, "docs/decisions", candidates)
+			assertSnapshot(t, changes, "records", append(slices.Clone(candidates), decisionFile))
 			assertFindings(t, changes, "docs/decisions", []string{scriptFile.Path, mainFile.Path})
 			assertFindings(t, changes, "records", nil)
 			assertReadFailures(t, changes)
@@ -80,7 +88,7 @@ func assertReadFailures(t *testing.T, changes port.Changes) {
 	}
 }
 
-func gitChanges(t *testing.T) port.Changes {
+func gitChanges(t *testing.T, before, head []port.File) port.Changes {
 	t.Helper()
 	dir := t.TempDir()
 	git := func(args ...string) {
@@ -88,6 +96,7 @@ func gitChanges(t *testing.T) port.Changes {
 		flags := []string{"-c", "user.name=anti-slop tests", "-c", "user.email=tests@localhost"}
 		cmd := exec.CommandContext(t.Context(), "git", append(flags, args...)...)
 		cmd.Dir = dir
+		cmd.Env = append(cmd.Environ(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("git %v: %v\n%s", args, err, out)
 		}
@@ -107,16 +116,14 @@ func gitChanges(t *testing.T) port.Changes {
 		}
 	}
 	git("init", "--quiet")
-	oldScript := port.File{Path: "tools/bin/old-check", Executable: true, Content: scriptFile.Content}
-	write(oldScript)
-	write(oldMainFile)
-	git("commit", "--quiet", "-m", "base")
-	git("tag", base)
-	for _, file := range []port.File{scriptFile, mainFile, supportFile, decisionFile} {
+	for _, file := range before {
 		write(file)
 	}
-	oldScript.Content = []byte("#!/bin/sh\nexit 1\n")
-	write(oldScript)
+	git("commit", "--quiet", "-m", "base")
+	git("tag", base)
+	for _, file := range head {
+		write(file)
+	}
 	git("commit", "--quiet", "-m", "add and edit tools")
 	return gitrepo.Repository{Dir: dir}
 }

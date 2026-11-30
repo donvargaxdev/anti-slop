@@ -68,7 +68,11 @@ func isDecision(file port.File, decisionsDir string) bool {
 	sections := make(map[string]bool)
 	var section, fence string
 	for line := range strings.Lines(string(file.Content)) {
-		marker, rest := fenceMarker(line)
+		text := strings.TrimLeft(line, " ")
+		if len(line)-len(text) >= 4 || strings.HasPrefix(text, "\t") {
+			continue
+		}
+		marker, rest := fenceMarker(text)
 		if fence != "" {
 			if strings.HasPrefix(marker, fence) && strings.TrimSpace(rest) == "" {
 				fence = ""
@@ -91,13 +95,9 @@ func isDecision(file port.File, decisionsDir string) bool {
 	return sections[candidates] && sections[rationale]
 }
 
-func fenceMarker(line string) (marker, rest string) {
-	text := strings.TrimLeft(line, " ")
-	if len(line)-len(text) > 3 {
-		return "", line
-	}
+func fenceMarker(text string) (marker, rest string) {
 	if !strings.HasPrefix(text, "```") && !strings.HasPrefix(text, "~~~") {
-		return "", line
+		return "", text
 	}
 	rest = strings.TrimLeft(text, text[:1])
 	return text[:len(text)-len(rest)], rest

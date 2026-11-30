@@ -23,6 +23,8 @@ func TestCheckDecision(t *testing.T) {
 		{name: "backtick example", record: "```markdown\n" + headings + "```\n"},
 		{name: "tilde example", record: "   ~~~markdown\n" + headings + "   ~~~\n"},
 		{name: "fenced rationale", record: candidates + why + "```\nOnly sample text here.\n```\n"},
+		{name: "indented example", record: "- Example only:\n\n    ```markdown\n    ## Upstream tools considered\n    - ShellCheck\n    ## Why they do not fit\n    Example rationale.\n    ```\n"},
+		{name: "tab indented rationale", record: candidates + why + "\n\tExample rationale.\n"},
 		{name: "shorter marker", record: "````\n```\n" + headings + "````\n"},
 		{name: "different marker", record: "~~~\n```\n" + headings + "~~~\n"},
 		{name: "closing marker with info", record: "~~~\n~~~markdown\n" + headings + "~~~\n"},
@@ -34,15 +36,15 @@ func TestCheckDecision(t *testing.T) {
 		{name: "rationale after example", record: candidates + why + "```\nExample only.\n```\nShell only.\n", cleared: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			snapshot := port.Snapshot{Added: []port.File{
+			head := []port.File{
 				scriptFile,
 				{Path: "docs/decisions/new.md", Content: []byte(tc.record)},
-			}}
+			}
 			var want []string
 			if !tc.cleared {
 				want = []string{scriptFile.Path}
 			}
-			assertFindings(t, porttest.Changes{Base: base, Snapshot: snapshot}, "docs/decisions", want)
+			assertFindings(t, porttest.Changes{Base: base, Head: head}, "docs/decisions", want)
 		})
 	}
 }
@@ -69,7 +71,7 @@ func TestCheckStopsAfterRead(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	changes := cancellingChanges{
-		Changes: porttest.Changes{Base: base, Snapshot: port.Snapshot{Added: []port.File{scriptFile}}},
+		Changes: porttest.Changes{Base: base, Head: []port.File{scriptFile}},
 		cancel:  cancel,
 	}
 	findings, failure := domain.Check(ctx, changes, base, "docs/decisions")
