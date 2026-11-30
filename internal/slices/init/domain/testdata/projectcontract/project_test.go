@@ -1,0 +1,453 @@
+package projectcontract
+
+import (
+	"context"
+	"errors"
+	"io"
+	"io/fs"
+	"maps"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/donvargaxdev/anti-slop/internal/cli"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/command"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/domain"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/port/porttest"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/project"
+)
+
+func TestInitializePropagatesCancelledTraversal(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	p := &porttest.Project{Files: map[string][]byte{"fixture.go": nil}, Render: project.ConfigurationWithoutNPMLock}
+	assertCancelled(t, domain.Initialize(ctx, p))
+	if p.Stacks != (port.Stacks{}) {
+		t.Errorf("cancelled initialization configured %+v", p.Stacks)
+	}
+}
+
+type cancellingProject struct {
+	porttest.Project
+	cancel context.CancelFunc
+}
+
+func (p *cancellingProject) Visit(ctx context.Context, visit func(string) bool) port.Failure {
+	failure := p.Project.Visit(ctx, visit)
+	p.cancel()
+	return failure
+}
+
+func TestInitializeStopsAfterTraversal(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	p := &cancellingProject{
+		Project: porttest.Project{
+			Files: map[string][]byte{"Makefile": nil}, Render: project.ConfigurationWithoutNPMLock,
+		},
+		cancel: cancel,
+	}
+	assertCancelled(t, domain.Initialize(ctx, p))
+	if p.Stacks != (port.Stacks{}) {
+		t.Errorf("cancelled initialization configured %+v", p.Stacks)
+	}
+}
+
+type closedOutput struct{}
+
+func (closedOutput) Write([]byte) (int, error) {
+	return 0, fs.ErrClosed
+}
+
+func TestInitReportsOutputFailure(t *testing.T) {
+	var stderr strings.Builder
+	ui := &cli.UI{Stdout: closedOutput{}, Stderr: &stderr, Classifiers: []cli.Classifier{command.Classify}}
+	p := &porttest.Project{Files: map[string][]byte{"fixture.go": nil}, Render: project.ConfigurationWithoutNPMLock}
+	if code := (command.CLI{}).Run(t.Context(), ui, p); code != 100 || stderr.Len() == 0 {
+		t.Errorf("expected an internal output error, got %d with stderr %q", code, stderr.String())
+	}
+}
+
+func TestInitClassifiesUnexpectedFailureAsInternal(t *testing.T) {
+	ui := &cli.UI{Stdout: io.Discard, Stderr: io.Discard, Classifiers: []cli.Classifier{command.Classify}}
+	if code := ui.Fail(&port.Failed{Detail: "unexpected failure type"}, false); code != 100 {
+		t.Errorf("unexpected failure type returned %d, want 100", code)
+	}
+}
+
+type fixture struct {
+	port.Project
+	snapshot func() projectState
+}
+
+type projectState struct {
+	files      map[string]string
+	configured bool
+}
+
+func TestProjectContract(t *testing.T) {
+	for name, open := range map[string]func(*testing.T, map[string][]byte) fixture{
+		"disk": diskFixture,
+		"fake": fakeFixture,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Run("traversal", func(t *testing.T) { checkTraversal(t, open) })
+			t.Run("cancellation", func(t *testing.T) { checkCancellation(t, open) })
+			t.Run("idempotence", func(t *testing.T) { checkIdempotence(t, open) })
+			t.Run("conflict", func(t *testing.T) { checkConflict(t, open) })
+			t.Run("lock conflict", func(t *testing.T) { checkLockConflict(t, open) })
+			t.Run("Go config conflict", func(t *testing.T) { checkGoConfigConflict(t, open) })
+			t.Run("unselected Go config", func(t *testing.T) { checkUnselectedGoConfig(t, open) })
+			t.Run("blocked npm lock directory", func(t *testing.T) { checkBlockedNPMLockDirectory(t, open) })
+			t.Run("blocked npm sidecar directory", func(t *testing.T) { checkBlockedNPMSidecarDirectory(t, open) })
+			t.Run("unselected npm lock directory", func(t *testing.T) { checkUnselectedNPMLockDirectory(t, open) })
+		})
+	}
+}
+
+func TestProjectContractSharedConfiguration(t *testing.T) {
+	disk := diskFixture(t, map[string][]byte{"fixture.go": nil})
+	if err := disk.Configure(t.Context(), port.Stacks{Go: true}); err != nil {
+		t.Fatal(err)
+	}
+	want := disk.snapshot()
+	manifest := want.files["mise.toml"]
+	for name, open := range map[string]func(*testing.T, map[string][]byte) fixture{
+		"disk": diskFixture,
+		"fake": fakeFixture,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Run("existing identical manifest", func(t *testing.T) {
+				p := open(t, map[string][]byte{"fixture.go": nil, "mise.toml": []byte(manifest)})
+				if err := p.Configure(t.Context(), port.Stacks{Go: true}); err != nil {
+					t.Fatalf("configuring with identical mise.toml: %v", err)
+				}
+				assertSnapshot(t, p, want)
+			})
+			t.Run("owned reviewdog config", func(t *testing.T) {
+				checkOwnedConfiguration(t, open, ".reviewdog.yml", "runner: {}\n",
+					"fixture.go", port.Stacks{Go: true})
+			})
+			t.Run("owned Vale config", func(t *testing.T) {
+				checkOwnedConfiguration(t, open, ".vale.ini", "MinAlertLevel = error\n",
+					"README.md", port.Stacks{Prose: true})
+			})
+			t.Run("owned npm sidecar", func(t *testing.T) {
+				t.Setenv("ANTI_SLOP_TEST_LOCK_RESOLVER", "pinned-sidecars")
+				checkOwnedConfiguration(t, open, ".mise/locks/npm-oxlint/1.92.0/aube-lock.yaml", "packages: {}\n",
+					"index.ts", port.Stacks{TypeScript: true})
+			})
+			t.Run("owned npm sidecar with empty versioned graph", func(t *testing.T) {
+				t.Setenv("ANTI_SLOP_TEST_LOCK_RESOLVER", "pinned-sidecars")
+				checkOwnedConfiguration(t, open, ".mise/locks/npm-oxlint/1.92.0/aube-lock.yaml",
+					"lockfileVersion: '9.0'\npackages: {}\n", "index.ts", port.Stacks{TypeScript: true})
+			})
+			t.Run("blocked configuration directory", func(t *testing.T) {
+				p := open(t, map[string][]byte{"fixture.go": nil, ".anti-slop/go": []byte("owned\n")})
+				before := p.snapshot()
+				failure := p.Configure(t.Context(), port.Stacks{Go: true})
+				assertConfigurationFailure(t, failure, ".anti-slop/go must be a project directory")
+				assertSnapshot(t, p, before)
+			})
+			t.Run("configuration path is a directory", func(t *testing.T) {
+				p := open(t, map[string][]byte{"fixture.go": nil, ".reviewdog.yml/owned.txt": nil})
+				before := p.snapshot()
+				failure := p.Configure(t.Context(), port.Stacks{Go: true})
+				assertConfigurationFailure(t, failure, ".reviewdog.yml already exists")
+				assertSnapshot(t, p, before)
+			})
+		})
+	}
+}
+
+func TestProjectContractRejectsGoLockForMixedProject(t *testing.T) {
+	goOnly := diskFixture(t, map[string][]byte{"fixture.go": nil})
+	if failure := domain.Initialize(t.Context(), goOnly); failure != nil {
+		t.Fatal(failure)
+	}
+	goLock := goOnly.snapshot().files["mise.lock"]
+	if goLock == "" {
+		t.Fatal("Go initialization did not generate mise.lock")
+	}
+
+	for name, open := range map[string]func(*testing.T, map[string][]byte) fixture{
+		"disk": diskFixture,
+		"fake": fakeFixture,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("ANTI_SLOP_TEST_LOCK_RESOLVER", "pinned-mixed-lock")
+			p := open(t, map[string][]byte{
+				"fixture.go": nil,
+				"index.ts":   nil,
+				"mise.lock":  []byte(goLock),
+			})
+			before := p.snapshot()
+			assertConfigurationFailure(t, domain.Initialize(t.Context(), p), "mise.lock already exists")
+			assertSnapshot(t, p, before)
+		})
+	}
+}
+
+func TestProjectContractExistingNPMSidecar(t *testing.T) {
+	t.Setenv("ANTI_SLOP_TEST_LOCK_RESOLVER", "pinned-mixed-lock")
+	const name = ".mise/locks/npm-oxlint/1.92.0/aube-lock.yaml"
+	stacks := port.Stacks{TypeScript: true}
+	generated := project.ConfigurationWithoutNPMLock(stacks)
+	identical := string(generated[name])
+	if identical == "" {
+		t.Fatalf("fake configuration did not generate %s", name)
+	}
+	clean := diskFixture(t, map[string][]byte{"index.ts": nil})
+	if failure := clean.Configure(t.Context(), stacks); failure != nil {
+		t.Fatal(failure)
+	}
+	want := clean.snapshot()
+	for adapter, open := range map[string]func(*testing.T, map[string][]byte) fixture{
+		"disk": diskFixture,
+		"fake": fakeFixture,
+	} {
+		t.Run(adapter, func(t *testing.T) {
+			t.Run("identical", func(t *testing.T) {
+				p := open(t, map[string][]byte{"index.ts": nil, name: []byte(identical)})
+				if failure := p.Configure(t.Context(), stacks); failure != nil {
+					t.Fatalf("configuring with identical %s: %v", name, failure)
+				}
+				assertSnapshot(t, p, want)
+			})
+			t.Run("changed", func(t *testing.T) {
+				checkOwnedConfiguration(t, open, name, identical+"# user edit\n", "index.ts", stacks)
+			})
+		})
+	}
+}
+
+func checkOwnedConfiguration(t *testing.T, open func(*testing.T, map[string][]byte) fixture,
+	name, contents, source string, stacks port.Stacks,
+) {
+	t.Helper()
+	p := open(t, map[string][]byte{source: nil, name: []byte(contents)})
+	before := p.snapshot()
+	assertConfigurationFailure(t, p.Configure(t.Context(), stacks), name+" already exists")
+	assertSnapshot(t, p, before)
+}
+
+func assertConfigurationFailure(t *testing.T, failure port.Failure, message string) {
+	t.Helper()
+	var failed port.Failed
+	if !errors.As(failure, &failed) || !strings.Contains(failed.Detail, message) {
+		t.Errorf("expected configuration failure mentioning %q, got %v", message, failure)
+	}
+}
+
+func checkTraversal(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	p := open(t, map[string][]byte{"fixture.go": nil, "vendor/ignored.go": nil})
+	var visited []string
+	if err := p.Visit(t.Context(), func(name string) bool {
+		visited = append(visited, name)
+		return true
+	}); err != nil || !slices.Equal(visited, []string{"fixture.go"}) {
+		t.Errorf("Visit = %v, files %q, want only fixture.go", err, visited)
+	}
+	p = open(t, map[string][]byte{"vendor": nil, "src/index.ts": nil})
+	visited = nil
+	if err := p.Visit(t.Context(), func(name string) bool {
+		visited = append(visited, name)
+		return false
+	}); err != nil || len(visited) != 1 {
+		t.Errorf("Visit = %v, files %q, want one visit before stopping", err, visited)
+	}
+}
+
+func checkCancellation(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	p := open(t, map[string][]byte{"fixture.go": nil})
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	failure := p.Visit(ctx, func(string) bool {
+		cancel()
+		return false
+	})
+	assertCancelled(t, failure)
+	assertCancelled(t, p.Visit(ctx, func(string) bool {
+		t.Error("cancelled traversal called the visitor")
+		return true
+	}))
+	assertCancelled(t, p.Configure(ctx, port.Stacks{Go: true}))
+	assertSnapshot(t, p, projectState{files: map[string]string{"fixture.go": ""}})
+}
+
+func assertCancelled(t *testing.T, failure port.Failure) {
+	t.Helper()
+	var cancelled port.Cancelled
+	if !errors.As(failure, &cancelled) || cancelled.Error() != "interrupted" {
+		t.Errorf("expected cancelled failure, got %v", failure)
+	}
+}
+
+func checkIdempotence(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	p := open(t, map[string][]byte{"fixture.go": nil})
+	stacks := port.Stacks{Go: true}
+	if err := p.Configure(t.Context(), stacks); err != nil {
+		t.Fatal(err)
+	}
+	configured := p.snapshot()
+	if !configured.configured {
+		t.Fatal("configuration is missing")
+	}
+	if err := p.Configure(t.Context(), stacks); err != nil {
+		t.Fatal(err)
+	}
+	assertSnapshot(t, p, configured)
+}
+
+func checkConflict(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	const owned = "[env]\nPROJECT_NAME = \"fixture\"\n"
+	p := open(t, map[string][]byte{"fixture.go": nil, "mise.toml": []byte(owned)})
+	failure := p.Configure(t.Context(), port.Stacks{Go: true})
+	var failed port.Failed
+	if !errors.As(failure, &failed) || !strings.Contains(failed.Error(), "mise.toml already exists") {
+		t.Errorf("expected a conflict naming mise.toml, got %v", failure)
+	}
+	assertSnapshot(t, p, projectState{files: map[string]string{"fixture.go": "", "mise.toml": owned}})
+}
+
+func checkLockConflict(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	const owned = "lockfile_version = 2\n"
+	p := open(t, map[string][]byte{"fixture.go": nil, "mise.lock": []byte(owned)})
+	failure := p.Configure(t.Context(), port.Stacks{Go: true})
+	var failed port.Failed
+	if !errors.As(failure, &failed) || !strings.Contains(failed.Error(), "mise.lock already exists") {
+		t.Errorf("expected a conflict naming mise.lock, got %v", failure)
+	}
+	assertSnapshot(t, p, projectState{files: map[string]string{"fixture.go": "", "mise.lock": owned}})
+}
+
+func checkGoConfigConflict(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	const owned = "version: \"2\"\nlinters:\n  default: none\n"
+	p := open(t, map[string][]byte{"fixture.go": nil, ".golangci.yml": []byte(owned)})
+	failure := p.Configure(t.Context(), port.Stacks{Go: true})
+	var failed port.Failed
+	if !errors.As(failure, &failed) || !strings.Contains(failed.Error(), ".golangci.yml already exists") {
+		t.Errorf("expected a conflict naming .golangci.yml, got %v", failure)
+	}
+	assertSnapshot(t, p, projectState{files: map[string]string{"fixture.go": "", ".golangci.yml": owned}})
+}
+
+func checkUnselectedGoConfig(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	const owned = "version: \"2\"\nlinters:\n  default: none\n"
+	p := open(t, map[string][]byte{"README.md": nil, ".golangci.yml": []byte(owned)})
+	if err := p.Configure(t.Context(), port.Stacks{Prose: true}); err != nil {
+		t.Fatalf("configuring prose with an existing Go config: %v", err)
+	}
+	if got := p.snapshot().files[".golangci.yml"]; got != owned {
+		t.Errorf(".golangci.yml = %q, want %q", got, owned)
+	}
+}
+
+func checkBlockedNPMLockDirectory(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	for _, name := range []string{".mise", ".mise/locks"} {
+		t.Run(name, func(t *testing.T) {
+			p := open(t, map[string][]byte{"index.ts": []byte("export {}\n"), name: []byte("owned\n")})
+			before := p.snapshot()
+			failure := domain.Initialize(t.Context(), p)
+			assertConfigurationFailure(t, failure, name+" must be a project directory")
+			assertSnapshot(t, p, before)
+		})
+	}
+}
+
+func checkUnselectedNPMLockDirectory(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	const owned = "owned\n"
+	p := open(t, map[string][]byte{"fixture.go": []byte("package fixture\n"), ".mise": []byte(owned)})
+	if failure := domain.Initialize(t.Context(), p); failure != nil {
+		t.Fatalf("initializing Go with a user-owned .mise file: %v", failure)
+	}
+	if got := p.snapshot().files[".mise"]; got != owned {
+		t.Errorf(".mise = %q, want %q", got, owned)
+	}
+}
+
+func checkBlockedNPMSidecarDirectory(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	for _, name := range []string{".mise/locks/npm-oxlint", ".mise/locks/npm-interfere-landmines"} {
+		t.Run(name, func(t *testing.T) {
+			p := open(t, map[string][]byte{"index.ts": []byte("export {}\n"), name: []byte("owned sidecar path\n")})
+			before := p.snapshot()
+			failure := domain.Initialize(t.Context(), p)
+			assertConfigurationFailure(t, failure, name+" must be a project directory")
+			assertSnapshot(t, p, before)
+		})
+	}
+}
+
+func assertSnapshot(t *testing.T, p fixture, expected projectState) {
+	t.Helper()
+	actual := p.snapshot()
+	if actual.configured != expected.configured {
+		t.Errorf("project configured = %t, want %t", actual.configured, expected.configured)
+	}
+	if !maps.Equal(actual.files, expected.files) {
+		t.Errorf("project files changed unexpectedly: got %v, want %v",
+			slices.Sorted(maps.Keys(actual.files)), slices.Sorted(maps.Keys(expected.files)))
+	}
+}
+
+func diskFixture(t *testing.T, sources map[string][]byte) fixture {
+	t.Helper()
+	root := t.TempDir()
+	for name, data := range sources {
+		filename := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(filename), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filename, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(root)
+	return fixture{project.Disk{}, func() projectState {
+		files := make(map[string]string)
+		err := fs.WalkDir(os.DirFS(root), ".", func(name string, entry fs.DirEntry, err error) error {
+			if err != nil || name == "." {
+				return err
+			}
+			if entry.IsDir() {
+				files[name+"/"] = ""
+				return nil
+			}
+			data, err := os.ReadFile(filepath.Join(root, name))
+			files[name] = string(data)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return projectState{files: files, configured: files["mise.toml"] != "" && files[".reviewdog.yml"] != ""}
+	}}
+}
+
+func fakeFixture(_ *testing.T, sources map[string][]byte) fixture {
+	p := &porttest.Project{Files: sources, Render: project.ConfigurationWithoutNPMLock}
+	return fixture{p, func() projectState {
+		files := make(map[string]string)
+		for name, data := range p.Files {
+			files[name] = string(data)
+			for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
+				files[dir+"/"] = ""
+			}
+		}
+		return projectState{files: files, configured: p.Stacks != (port.Stacks{})}
+	}}
+}

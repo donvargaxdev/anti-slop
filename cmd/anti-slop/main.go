@@ -23,6 +23,9 @@ import (
 	commentsloader "github.com/donvargaxdev/anti-slop/internal/slices/comments/loader"
 	conditions "github.com/donvargaxdev/anti-slop/internal/slices/conditions/command"
 	funclen "github.com/donvargaxdev/anti-slop/internal/slices/funclen/command"
+	initialize "github.com/donvargaxdev/anti-slop/internal/slices/init/command"
+	initport "github.com/donvargaxdev/anti-slop/internal/slices/init/port"
+	initproject "github.com/donvargaxdev/anti-slop/internal/slices/init/project"
 	recursion "github.com/donvargaxdev/anti-slop/internal/slices/recursion/command"
 	unitslast "github.com/donvargaxdev/anti-slop/internal/slices/unitslast/command"
 	unitslastloader "github.com/donvargaxdev/anti-slop/internal/slices/unitslast/loader"
@@ -44,6 +47,7 @@ type commandLine struct {
 	Conditions conditions.CLI `cmd:"" help:"Report long compound if and for conditions."`
 	Recursion  recursion.CLI  `cmd:"" help:"Report direct and short Go recursion cycles."`
 	Funclen    funclen.CLI    `cmd:"" help:"Report Go function bodies longer than 70 lines."`
+	Init       initialize.CLI `cmd:"" help:"Write lint configuration for the stacks in the current directory."`
 	Unitslast  unitslast.CLI  `cmd:"" help:"Report Go declarations with a leading unit or qualifier."`
 	Version    cli.Version    `cmd:"" help:"Print the version and the commit it was built from."`
 	Completion cli.Completion `cmd:"" help:"Print a shell completion script."`
@@ -75,6 +79,7 @@ type adapters struct {
 	Recursion  checking.Checker
 	Conditions checking.Checker
 	Funclen    checking.Checker
+	Project    initport.Project
 	Unitslast  checking.Checker
 }
 
@@ -86,6 +91,7 @@ func diskAdapters() adapters {
 		Recursion:  typed.WithAnalyzer(recursionrule.Analyzer),
 		Conditions: commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
 		Funclen:    commentsloader.Checker{Report: commentsloader.ReportSources(funclenrule.Analyzer)},
+		Project:    initproject.Disk{},
 		Unitslast:  unitslastloader.Checker{},
 	}
 }
@@ -142,6 +148,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, a adapter
 	case "funclen":
 		ui.Classifiers = []cli.Classifier{c.Funclen.Classify}
 		return c.Funclen.Run(ctx, ui, funclen.Handler{Checker: a.Funclen})
+	case "init":
+		ui.Classifiers = []cli.Classifier{initialize.Classify}
+		return c.Init.Run(ctx, ui, a.Project)
 	case "unitslast":
 		ui.Classifiers = []cli.Classifier{c.Unitslast.Classify}
 		return c.Unitslast.Run(ctx, ui, unitslast.Handler{Checker: a.Unitslast})

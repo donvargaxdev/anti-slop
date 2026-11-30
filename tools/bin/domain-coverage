@@ -4,7 +4,8 @@
 # packages are the domain packages of internal/engine/<name>/domain, found by
 # tools/bin/architecture-check --domains, so a new engine is measured with no
 # edit here; its port and porttest are not measured. Each domain keeps its
-# own figure, never a pooled one.
+# own figure, never a pooled one. Domain tests that build the CLI can write
+# Go coverage data to ANTI_SLOP_TEST_COVER_DIR for the same measurement.
 #
 # Measured as go test -cover counts: the statements of a package's blocks
 # its own tests run, over all its statements, with RAPID_CHECKS=1 as the
@@ -29,8 +30,10 @@ fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+mkdir "$tmp/cli"
+
 # shellcheck disable=SC2086 # one argument per package
-if ! RAPID_CHECKS=1 go test -count=1 -coverprofile="$tmp/cover.out" $packages >"$tmp/test.out" 2>&1; then
+if ! ANTI_SLOP_TEST_COVER_DIR="$tmp/cli" RAPID_CHECKS=1 go test -count=1 -coverprofile="$tmp/cover.out" $packages >"$tmp/test.out" 2>&1; then
 	cat "$tmp/test.out" >&2
 	echo "domain-coverage: the domain's tests fail, so there is no figure to hold" >&2
 	exit 1
@@ -42,6 +45,11 @@ fi
 # statements run over its statements. The packages are printed in the
 # order the rule lists them, each by the ./ path given.
 module=$(go list -m)
+set -- "$tmp/cover.out"
+if [ -n "$(ls -A "$tmp/cli")" ]; then
+	go tool covdata textfmt -i="$tmp/cli" -o="$tmp/cli.out"
+	set -- "$@" "$tmp/cli.out"
+fi
 printf '%s\n' "$packages" | awk -v floor="$floor" -v module="$module" '
 	FNR == NR { order[++n] = $0; next }
 	FNR == 1 { next } # mode: set
@@ -79,4 +87,4 @@ printf '%s\n' "$packages" | awk -v floor="$floor" -v module="$module" '
 		printf "%s", refusals > "/dev/stderr"
 		exit 1
 	}
-' - "$tmp/cover.out"
+' - "$@"

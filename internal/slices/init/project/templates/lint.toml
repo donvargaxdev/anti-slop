@@ -1,0 +1,12 @@
+
+[tasks.lint]
+description = "Report new lint findings against the default branch"
+run = """
+set -eu
+default_ref=$(git symbolic-ref --quiet refs/remotes/origin/HEAD) || {
+  echo "Set the default branch with git remote set-head origin --auto." >&2
+  exit 1
+}
+merge_base=$(git merge-base HEAD "$default_ref")
+exec reviewdog -conf .reviewdog.yml -diff="git diff $merge_base" -reporter=local
+"""

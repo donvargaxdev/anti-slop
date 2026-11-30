@@ -87,6 +87,10 @@ func Initialize(sc *godog.ScenarioContext, d Driver) {
 		return ctx, nil
 	})
 
+	sc.Step(`^the file "([^"]*)" contains "([^"]*)"$`, func(name, line string) error {
+		return w.d.Write(name, []byte(line+"\n"))
+	})
+
 	// Split before anything else is expanded, so a word with a space in it
 	// stays one argument. Quotes also preserve empty words for completion
 	// requests.

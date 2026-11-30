@@ -241,6 +241,6 @@ may repeat, but no command has one yet.
     stop their work when the context is done, returning a failure the UI turns into 130
     (decision 8). (CLIG
     `#robustness-guidelines`.)
-43. Write a file by writing a temporary one beside it and renaming it over the target once it is
-    whole, so an interrupt, a second one included, never leaves half a file. No command writes a
-    file yet. (CLIG `#robustness-guidelines`.)
+43. Write a file by publishing a temporary one beside it once it is whole, so an interrupt,
+    a second one included, never leaves half a file. The initializer publishes each new file
+    with a hard link so a concurrent writer's file cannot be replaced. (CLIG `#robustness-guidelines`.)

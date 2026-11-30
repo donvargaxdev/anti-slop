@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -15,6 +14,8 @@ import (
 	"github.com/donvargaxdev/anti-slop/features"
 	checking "github.com/donvargaxdev/anti-slop/internal/engine/checking/port"
 	checkingtest "github.com/donvargaxdev/anti-slop/internal/engine/checking/port/porttest"
+	projecttest "github.com/donvargaxdev/anti-slop/internal/slices/init/port/porttest"
+	initproject "github.com/donvargaxdev/anti-slop/internal/slices/init/project"
 )
 
 // The feature files run in process (decision 14): the steps of package
@@ -58,15 +59,22 @@ func TestScenarios(t *testing.T) {
 	}
 }
 
-type memory struct{}
+type memory struct {
+	files map[string][]byte
+}
 
-var _ features.Driver = memory{}
+var _ features.Driver = (*memory)(nil)
 
-func (memory) Setup() error { return nil }
-func (memory) Teardown()    {}
+func (m *memory) Setup() error {
+	m.files = make(map[string][]byte)
+	return nil
+}
 
-func (memory) Write(name string, _ []byte) error {
-	return fmt.Errorf("fixture %q requires the binary driver", name)
+func (memory) Teardown() {}
+
+func (m memory) Write(name string, data []byte) error {
+	m.files[name] = data
+	return nil
 }
 
 // Run runs anti-slop through run, in process, over the fakes
@@ -80,8 +88,9 @@ func (m memory) Run(r features.Run) (features.Result, error) {
 	return features.Result{Exit: code, Stdout: stdout.String(), Stderr: stderr.String()}, nil
 }
 
-func (memory) inProcessAdapters() adapters {
-	return withFakeCheckers(adapters{}, checkingtest.Checker{})
+func (m memory) inProcessAdapters() adapters {
+	project := &projecttest.Project{Files: m.files, Render: initproject.ConfigurationWithoutNPMLock}
+	return withFakeCheckers(adapters{Project: project}, checkingtest.Checker{})
 }
 
 // Bind the same fake to every checker port so tests can run before a new
