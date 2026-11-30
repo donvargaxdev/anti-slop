@@ -97,6 +97,8 @@ func TestProjectContract(t *testing.T) {
 			t.Run("idempotence", func(t *testing.T) { checkIdempotence(t, open) })
 			t.Run("conflict", func(t *testing.T) { checkConflict(t, open) })
 			t.Run("lock conflict", func(t *testing.T) { checkLockConflict(t, open) })
+			t.Run("Go config conflict", func(t *testing.T) { checkGoConfigConflict(t, open) })
+			t.Run("unselected Go config", func(t *testing.T) { checkUnselectedGoConfig(t, open) })
 		})
 	}
 }
@@ -188,6 +190,30 @@ func checkLockConflict(t *testing.T, open func(*testing.T, map[string][]byte) fi
 	assertSnapshot(t, p, projectState{files: map[string]string{"fixture.go": "", "mise.lock": owned}})
 }
 
+func checkGoConfigConflict(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	const owned = "version: \"2\"\nlinters:\n  default: none\n"
+	p := open(t, map[string][]byte{"fixture.go": nil, ".golangci.yml": []byte(owned)})
+	failure := p.Configure(t.Context(), port.Stacks{Go: true})
+	var failed port.Failed
+	if !errors.As(failure, &failed) || !strings.Contains(failed.Error(), ".golangci.yml already exists") {
+		t.Errorf("expected a conflict naming .golangci.yml, got %v", failure)
+	}
+	assertSnapshot(t, p, projectState{files: map[string]string{"fixture.go": "", ".golangci.yml": owned}})
+}
+
+func checkUnselectedGoConfig(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	const owned = "version: \"2\"\nlinters:\n  default: none\n"
+	p := open(t, map[string][]byte{"README.md": nil, ".golangci.yml": []byte(owned)})
+	if err := p.Configure(t.Context(), port.Stacks{Prose: true}); err != nil {
+		t.Fatalf("configuring prose with an existing Go config: %v", err)
+	}
+	if got := p.snapshot().files[".golangci.yml"]; got != owned {
+		t.Errorf(".golangci.yml = %q, want %q", got, owned)
+	}
+}
+
 func assertSnapshot(t *testing.T, p fixture, expected projectState) {
 	t.Helper()
 	actual := p.snapshot()
@@ -230,7 +256,7 @@ func diskFixture(t *testing.T, sources map[string][]byte) fixture {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return projectState{files: files, configured: files[".golangci.yml"] != ""}
+		return projectState{files: files, configured: files["mise.toml"] != "" && files[".reviewdog.yml"] != ""}
 	}}
 }
 

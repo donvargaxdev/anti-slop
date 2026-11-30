@@ -45,7 +45,12 @@ func (p *Project) Configure(ctx context.Context, stacks port.Stacks) port.Failur
 	if ctx.Err() != nil {
 		return port.Cancelled{}
 	}
-	for _, name := range []string{"mise.lock", "mise.toml"} {
+	var targets []string
+	if stacks.Go {
+		targets = append(targets, ".golangci.yml")
+	}
+	targets = append(targets, "mise.lock", "mise.toml")
+	for _, name := range targets {
 		if _, exists := p.Files[name]; exists {
 			return port.Failed{Detail: name + " already exists and differs from the generated file"}
 		}
