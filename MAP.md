@@ -82,3 +82,11 @@ test command. Add an entry for each slice or domain; say where to look, not what
   The in-process driver binds the project fake in `internal/slices/init/port/porttest`.
 - The CLI behavior is in `features/init.feature`. Use `sh tools/check-init-fixture.sh` for the
   executable fixture with locked tools and Git history.
+
+## New tools rule
+
+- Start with `internal/slices/new-tools/domain/check.go` and the change port in
+  `internal/slices/new-tools/port`. The Git adapter is in `gitrepo` and the fake is in
+  `port/porttest`.
+- The tests in `features/new_tools_test.go` build the CLI and compare commits in temporary
+  Git repositories.

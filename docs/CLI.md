@@ -99,6 +99,33 @@ The rules a command line can fail as: `flags.unknown`, `flags.repeated`, `flags.
 `command.missing` (80), `command.unknown` (81), and `usage` for any other failure of the line kong
 reports. They are told by the types of the kong fork's parse errors (decision 12), never by text.
 
+### New tools
+
+Run `anti-slop new-tools --base <revision>` inside a Git repository to compare that
+commit with `HEAD`. The command reports files added under `tools/` that have the Git
+executable bit and a shebang, and the first added Go source path in each new `main`
+package. All paths are relative to the repository root.
+
+The command clears findings when the change adds a Markdown file under
+`docs/decisions/` with both sections shown below. Set `--decisions-dir <directory>`
+to use another repository-relative directory with `/` separators.
+
+```markdown
+## Upstream tools considered
+
+- ShellCheck
+- Semgrep
+
+## Why they do not fit
+
+ShellCheck analyzes shell code. Semgrep can match source patterns, but we need a
+repository-wide comparison between added programs and added decision records.
+```
+
+Findings exit 0. Use `--json` for one object with `schema`, `ok` and a
+`findings` array. Each finding has a `file`, `rule` set to `new-tools`, and a
+`message`.
+
 ## Rules
 
 ### Command names and grammar

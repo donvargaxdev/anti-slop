@@ -1,0 +1,81 @@
+package domain
+
+import (
+	"bytes"
+	"context"
+	"sort"
+	"strings"
+	"unicode"
+
+	"github.com/donvargaxdev/anti-slop/internal/slices/new-tools/port"
+)
+
+const ToolsDir = "tools"
+
+func Check(ctx context.Context, changes port.Changes, base, decisionsDir string) ([]string, port.Failure) {
+	snapshot, failure := changes.Read(ctx, base, decisionsDir)
+	if failure != nil {
+		return nil, failure
+	}
+	packages := make(map[string]bool)
+	for _, file := range snapshot.BaseGo {
+		if file.Package == "main" {
+			packages[directory(file.Path)] = true
+		}
+	}
+
+	var findings []string
+	for _, file := range snapshot.Added {
+		if ctx.Err() != nil {
+			return nil, &port.Cancelled{}
+		}
+		if isDecision(file, decisionsDir) {
+			return nil, nil
+		}
+		if strings.HasPrefix(file.Path, ToolsDir+"/") && newProgram(file, packages) {
+			findings = append(findings, file.Path)
+		}
+	}
+	sort.Strings(findings)
+	return findings, nil
+}
+
+func newProgram(file port.File, packages map[string]bool) bool {
+	if file.Executable && bytes.HasPrefix(file.Content, []byte("#!")) {
+		return true
+	}
+	if file.Package != "main" {
+		return false
+	}
+	dir := directory(file.Path)
+	if packages[dir] {
+		return false
+	}
+	packages[dir] = true
+	return true
+}
+
+func directory(name string) string {
+	return name[:strings.LastIndexByte(name, '/')]
+}
+
+func isDecision(file port.File, decisionsDir string) bool {
+	if !strings.HasPrefix(file.Path, decisionsDir+"/") || !strings.HasSuffix(file.Path, ".md") {
+		return false
+	}
+	const candidates = "Upstream tools considered"
+	const rationale = "Why they do not fit"
+	sections := make(map[string]bool)
+	var section string
+	for line := range strings.Lines(string(file.Content)) {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "#") {
+			section = strings.TrimSpace(strings.TrimLeft(line, "#"))
+			continue
+		}
+		if strings.ContainsFunc(line, unicode.IsLetter) {
+			sections[section] = true
+		}
+	}
+	return sections[candidates] && sections[rationale]
+}
