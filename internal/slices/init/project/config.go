@@ -2,10 +2,12 @@ package project
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/sha512"
 	_ "embed"
 	"encoding/base64"
 	"fmt"
+	"strings"
 
 	"github.com/donvargaxdev/anti-slop/internal/rules/comments"
 	"github.com/donvargaxdev/anti-slop/internal/rules/conditions"
@@ -91,21 +93,32 @@ func configuration(ctx context.Context, stacks port.Stacks) (files, error) {
 
 func ConfigurationWithoutNPMLock(stacks port.Stacks) map[string][]byte {
 	generated := make(files)
-	render(generated, stacks, lockHeader)
+	lock := lockHeader
 	if stacks.TypeScript {
-		integrity := "sha512-" + base64.StdEncoding.EncodeToString(make([]byte, sha512.Size))
-		for _, pkg := range []struct{ name, version, directory string }{
-			{"oxlint", oxlintVersion, "npm-oxlint"},
-			{"@interfere/landmines", landminesVersion, "npm-interfere-landmines"},
-		} {
-			dir := ".mise/locks/" + pkg.directory + "/" + pkg.version
-			generated[dir+"/aube-lock.yaml"] = fmt.Appendf(nil,
-				"lockfileVersion: '9.0'\npackages:\n  %q:\n    resolution:\n      integrity: %s\n",
-				pkg.name+"@"+pkg.version, integrity)
-			generated[dir+"/package.json"] = []byte("{}\n")
-		}
+		lock = stubNPMLock(generated)
 	}
+	render(generated, stacks, lock)
 	return generated
+}
+
+func stubNPMLock(generated files) string {
+	var lock strings.Builder
+	lock.WriteString(lockHeader)
+	integrity := "sha512-" + base64.StdEncoding.EncodeToString(make([]byte, sha512.Size))
+	for _, pkg := range []struct{ name, version, directory string }{
+		{"oxlint", oxlintVersion, "npm-oxlint"},
+		{"@interfere/landmines", landminesVersion, "npm-interfere-landmines"},
+	} {
+		dir := ".mise/locks/" + pkg.directory + "/" + pkg.version
+		graph := fmt.Appendf(nil, "lockfileVersion: '9.0'\npackages:\n  %q:\n    resolution:\n      integrity: %s\n",
+			pkg.name+"@"+pkg.version, integrity)
+		generated[dir+"/aube-lock.yaml"] = graph
+		generated[dir+"/package.json"] = []byte("{}\n")
+		digest := fmt.Sprintf("sha256:%x", sha256.Sum256(graph))
+		fmt.Fprintf(&lock, "\n[[tools.%q]]\nversion = %q\naube = { path = %q, digest = %q }\n",
+			"npm:"+pkg.name, pkg.version, dir, digest)
+	}
+	return lock.String()
 }
 
 func render(generated files, stacks port.Stacks, lock string) {

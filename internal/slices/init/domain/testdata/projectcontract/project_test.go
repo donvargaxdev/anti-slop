@@ -164,6 +164,34 @@ func TestProjectContractSharedConfiguration(t *testing.T) {
 	}
 }
 
+func TestProjectContractRejectsGoLockForMixedProject(t *testing.T) {
+	goOnly := diskFixture(t, map[string][]byte{"fixture.go": nil})
+	if failure := domain.Initialize(t.Context(), goOnly); failure != nil {
+		t.Fatal(failure)
+	}
+	goLock := goOnly.snapshot().files["mise.lock"]
+	if goLock == "" {
+		t.Fatal("Go initialization did not generate mise.lock")
+	}
+
+	for name, open := range map[string]func(*testing.T, map[string][]byte) fixture{
+		"disk": diskFixture,
+		"fake": fakeFixture,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("ANTI_SLOP_TEST_LOCK_RESOLVER", "pinned-mixed-lock")
+			p := open(t, map[string][]byte{
+				"fixture.go": nil,
+				"index.ts":   nil,
+				"mise.lock":  []byte(goLock),
+			})
+			before := p.snapshot()
+			assertConfigurationFailure(t, domain.Initialize(t.Context(), p), "mise.lock already exists")
+			assertSnapshot(t, p, before)
+		})
+	}
+}
+
 func checkOwnedConfiguration(t *testing.T, open func(*testing.T, map[string][]byte) fixture,
 	name, contents, source string, stacks port.Stacks,
 ) {

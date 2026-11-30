@@ -406,7 +406,7 @@ func reportLockSidecars(mode string) error {
 			parent = "npm-interfere-landmines"
 			sidecarMode = ""
 		}
-		if mode == "pinned-sidecars" {
+		if mode == "pinned-sidecars" || mode == "pinned-mixed-lock" {
 			version = map[string]string{"oxlint": "1.92.0", "@interfere/landmines": "0.3.2"}[name]
 		}
 		if sidecarMode == "missing-sidecar" {
@@ -418,8 +418,23 @@ func reportLockSidecars(mode string) error {
 		}
 		report.Sidecars = append(report.Sidecars, sidecar)
 	}
+	if mode == "pinned-mixed-lock" {
+		if err := writeResolvedLock(report.Sidecars); err != nil {
+			return err
+		}
+	}
 	report.Sidecars = append(report.Sidecars, lockSidecar{Tool: "npm:other"})
 	return json.NewEncoder(os.Stdout).Encode([]lockReport{{Lockfile: "other.lock"}, report})
+}
+
+func writeResolvedLock(sidecars []lockSidecar) error {
+	var lock strings.Builder
+	lock.WriteString("lockfile_version = 3\n")
+	for _, sidecar := range sidecars {
+		fmt.Fprintf(&lock, "\n[[tools.%q]]\nversion = %q\naube = { path = %q, digest = %q }\n",
+			sidecar.Tool, sidecar.Version, sidecar.Path, sidecar.Digest)
+	}
+	return os.WriteFile("mise.lock", []byte(lock.String()), 0o600)
 }
 
 func writeLockSidecar(sidecar *lockSidecar, name, mode string) error {
