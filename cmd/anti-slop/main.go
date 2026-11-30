@@ -26,6 +26,9 @@ import (
 	initialize "github.com/donvargaxdev/anti-slop/internal/slices/init/command"
 	initport "github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 	initproject "github.com/donvargaxdev/anti-slop/internal/slices/init/project"
+	newtools "github.com/donvargaxdev/anti-slop/internal/slices/new-tools/command"
+	toolgit "github.com/donvargaxdev/anti-slop/internal/slices/new-tools/gitrepo"
+	toolport "github.com/donvargaxdev/anti-slop/internal/slices/new-tools/port"
 	recursion "github.com/donvargaxdev/anti-slop/internal/slices/recursion/command"
 	unitslast "github.com/donvargaxdev/anti-slop/internal/slices/unitslast/command"
 	unitslastloader "github.com/donvargaxdev/anti-slop/internal/slices/unitslast/loader"
@@ -48,6 +51,7 @@ type commandLine struct {
 	Recursion  recursion.CLI  `cmd:"" help:"Report direct and short Go recursion cycles."`
 	Funclen    funclen.CLI    `cmd:"" help:"Report Go function bodies longer than 70 lines."`
 	Init       initialize.CLI `cmd:"" help:"Write lint configuration for the stacks in the current directory."`
+	NewTools   newtools.CLI   `cmd:"" name:"new-tools" help:"Report added programs without an upstream-tools decision record."`
 	Unitslast  unitslast.CLI  `cmd:"" help:"Report Go declarations with a leading unit or qualifier."`
 	Version    cli.Version    `cmd:"" help:"Print the version and the commit it was built from."`
 	Completion cli.Completion `cmd:"" help:"Print a shell completion script."`
@@ -75,24 +79,26 @@ func main() {
 // porttest's fakes (scenarios_test.go), and TestEveryPortIsBoundOnDiskAndInProcess
 // holds both to every field, so a new port is bound in each before it passes.
 type adapters struct {
-	Comments   checking.Checker
-	Recursion  checking.Checker
-	Conditions checking.Checker
-	Funclen    checking.Checker
-	Project    initport.Project
-	Unitslast  checking.Checker
+	Comments    checking.Checker
+	Recursion   checking.Checker
+	Conditions  checking.Checker
+	Funclen     checking.Checker
+	Project     initport.Project
+	ToolChanges toolport.Changes
+	Unitslast   checking.Checker
 }
 
 // diskAdapters is every port bound to the real adapter.
 func diskAdapters() adapters {
 	typed := loader.Checker{}
 	return adapters{
-		Comments:   commentsloader.Checker{},
-		Recursion:  typed.WithAnalyzer(recursionrule.Analyzer),
-		Conditions: commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
-		Funclen:    commentsloader.Checker{Report: commentsloader.ReportSources(funclenrule.Analyzer)},
-		Project:    initproject.Disk{},
-		Unitslast:  unitslastloader.Checker{},
+		Comments:    commentsloader.Checker{},
+		Recursion:   typed.WithAnalyzer(recursionrule.Analyzer),
+		Conditions:  commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
+		Funclen:     commentsloader.Checker{Report: commentsloader.ReportSources(funclenrule.Analyzer)},
+		Project:     initproject.Disk{},
+		ToolChanges: toolgit.Repository{},
+		Unitslast:   unitslastloader.Checker{},
 	}
 }
 
@@ -151,6 +157,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, a adapter
 	case "init":
 		ui.Classifiers = []cli.Classifier{initialize.Classify}
 		return c.Init.Run(ctx, ui, a.Project)
+	case "new-tools":
+		return c.NewTools.Run(ctx, ui, a.ToolChanges)
 	case "unitslast":
 		ui.Classifiers = []cli.Classifier{c.Unitslast.Classify}
 		return c.Unitslast.Run(ctx, ui, unitslast.Handler{Checker: a.Unitslast})

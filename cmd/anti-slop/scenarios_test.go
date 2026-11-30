@@ -16,6 +16,7 @@ import (
 	checkingtest "github.com/donvargaxdev/anti-slop/internal/engine/checking/port/porttest"
 	projecttest "github.com/donvargaxdev/anti-slop/internal/slices/init/port/porttest"
 	initproject "github.com/donvargaxdev/anti-slop/internal/slices/init/project"
+	tooltest "github.com/donvargaxdev/anti-slop/internal/slices/new-tools/port/porttest"
 )
 
 // The feature files run in process (decision 14): the steps of package
@@ -90,7 +91,7 @@ func (m memory) Run(r features.Run) (features.Result, error) {
 
 func (m memory) inProcessAdapters() adapters {
 	project := &projecttest.Project{Files: m.files, Render: initproject.ConfigurationWithoutNPMLock}
-	return withFakeCheckers(adapters{Project: project}, checkingtest.Checker{})
+	return withFakeCheckers(adapters{Project: project, ToolChanges: tooltest.Changes{}}, checkingtest.Checker{})
 }
 
 // Bind the same fake to every checker port so tests can run before a new

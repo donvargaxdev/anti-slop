@@ -1,5 +1,18 @@
 [
   {
+    "Name": "new-tools-git-adapter-domain",
+    "File": "internal/slices/new-tools/gitrepo/probe.go",
+    "Import": "$module/internal/slices/new-tools/domain",
+    "Kind": "allow"
+  },
+  {
+    "Name": "new-tools-domain-git-adapter",
+    "File": "internal/slices/new-tools/domain/probe.go",
+    "Import": "$module/internal/slices/new-tools/gitrepo",
+    "Kind": "graph",
+    "Rule": "siblings"
+  },
+  {
     "Name": "domain-os",
     "File": "internal/engine/newname/domain/probe.go",
     "Import": "os",
