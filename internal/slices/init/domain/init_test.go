@@ -408,6 +408,7 @@ func reportLockSidecars(mode string) error {
 		}
 		if mode == "pinned-sidecars" || mode == "pinned-mixed-lock" {
 			version = map[string]string{"oxlint": "1.92.0", "@interfere/landmines": "0.3.2"}[name]
+			sidecarMode = mode
 		}
 		if sidecarMode == "missing-sidecar" {
 			continue
@@ -440,6 +441,8 @@ func writeResolvedLock(sidecars []lockSidecar) error {
 func writeLockSidecar(sidecar *lockSidecar, name, mode string) error {
 	lock := fmt.Appendf(nil, "packages:\n  %q:\n    resolution:\n      integrity: %s\n", name+"@"+sidecar.Version, packageIntegrityFixture(mode))
 	switch mode {
+	case "pinned-mixed-lock":
+		lock = append([]byte("lockfileVersion: '9.0'\n"), lock...)
 	case "invalid-sidecar":
 		sidecar.Path += "-other"
 	case "invalid-graph":

@@ -192,6 +192,39 @@ func TestProjectContractRejectsGoLockForMixedProject(t *testing.T) {
 	}
 }
 
+func TestProjectContractExistingNPMSidecar(t *testing.T) {
+	t.Setenv("ANTI_SLOP_TEST_LOCK_RESOLVER", "pinned-mixed-lock")
+	const name = ".mise/locks/npm-oxlint/1.92.0/aube-lock.yaml"
+	stacks := port.Stacks{TypeScript: true}
+	generated := project.ConfigurationWithoutNPMLock(stacks)
+	identical := string(generated[name])
+	if identical == "" {
+		t.Fatalf("fake configuration did not generate %s", name)
+	}
+	clean := diskFixture(t, map[string][]byte{"index.ts": nil})
+	if failure := clean.Configure(t.Context(), stacks); failure != nil {
+		t.Fatal(failure)
+	}
+	want := clean.snapshot()
+	for adapter, open := range map[string]func(*testing.T, map[string][]byte) fixture{
+		"disk": diskFixture,
+		"fake": fakeFixture,
+	} {
+		t.Run(adapter, func(t *testing.T) {
+			t.Run("identical", func(t *testing.T) {
+				p := open(t, map[string][]byte{"index.ts": nil, name: []byte(identical)})
+				if failure := p.Configure(t.Context(), stacks); failure != nil {
+					t.Fatalf("configuring with identical %s: %v", name, failure)
+				}
+				assertSnapshot(t, p, want)
+			})
+			t.Run("changed", func(t *testing.T) {
+				checkOwnedConfiguration(t, open, name, identical+"# user edit\n", "index.ts", stacks)
+			})
+		})
+	}
+}
+
 func checkOwnedConfiguration(t *testing.T, open func(*testing.T, map[string][]byte) fixture,
 	name, contents, source string, stacks port.Stacks,
 ) {
