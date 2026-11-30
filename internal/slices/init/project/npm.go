@@ -29,9 +29,18 @@ func npmLock(ctx context.Context, generated files) (string, error) {
 		return "", err
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
+	return lockInWorkspace(ctx, dir, generated)
+}
+
+func lockInWorkspace(ctx context.Context, dir string, generated files) (string, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = root.Close() }()
 	config := "min_version = \"" + minimumMise + "\"\n[tools]\n" + typeScriptTools +
 		"\n[settings]\nlockfile = true\nminimum_release_age = \"7d\"\n" + npmSettings
-	if err := os.WriteFile(filepath.Join(dir, "mise.toml"), []byte(config), 0o600); err != nil {
+	if err := root.WriteFile("mise.toml", []byte(config), 0o600); err != nil {
 		return "", err
 	}
 	if _, err := runMise(exec.CommandContext(ctx, "mise", "lock"), dir); err != nil {
@@ -41,11 +50,6 @@ func npmLock(ctx context.Context, generated files) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = root.Close() }()
 	if err := addSidecars(root, list, generated); err != nil {
 		return "", err
 	}

@@ -2,6 +2,7 @@ package project
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -16,15 +17,25 @@ import (
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
 
-type Disk struct{}
+type Disk struct {
+	dir string
+}
 
-func (Disk) Visit(ctx context.Context, visit func(name string) bool) port.Failure {
-	root, err := os.OpenRoot(".")
+func (d Disk) openRoot() (*os.Root, error) {
+	return os.OpenRoot(cmp.Or(d.dir, "."))
+}
+
+func (d Disk) Visit(ctx context.Context, visit func(name string) bool) port.Failure {
+	root, err := d.openRoot()
 	if err != nil {
 		return classify(ctx, err)
 	}
 	defer func() { _ = root.Close() }()
-	err = fs.WalkDir(root.FS(), ".", func(_ string, entry fs.DirEntry, err error) error {
+	return classify(ctx, visitFiles(ctx, root.FS(), visit))
+}
+
+func visitFiles(ctx context.Context, tree fs.FS, visit func(string) bool) error {
+	return fs.WalkDir(tree, ".", func(_ string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -39,14 +50,13 @@ func (Disk) Visit(ctx context.Context, visit func(name string) bool) port.Failur
 		}
 		return nil
 	})
-	return classify(ctx, err)
 }
 
-func (Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
+func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if err := ctx.Err(); err != nil {
 		return classify(ctx, err)
 	}
-	root, err := os.OpenRoot(".")
+	root, err := d.openRoot()
 	if err != nil {
 		return classify(ctx, err)
 	}
@@ -68,7 +78,16 @@ func classify(ctx context.Context, err error) port.Failure {
 	return port.Failed{Detail: err.Error()}
 }
 
-func save(ctx context.Context, root *os.Root, generated files) error {
+type configurationRoot interface {
+	Lstat(string) (fs.FileInfo, error)
+	ReadFile(string) ([]byte, error)
+	MkdirAll(string, fs.FileMode) error
+	OpenFile(string, int, fs.FileMode) (*os.File, error)
+	Remove(string) error
+	Link(string, string) error
+}
+
+func save(ctx context.Context, root configurationRoot, generated files) error {
 	targets := slices.Sorted(maps.Keys(generated))
 	var missing []string
 	for _, name := range targets {
@@ -97,7 +116,7 @@ func save(ctx context.Context, root *os.Root, generated files) error {
 	return nil
 }
 
-func checkParents(root *os.Root, name string) error {
+func checkParents(root configurationRoot, name string) error {
 	dir := path.Dir(name)
 	if dir == "." {
 		return nil
@@ -119,7 +138,7 @@ func checkParents(root *os.Root, name string) error {
 	return nil
 }
 
-func identical(root *os.Root, name string, data []byte) (bool, error) {
+func identical(root configurationRoot, name string, data []byte) (bool, error) {
 	info, err := root.Lstat(name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
@@ -139,7 +158,7 @@ func identical(root *os.Root, name string, data []byte) (bool, error) {
 	return false, fmt.Errorf("%s already exists and differs from the generated file", name)
 }
 
-func publish(root *os.Root, name string, data []byte) error {
+func publish(root configurationRoot, name string, data []byte) error {
 	dir := path.Dir(name)
 	if err := root.MkdirAll(dir, 0o750); err != nil {
 		return err
