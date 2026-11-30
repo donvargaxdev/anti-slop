@@ -24,6 +24,7 @@ func TestNewToolWithoutDecision(t *testing.T) {
 	addNewTools(t, repo)
 	writeToolFixture(t, repo.dir, "docs/decisions/empty.md", "# No decision\n\n## Upstream tools considered\n- Semgrep\n\n## Why they do not fit\n-\n", 0o600)
 	writeToolFixture(t, repo.dir, "docs/decisions/example.md", "```markdown\n"+upstreamDecision+"```\n", 0o600)
+	writeToolFixture(t, repo.dir, "docs/decisions/comment.md", "<!--\n"+upstreamDecision+"-->\n", 0o600)
 	indentedDecision := strings.ReplaceAll(strings.TrimSpace(upstreamDecision), "\n", "\n    ")
 	listExample := "- Example only:\n\n    ```markdown\n    " + indentedDecision + "\n    ```\n"
 	writeToolFixture(t, repo.dir, "docs/decisions/list-example.md", listExample, 0o600)
@@ -134,6 +135,32 @@ func TestNewToolDecisionFromSubdirectory(t *testing.T) {
 		t.Errorf("expected the configured decision to clear findings from a nested working directory, got %q", out)
 	}
 	assertNewToolFindings(t, runNewTools(t, repo, "--decisions-dir", "another/directory"))
+}
+
+func TestNewToolRejectsInvalidInputs(t *testing.T) {
+	repo := toolRepository(t)
+	for _, tc := range []struct {
+		flag  string
+		value string
+	}{
+		{flag: "--base", value: "bad\nrevision"},
+		{flag: "--decisions-dir", value: "."},
+		{flag: "--decisions-dir", value: "../records"},
+		{flag: "--decisions-dir", value: "docs\\decisions"},
+		{flag: "--decisions-dir", value: "docs/records\n"},
+	} {
+		args := []string{"new-tools", "--json"}
+		if tc.flag != "--base" {
+			args = append(args, "--base", "base")
+		}
+		result, err := repo.Run(Run{Args: append(args, tc.flag, tc.value)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.Exit != 80 || result.Stderr != "" || !strings.Contains(result.Stdout, tc.flag+" must") {
+			t.Errorf("expected exit 80 and a JSON diagnostic for %s %q, got %+v", tc.flag, tc.value, result)
+		}
+	}
 }
 
 func assertNewToolFindings(t *testing.T, out string) {

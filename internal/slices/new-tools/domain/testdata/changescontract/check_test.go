@@ -34,6 +34,13 @@ func TestCheckDecision(t *testing.T) {
 		{name: "backtick in info string", record: "```inline`code\n" + headings, cleared: true},
 		{name: "longer closing marker", record: "~~~\nExample only.\n~~~~  \n" + headings, cleared: true},
 		{name: "rationale after example", record: candidates + why + "```\nExample only.\n```\nShell only.\n", cleared: true},
+		{name: "commented record", record: "<!--\n" + headings + "-->\n"},
+		{name: "commented rationale", record: candidates + why + "- <!-- Shell only. -->\n"},
+		{name: "unclosed comment", record: "<!--\n" + headings},
+		{name: "comment after heading", record: candidates + "## Why they do not fit <!-- note -->\nShell only.\n", cleared: true},
+		{name: "text after comment", record: candidates + why + "<!-- note\n    -->Shell only. <!-- note -->\n", cleared: true},
+		{name: "fence inside comment", record: "<!--\n```\n-->\n" + headings, cleared: true},
+		{name: "comment inside fence", record: "```\n<!--\n```\n" + headings, cleared: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			head := []port.File{

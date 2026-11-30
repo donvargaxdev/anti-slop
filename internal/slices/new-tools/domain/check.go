@@ -67,23 +67,26 @@ func isDecision(file port.File, decisionsDir string) bool {
 	const rationale = "Why they do not fit"
 	sections := make(map[string]bool)
 	var section, fence string
+	var inComment bool
 	for line := range strings.Lines(string(file.Content)) {
-		text := strings.TrimLeft(line, " ")
-		if len(line)-len(text) >= 4 || strings.HasPrefix(text, "\t") {
-			continue
-		}
-		marker, rest := fenceMarker(text)
-		if fence != "" {
-			if strings.HasPrefix(marker, fence) && strings.TrimSpace(rest) == "" {
-				fence = ""
+		if !inComment {
+			text := strings.TrimLeft(line, " ")
+			if len(line)-len(text) >= 4 || strings.HasPrefix(text, "\t") {
+				continue
 			}
-			continue
+			marker, rest := fenceMarker(text)
+			if fence != "" {
+				if strings.HasPrefix(marker, fence) && strings.TrimSpace(rest) == "" {
+					fence = ""
+				}
+				continue
+			}
+			if marker != "" && (marker[0] == '~' || !strings.Contains(rest, "`")) {
+				fence = marker
+				continue
+			}
 		}
-		if marker != "" && (marker[0] == '~' || !strings.Contains(rest, "`")) {
-			fence = marker
-			continue
-		}
-		line = strings.TrimSpace(line)
+		line = strings.TrimSpace(visibleDecisionText(line, &inComment))
 		if strings.HasPrefix(line, "#") {
 			section = strings.TrimSpace(strings.TrimLeft(line, "#"))
 			continue
@@ -93,6 +96,28 @@ func isDecision(file port.File, decisionsDir string) bool {
 		}
 	}
 	return sections[candidates] && sections[rationale]
+}
+
+func visibleDecisionText(line string, inComment *bool) string {
+	var visible strings.Builder
+	for {
+		if *inComment {
+			_, rest, closed := strings.Cut(line, "-->")
+			if !closed {
+				return visible.String()
+			}
+			*inComment = false
+			line = rest
+		}
+		text, rest, opened := strings.Cut(line, "<!--")
+		visible.WriteString(text)
+		if !opened {
+			return visible.String()
+		}
+		visible.WriteByte(' ')
+		*inComment = true
+		line = rest
+	}
 }
 
 func fenceMarker(text string) (marker, rest string) {

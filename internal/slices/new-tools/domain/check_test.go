@@ -39,7 +39,7 @@ func TestChangesPortContract(t *testing.T) {
 		if mode == "" {
 			mode = "atomic"
 		}
-		args = append(args, "-covermode="+mode, "-coverpkg=./internal/slices/new-tools/domain")
+		args = append(args, "-covermode="+mode, "-coverpkg=./internal/slices/new-tools/...")
 	}
 	args = append(args, "./internal/slices/new-tools/domain/testdata/changescontract")
 	if dir != "" {

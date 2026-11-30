@@ -20,6 +20,7 @@ const base = "base"
 var (
 	scriptFile   = port.File{Path: "tools/bin/new-check", Executable: true, Content: []byte("#!/bin/sh\nexit 0\n")}
 	mainFile     = port.File{Path: "tools/new-command/main.go", Package: "main", Content: []byte("package main\n")}
+	brokenGo     = port.File{Path: "tools/library/broken.go", Content: []byte("not Go source\n")}
 	supportFile  = port.File{Path: "tools/old-command/helper.go", Package: "main", Content: []byte("package main\n")}
 	oldMainFile  = port.File{Path: "tools/old-command/main.go", Package: "main", Content: []byte("package main\n")}
 	oldLibrary   = port.File{Path: "tools/library/main.go", Package: "library", Content: []byte("package library\n")}
@@ -32,7 +33,7 @@ var (
 )
 
 func TestChangesContract(t *testing.T) {
-	candidates := []port.File{scriptFile, mainFile, supportFile, executable}
+	candidates := []port.File{scriptFile, mainFile, supportFile, executable, brokenGo}
 	before := []port.File{oldScript, oldMainFile, oldLibrary}
 	editedScript := oldScript
 	editedScript.Content = []byte("#!/bin/sh\nexit 1\n")
@@ -40,6 +41,8 @@ func TestChangesContract(t *testing.T) {
 		port.File{Path: "README.md", Content: []byte("Unrelated addition.\n")},
 		port.File{Path: "tools/bin/sample", Content: scriptFile.Content},
 		port.File{Path: "tools/new-command/example_test.go", Content: mainFile.Content},
+		port.File{Path: "tools/new-command/_ignored.go", Content: mainFile.Content},
+		port.File{Path: "tools/new-command/.hidden.go", Content: mainFile.Content},
 		port.File{Path: "records/example.txt", Content: decisionFile.Content},
 	)
 	for _, adapter := range []struct {
