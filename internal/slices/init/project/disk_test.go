@@ -114,11 +114,18 @@ type stagingRoot struct {
 	readOnly bool
 }
 
-func (r stagingRoot) OpenFile(name string, _ int, mode fs.FileMode) (*os.File, error) {
-	if r.readOnly {
-		return r.Root.OpenFile(name, os.O_RDONLY|os.O_CREATE|os.O_EXCL, mode)
+func (r stagingRoot) OpenFile(name string, flags int, mode fs.FileMode) (*os.File, error) {
+	if !r.readOnly {
+		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrPermission}
 	}
-	return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrPermission}
+	file, err := r.Root.OpenFile(name, flags, mode)
+	if err != nil {
+		return nil, err
+	}
+	if err := file.Close(); err != nil {
+		return nil, err
+	}
+	return r.Root.Open(name)
 }
 
 func TestSaveReportsStagingFailureAndCleansUp(t *testing.T) {

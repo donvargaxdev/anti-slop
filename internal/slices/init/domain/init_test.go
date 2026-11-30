@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -176,6 +177,26 @@ func TestInitializeRejectsInvalidLockSidecar(t *testing.T) {
 			}
 			if len(entries) != 1 || entries[0].Name() != "index.ts" {
 				t.Fatalf("failed lock resolution left partial configuration: %v", entries)
+			}
+		})
+	}
+}
+
+func TestInitializeRejectsInvalidPackageIntegrity(t *testing.T) {
+	bin := initBinary(t)
+	installLockResolver(t)
+	for _, mode := range []string{"integrity-without-prefix", "integrity-invalid-base64", "integrity-short-digest"} {
+		t.Run(mode, func(t *testing.T) {
+			t.Setenv(lockResolverFixture, mode)
+			project := t.TempDir()
+			writeInitFile(t, project, "index.ts", nil, 0o600)
+			checkInitConfigurationFailure(t, bin, project, "is missing SHA-512 integrity for oxlint@")
+			entries, err := os.ReadDir(project)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(entries) != 1 || entries[0].Name() != "index.ts" {
+				t.Fatalf("invalid integrity left partial configuration: %v", entries)
 			}
 		})
 	}
@@ -398,8 +419,7 @@ func reportLockSidecars(mode string) error {
 }
 
 func writeLockSidecar(sidecar *lockSidecar, name, mode string) error {
-	integrity := base64.StdEncoding.EncodeToString(make([]byte, 64))
-	lock := fmt.Appendf(nil, "packages:\n  %q:\n    resolution:\n      integrity: sha512-%s\n", name+"@"+sidecar.Version, integrity)
+	lock := fmt.Appendf(nil, "packages:\n  %q:\n    resolution:\n      integrity: %s\n", name+"@"+sidecar.Version, packageIntegrityFixture(mode))
 	switch mode {
 	case "invalid-sidecar":
 		sidecar.Path += "-other"
@@ -426,4 +446,18 @@ func writeLockSidecar(sidecar *lockSidecar, name, mode string) error {
 		return os.WriteFile(filepath.Join(sidecar.Path, "package.json"), []byte("{}\n"), 0o600)
 	}
 	return nil
+}
+
+func packageIntegrityFixture(mode string) string {
+	digest := base64.StdEncoding.EncodeToString(make([]byte, sha512.Size))
+	switch mode {
+	case "integrity-without-prefix":
+		return digest
+	case "integrity-invalid-base64":
+		return "sha512-" + digest + "!"
+	case "integrity-short-digest":
+		return "sha512-" + base64.StdEncoding.EncodeToString(make([]byte, sha256.Size))
+	default:
+		return "sha512-" + digest
+	}
 }
