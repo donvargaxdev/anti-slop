@@ -2,7 +2,10 @@ package project
 
 import (
 	"context"
+	"crypto/sha512"
 	_ "embed"
+	"encoding/base64"
+	"fmt"
 
 	"github.com/donvargaxdev/anti-slop/internal/rules/comments"
 	"github.com/donvargaxdev/anti-slop/internal/rules/conditions"
@@ -90,11 +93,15 @@ func ConfigurationWithoutNPMLock(stacks port.Stacks) map[string][]byte {
 	generated := make(files)
 	render(generated, stacks, lockHeader)
 	if stacks.TypeScript {
-		for _, dir := range []string{
-			".mise/locks/npm-oxlint/" + oxlintVersion,
-			".mise/locks/npm-interfere-landmines/" + landminesVersion,
+		integrity := "sha512-" + base64.StdEncoding.EncodeToString(make([]byte, sha512.Size))
+		for _, pkg := range []struct{ name, version, directory string }{
+			{"oxlint", oxlintVersion, "npm-oxlint"},
+			{"@interfere/landmines", landminesVersion, "npm-interfere-landmines"},
 		} {
-			generated[dir+"/aube-lock.yaml"] = []byte("lockfileVersion: '9.0'\npackages: {}\n")
+			dir := ".mise/locks/" + pkg.directory + "/" + pkg.version
+			generated[dir+"/aube-lock.yaml"] = fmt.Appendf(nil,
+				"lockfileVersion: '9.0'\npackages:\n  %q:\n    resolution:\n      integrity: %s\n",
+				pkg.name+"@"+pkg.version, integrity)
 			generated[dir+"/package.json"] = []byte("{}\n")
 		}
 	}
