@@ -113,14 +113,45 @@ func visibleDecisionText(line string, inComment *bool) string {
 			*inComment = false
 			line = rest
 		}
-		text, rest, opened := strings.Cut(line, "<!--")
-		visible.WriteString(text)
-		if !opened {
+		start := strings.IndexAny(line, "`<\\")
+		if start < 0 {
+			visible.WriteString(line)
 			return visible.String()
 		}
-		visible.WriteByte(' ')
-		*inComment = true
-		line = rest
+		visible.WriteString(line[:start])
+		line = line[start:]
+		switch {
+		case line[0] == '`':
+			rest := afterInlineCode(line)
+			visible.WriteString(line[:len(line)-len(rest)])
+			line = rest
+		case strings.HasPrefix(line, "<!--"):
+			visible.WriteByte(' ')
+			*inComment = true
+			line = line[len("<!--"):]
+		case strings.HasPrefix(line, "\\`"), strings.HasPrefix(line, "\\\\"):
+			visible.WriteString(line[:2])
+			line = line[2:]
+		default:
+			visible.WriteByte(line[0])
+			line = line[1:]
+		}
+	}
+}
+
+func afterInlineCode(line string) string {
+	afterOpening := strings.TrimLeft(line, "`")
+	width := len(line) - len(afterOpening)
+	for rest := afterOpening; ; {
+		start := strings.IndexByte(rest, '`')
+		if start < 0 {
+			return afterOpening
+		}
+		closing := rest[start:]
+		rest = strings.TrimLeft(closing, "`")
+		if len(closing)-len(rest) == width {
+			return rest
+		}
 	}
 }
 

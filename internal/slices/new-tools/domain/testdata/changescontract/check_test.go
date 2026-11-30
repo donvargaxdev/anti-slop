@@ -41,6 +41,9 @@ func TestCheckDecision(t *testing.T) {
 		{name: "text after comment", record: candidates + why + "<!-- note\n    -->Shell only. <!-- note -->\n", cleared: true},
 		{name: "fence inside comment", record: "<!--\n```\n-->\n" + headings, cleared: true},
 		{name: "comment inside fence", record: "```\n<!--\n```\n" + headings, cleared: true},
+		{name: "comment opener in code rationale", record: candidates + why + "`` `<!-- Semgrep cannot compare trees. ``\n", cleared: true},
+		{name: "comment after escaped backtick", record: candidates + why + "\\` <!-- Shell only. --> `\n"},
+		{name: "comment after unmatched backtick", record: candidates + why + "` <!-- Shell only. --> ``\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			head := []port.File{

@@ -70,6 +70,36 @@ func TestNewToolWithDecision(t *testing.T) {
 	}
 }
 
+func TestNewToolDecisionInlineCode(t *testing.T) {
+	const candidates = "## Upstream tools considered\n\n"
+	const rationale = "\n\n## Why they do not fit\n\nSemgrep cannot compare committed trees.\n"
+	for _, tc := range []struct {
+		name       string
+		record     string
+		wantReport bool
+	}{
+		{name: "literal comment opener", record: candidates + "Semgrep can match the `<!--` marker." + rationale},
+		{name: "nested backticks", record: candidates + "Semgrep can match `` `<!-- `` markers." + rationale},
+		{name: "escaped backslash", record: candidates + "Semgrep can match < and \\\\`<!--` markers." + rationale},
+		{name: "literal before real comment", record: candidates + "Semgrep can match `<!--`.\n<!--" + rationale + "-->\n", wantReport: true},
+		{name: "unmatched delimiter", record: candidates + "Semgrep ` <!-- ``" + rationale + "-->\n", wantReport: true},
+		{name: "escaped delimiter", record: candidates + "Semgrep \\` <!-- `" + rationale + "-->\n", wantReport: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := toolRepository(t)
+			addNewTools(t, repo)
+			writeToolFixture(t, repo.dir, "docs/decisions/inline-code.md", tc.record, 0o600)
+			commitToolFixture(t, repo, "add tools and decision discussing Markdown")
+			out := runNewTools(t, repo)
+			if tc.wantReport {
+				assertNewToolFindings(t, out)
+			} else if out != "" {
+				t.Errorf("expected the decision with inline code to clear all findings, got %q", out)
+			}
+		})
+	}
+}
+
 func TestNewToolDecisionClosingHashes(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
