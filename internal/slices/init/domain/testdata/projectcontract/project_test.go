@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"maps"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -23,7 +24,7 @@ import (
 func TestInitializePropagatesCancelledTraversal(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	p := &porttest.Project{Files: map[string][]byte{"fixture.go": nil}}
+	p := &porttest.Project{Files: map[string][]byte{"fixture.go": nil}, Render: project.ConfigurationWithoutNPMLock}
 	assertCancelled(t, domain.Initialize(ctx, p))
 	if p.Stacks != (port.Stacks{}) {
 		t.Errorf("cancelled initialization configured %+v", p.Stacks)
@@ -45,8 +46,10 @@ func TestInitializeStopsAfterTraversal(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	p := &cancellingProject{
-		Project: porttest.Project{Files: map[string][]byte{"Makefile": nil}},
-		cancel:  cancel,
+		Project: porttest.Project{
+			Files: map[string][]byte{"Makefile": nil}, Render: project.ConfigurationWithoutNPMLock,
+		},
+		cancel: cancel,
 	}
 	assertCancelled(t, domain.Initialize(ctx, p))
 	if p.Stacks != (port.Stacks{}) {
@@ -63,7 +66,7 @@ func (closedOutput) Write([]byte) (int, error) {
 func TestInitReportsOutputFailure(t *testing.T) {
 	var stderr strings.Builder
 	ui := &cli.UI{Stdout: closedOutput{}, Stderr: &stderr, Classifiers: []cli.Classifier{command.Classify}}
-	p := &porttest.Project{Files: map[string][]byte{"fixture.go": nil}}
+	p := &porttest.Project{Files: map[string][]byte{"fixture.go": nil}, Render: project.ConfigurationWithoutNPMLock}
 	if code := (command.CLI{}).Run(t.Context(), ui, p); code != 100 || stderr.Len() == 0 {
 		t.Errorf("expected an internal output error, got %d with stderr %q", code, stderr.String())
 	}
@@ -100,6 +103,69 @@ func TestProjectContract(t *testing.T) {
 			t.Run("Go config conflict", func(t *testing.T) { checkGoConfigConflict(t, open) })
 			t.Run("unselected Go config", func(t *testing.T) { checkUnselectedGoConfig(t, open) })
 		})
+	}
+}
+
+func TestProjectContractSharedConfiguration(t *testing.T) {
+	disk := diskFixture(t, map[string][]byte{"fixture.go": nil})
+	if err := disk.Configure(t.Context(), port.Stacks{Go: true}); err != nil {
+		t.Fatal(err)
+	}
+	want := disk.snapshot()
+	manifest := want.files["mise.toml"]
+	for name, open := range map[string]func(*testing.T, map[string][]byte) fixture{
+		"disk": diskFixture,
+		"fake": fakeFixture,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Run("existing identical manifest", func(t *testing.T) {
+				p := open(t, map[string][]byte{"fixture.go": nil, "mise.toml": []byte(manifest)})
+				if err := p.Configure(t.Context(), port.Stacks{Go: true}); err != nil {
+					t.Fatalf("configuring with identical mise.toml: %v", err)
+				}
+				assertSnapshot(t, p, want)
+			})
+			t.Run("owned reviewdog config", func(t *testing.T) {
+				checkOwnedConfiguration(t, open, ".reviewdog.yml", "runner: {}\n",
+					"fixture.go", port.Stacks{Go: true})
+			})
+			t.Run("owned Vale config", func(t *testing.T) {
+				checkOwnedConfiguration(t, open, ".vale.ini", "MinAlertLevel = error\n",
+					"README.md", port.Stacks{Prose: true})
+			})
+			t.Run("blocked configuration directory", func(t *testing.T) {
+				p := open(t, map[string][]byte{"fixture.go": nil, ".anti-slop/go": []byte("owned\n")})
+				before := p.snapshot()
+				failure := p.Configure(t.Context(), port.Stacks{Go: true})
+				assertConfigurationFailure(t, failure, ".anti-slop/go must be a project directory")
+				assertSnapshot(t, p, before)
+			})
+			t.Run("configuration path is a directory", func(t *testing.T) {
+				p := open(t, map[string][]byte{"fixture.go": nil, ".reviewdog.yml/owned.txt": nil})
+				before := p.snapshot()
+				failure := p.Configure(t.Context(), port.Stacks{Go: true})
+				assertConfigurationFailure(t, failure, ".reviewdog.yml already exists")
+				assertSnapshot(t, p, before)
+			})
+		})
+	}
+}
+
+func checkOwnedConfiguration(t *testing.T, open func(*testing.T, map[string][]byte) fixture,
+	name, contents, source string, stacks port.Stacks,
+) {
+	t.Helper()
+	p := open(t, map[string][]byte{source: nil, name: []byte(contents)})
+	before := p.snapshot()
+	assertConfigurationFailure(t, p.Configure(t.Context(), stacks), name+" already exists")
+	assertSnapshot(t, p, before)
+}
+
+func assertConfigurationFailure(t *testing.T, failure port.Failure, message string) {
+	t.Helper()
+	var failed port.Failed
+	if !errors.As(failure, &failed) || !strings.Contains(failed.Detail, message) {
+		t.Errorf("expected configuration failure mentioning %q, got %v", message, failure)
 	}
 }
 
@@ -261,11 +327,14 @@ func diskFixture(t *testing.T, sources map[string][]byte) fixture {
 }
 
 func fakeFixture(_ *testing.T, sources map[string][]byte) fixture {
-	p := &porttest.Project{Files: sources}
+	p := &porttest.Project{Files: sources, Render: project.ConfigurationWithoutNPMLock}
 	return fixture{p, func() projectState {
 		files := make(map[string]string)
 		for name, data := range p.Files {
 			files[name] = string(data)
+			for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
+				files[dir+"/"] = ""
+			}
 		}
 		return projectState{files: files, configured: p.Stacks.Go}
 	}}

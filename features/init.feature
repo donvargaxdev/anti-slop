@@ -15,3 +15,11 @@ Feature: Initialize lint configuration
     When anti-slop runs with "init --json"
     Then it exits with code 82
     And its JSON output names the problem "init.unsupported"
+
+  @init @ID-INIT-03
+  Scenario: Refuse to replace a project's Reviewdog configuration
+    Given the file "fixture.go" contains "package fixture"
+    And the file ".reviewdog.yml" contains "runner: {}"
+    When anti-slop runs with "init --json"
+    Then it exits with code 82
+    And its JSON output names the problem "init.configuration"

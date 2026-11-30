@@ -73,13 +73,30 @@ const proseRunner = `  vale:
 type files map[string][]byte
 
 func configuration(ctx context.Context, stacks port.Stacks) (files, error) {
-	generated := files{
-		".anti-slop/pre-commit": preCommitHook,
-		".anti-slop/.gitignore": projectIgnore,
+	generated := make(files)
+	lock := lockHeader
+	if stacks.TypeScript {
+		resolved, err := npmLock(ctx, generated)
+		if err != nil {
+			return nil, err
+		}
+		lock = resolved
 	}
+	render(generated, stacks, lock)
+	return generated, nil
+}
+
+func ConfigurationWithoutNPMLock(stacks port.Stacks) map[string][]byte {
+	generated := make(files)
+	render(generated, stacks, lockHeader)
+	return generated
+}
+
+func render(generated files, stacks port.Stacks, lock string) {
+	generated[".anti-slop/pre-commit"] = preCommitHook
+	generated[".anti-slop/.gitignore"] = projectIgnore
 	manifest, nativeLock := nativePins(nativeTools(stacks))
 	settings := "\n[settings]\nlockfile = true\nlocked = true\n"
-	lock := lockHeader
 	runners := "runner:\n"
 	if stacks.Go {
 		runners += goRunner
@@ -90,11 +107,6 @@ func configuration(ctx context.Context, stacks port.Stacks) (files, error) {
 		settings += "minimum_release_age = \"7d\"\n" + npmSettings
 		runners += typeScriptRunner
 		generated["oxlintrc.json"] = oxlintConfig
-		resolved, err := npmLock(ctx, generated)
-		if err != nil {
-			return nil, err
-		}
-		lock = resolved
 	}
 	if stacks.Prose {
 		runners += proseRunner
@@ -103,7 +115,6 @@ func configuration(ctx context.Context, stacks port.Stacks) (files, error) {
 	generated["mise.toml"] = []byte("min_version = \"" + minimumMise + "\"\n\n[tools]\n" + manifest + settings + lintTask)
 	generated["mise.lock"] = []byte(lock + "\n" + nativeLock)
 	generated[".reviewdog.yml"] = []byte(runners)
-	return generated, nil
 }
 
 func addGo(f files) {
