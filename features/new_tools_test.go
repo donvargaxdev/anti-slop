@@ -70,6 +70,33 @@ func TestNewToolWithDecision(t *testing.T) {
 	}
 }
 
+func TestNewToolDecisionClosingHashes(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		closing    string
+		wantReport bool
+	}{
+		{name: "separated hashes", closing: " \t### \t"},
+		{name: "attached hashes", closing: "###", wantReport: true},
+		{name: "text after hashes", closing: " ## trailing text", wantReport: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := toolRepository(t)
+			addNewTools(t, repo)
+			record := "## Upstream tools considered" + tc.closing + "\n\n- ShellCheck\n\n" +
+				"## Why they do not fit" + tc.closing + "\n\nShellCheck only analyzes shell syntax.\n"
+			writeToolFixture(t, repo.dir, "docs/decisions/closing-hashes.md", record, 0o600)
+			commitToolFixture(t, repo, "add tools and decision with closing hashes")
+			out := runNewTools(t, repo)
+			if tc.wantReport {
+				assertNewToolFindings(t, out)
+			} else if out != "" {
+				t.Errorf("expected the decision with closing hashes to clear all findings, got %q", out)
+			}
+		})
+	}
+}
+
 func TestExistingToolUnreported(t *testing.T) {
 	repo := toolRepository(t)
 	writeToolFixture(t, repo.dir, "README.md", "An unrelated change.\n", 0o600)

@@ -89,6 +89,10 @@ func isDecision(file port.File, decisionsDir string) bool {
 		line = strings.TrimSpace(visibleDecisionText(line, &inComment))
 		if strings.HasPrefix(line, "#") {
 			section = strings.TrimSpace(strings.TrimLeft(line, "#"))
+			withoutHashes := strings.TrimRight(section, "#")
+			if title := strings.TrimRight(withoutHashes, " \t"); title != withoutHashes {
+				section = title
+			}
 			continue
 		}
 		if strings.ContainsFunc(line, unicode.IsLetter) {
