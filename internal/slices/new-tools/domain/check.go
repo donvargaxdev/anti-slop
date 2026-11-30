@@ -65,8 +65,9 @@ func isDecision(file port.File, decisionsDir string) bool {
 	}
 	const candidates = "Upstream tools considered"
 	const rationale = "Why they do not fit"
-	sections := make(map[string]bool)
-	var section, fence string
+	activeSections := make(map[string]int)
+	sectionsWithText := make(map[string]bool)
+	var fence string
 	var inComment bool
 	for line := range strings.Lines(string(file.Content)) {
 		if !inComment {
@@ -88,18 +89,30 @@ func isDecision(file port.File, decisionsDir string) bool {
 		}
 		line = strings.TrimSpace(visibleDecisionText(line, &inComment))
 		if strings.HasPrefix(line, "#") {
-			section = strings.TrimSpace(strings.TrimLeft(line, "#"))
+			heading := strings.TrimLeft(line, "#")
+			level := len(line) - len(heading)
+			for section, sectionLevel := range activeSections {
+				if level <= sectionLevel {
+					delete(activeSections, section)
+				}
+			}
+			section := strings.TrimSpace(heading)
 			withoutHashes := strings.TrimRight(section, "#")
 			if title := strings.TrimRight(withoutHashes, " \t"); title != withoutHashes {
 				section = title
 			}
+			if section == candidates || section == rationale {
+				activeSections[section] = level
+			}
 			continue
 		}
 		if strings.ContainsFunc(line, unicode.IsLetter) {
-			sections[section] = true
+			for section := range activeSections {
+				sectionsWithText[section] = true
+			}
 		}
 	}
-	return sections[candidates] && sections[rationale]
+	return sectionsWithText[candidates] && sectionsWithText[rationale]
 }
 
 func visibleDecisionText(line string, inComment *bool) string {

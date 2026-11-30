@@ -127,6 +127,38 @@ func TestNewToolDecisionClosingHashes(t *testing.T) {
 	}
 }
 
+func TestNewToolDecisionSubsections(t *testing.T) {
+	const candidates = "## Upstream tools considered\n"
+	const rationale = "## Why they do not fit\n"
+	for _, tc := range []struct {
+		name       string
+		record     string
+		wantReport bool
+	}{
+		{name: "nested discussion", record: candidates + "### Semgrep\n- Semgrep matches source patterns.\n\n" +
+			rationale + "### Repository checks\n#### Committed trees\nSemgrep cannot compare committed trees.\n"},
+		{name: "headings without discussion", record: candidates + "### Semgrep\n\n" +
+			rationale + "### Semgrep cannot compare trees\n", wantReport: true},
+		{name: "same level ends section", record: candidates + "## Related work\n### Semgrep\nSemgrep matches source patterns.\n\n" +
+			rationale + "Semgrep cannot compare committed trees.\n", wantReport: true},
+		{name: "shallower level ends section", record: candidates + "- Semgrep\n\n" + rationale +
+			"# Follow-up\n### Repository checks\nSemgrep cannot compare committed trees.\n", wantReport: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := toolRepository(t)
+			addNewTools(t, repo)
+			writeToolFixture(t, repo.dir, "docs/decisions/subsections.md", tc.record, 0o600)
+			commitToolFixture(t, repo, "add tools and decision with subsections")
+			out := runNewTools(t, repo)
+			if tc.wantReport {
+				assertNewToolFindings(t, out)
+			} else if out != "" {
+				t.Errorf("expected subsection content to clear all findings, got %q", out)
+			}
+		})
+	}
+}
+
 func TestExistingToolUnreported(t *testing.T) {
 	repo := toolRepository(t)
 	writeToolFixture(t, repo.dir, "README.md", "An unrelated change.\n", 0o600)
