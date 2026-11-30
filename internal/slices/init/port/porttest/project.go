@@ -50,7 +50,12 @@ func (p *Project) Configure(ctx context.Context, stacks port.Stacks) port.Failur
 		return port.Cancelled{}
 	}
 	if stacks.TypeScript {
-		for _, dir := range []string{".mise", ".mise/locks"} {
+		for _, dir := range []string{
+			".mise",
+			".mise/locks",
+			".mise/locks/npm-oxlint",
+			".mise/locks/npm-interfere-landmines",
+		} {
 			if _, exists := p.Files[dir]; exists {
 				return port.Failed{Detail: dir + " must be a project directory"}
 			}

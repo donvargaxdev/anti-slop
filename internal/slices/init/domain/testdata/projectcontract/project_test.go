@@ -103,6 +103,7 @@ func TestProjectContract(t *testing.T) {
 			t.Run("Go config conflict", func(t *testing.T) { checkGoConfigConflict(t, open) })
 			t.Run("unselected Go config", func(t *testing.T) { checkUnselectedGoConfig(t, open) })
 			t.Run("blocked npm lock directory", func(t *testing.T) { checkBlockedNPMLockDirectory(t, open) })
+			t.Run("blocked npm sidecar directory", func(t *testing.T) { checkBlockedNPMSidecarDirectory(t, open) })
 			t.Run("unselected npm lock directory", func(t *testing.T) { checkUnselectedNPMLockDirectory(t, open) })
 		})
 	}
@@ -307,6 +308,19 @@ func checkUnselectedNPMLockDirectory(t *testing.T, open func(*testing.T, map[str
 	}
 }
 
+func checkBlockedNPMSidecarDirectory(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	for _, name := range []string{".mise/locks/npm-oxlint", ".mise/locks/npm-interfere-landmines"} {
+		t.Run(name, func(t *testing.T) {
+			p := open(t, map[string][]byte{"index.ts": []byte("export {}\n"), name: []byte("owned sidecar path\n")})
+			before := p.snapshot()
+			failure := domain.Initialize(t.Context(), p)
+			assertConfigurationFailure(t, failure, name+" must be a project directory")
+			assertSnapshot(t, p, before)
+		})
+	}
+}
+
 func assertSnapshot(t *testing.T, p fixture, expected projectState) {
 	t.Helper()
 	actual := p.snapshot()
@@ -363,6 +377,6 @@ func fakeFixture(_ *testing.T, sources map[string][]byte) fixture {
 				files[dir+"/"] = ""
 			}
 		}
-		return projectState{files: files, configured: p.Stacks.Go}
+		return projectState{files: files, configured: p.Stacks != (port.Stacks{})}
 	}}
 }
