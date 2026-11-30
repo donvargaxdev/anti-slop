@@ -66,8 +66,19 @@ func isDecision(file port.File, decisionsDir string) bool {
 	const candidates = "Upstream tools considered"
 	const rationale = "Why they do not fit"
 	sections := make(map[string]bool)
-	var section string
+	var section, fence string
 	for line := range strings.Lines(string(file.Content)) {
+		marker, rest := fenceMarker(line)
+		if fence != "" {
+			if strings.HasPrefix(marker, fence) && strings.TrimSpace(rest) == "" {
+				fence = ""
+			}
+			continue
+		}
+		if marker != "" && (marker[0] == '~' || !strings.Contains(rest, "`")) {
+			fence = marker
+			continue
+		}
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "#") {
 			section = strings.TrimSpace(strings.TrimLeft(line, "#"))
@@ -78,4 +89,16 @@ func isDecision(file port.File, decisionsDir string) bool {
 		}
 	}
 	return sections[candidates] && sections[rationale]
+}
+
+func fenceMarker(line string) (marker, rest string) {
+	text := strings.TrimLeft(line, " ")
+	if len(line)-len(text) > 3 {
+		return "", line
+	}
+	if !strings.HasPrefix(text, "```") && !strings.HasPrefix(text, "~~~") {
+		return "", line
+	}
+	rest = strings.TrimLeft(text, text[:1])
+	return text[:len(text)-len(rest)], rest
 }

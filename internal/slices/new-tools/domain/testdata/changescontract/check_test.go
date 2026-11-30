@@ -1,0 +1,87 @@
+package changescontract
+
+import (
+	"context"
+	"slices"
+	"testing"
+
+	"github.com/donvargaxdev/anti-slop/internal/slices/new-tools/domain"
+	"github.com/donvargaxdev/anti-slop/internal/slices/new-tools/port"
+	"github.com/donvargaxdev/anti-slop/internal/slices/new-tools/port/porttest"
+)
+
+func TestCheckDecision(t *testing.T) {
+	const headings = "## Upstream tools considered\n- ShellCheck\n\n## Why they do not fit\nShellCheck only analyzes shell syntax.\n"
+	const candidates = "## Upstream tools considered\n- ShellCheck\n"
+	const why = "## Why they do not fit\n"
+	for _, tc := range []struct {
+		name    string
+		record  string
+		cleared bool
+	}{
+		{name: "record", record: headings, cleared: true},
+		{name: "backtick example", record: "```markdown\n" + headings + "```\n"},
+		{name: "tilde example", record: "   ~~~markdown\n" + headings + "   ~~~\n"},
+		{name: "fenced rationale", record: candidates + why + "```\nOnly sample text here.\n```\n"},
+		{name: "shorter marker", record: "````\n```\n" + headings + "````\n"},
+		{name: "different marker", record: "~~~\n```\n" + headings + "~~~\n"},
+		{name: "closing marker with info", record: "~~~\n~~~markdown\n" + headings + "~~~\n"},
+		{name: "unclosed example", record: "```\n" + headings},
+		{name: "too few markers", record: "``\n" + headings, cleared: true},
+		{name: "indented sample", record: "    ```\n\n" + headings, cleared: true},
+		{name: "backtick in info string", record: "```inline`code\n" + headings, cleared: true},
+		{name: "longer closing marker", record: "~~~\nExample only.\n~~~~  \n" + headings, cleared: true},
+		{name: "rationale after example", record: candidates + why + "```\nExample only.\n```\nShell only.\n", cleared: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			snapshot := port.Snapshot{Added: []port.File{
+				scriptFile,
+				{Path: "docs/decisions/new.md", Content: []byte(tc.record)},
+			}}
+			var want []string
+			if !tc.cleared {
+				want = []string{scriptFile.Path}
+			}
+			assertFindings(t, porttest.Changes{Base: base, Snapshot: snapshot}, "docs/decisions", want)
+		})
+	}
+}
+
+func TestCheckPropagatesReadFailure(t *testing.T) {
+	findings, failure := domain.Check(t.Context(), porttest.Changes{}, base, "docs/decisions")
+	if _, ok := failure.(*port.Unavailable); !ok || findings != nil {
+		t.Errorf("Check with an unavailable base = %v, %T; want no findings and Unavailable", findings, failure)
+	}
+}
+
+type cancellingChanges struct {
+	porttest.Changes
+	cancel context.CancelFunc
+}
+
+func (c cancellingChanges) Read(ctx context.Context, revision, decisionsDir string) (port.Snapshot, port.Failure) {
+	snapshot, failure := c.Changes.Read(ctx, revision, decisionsDir)
+	c.cancel()
+	return snapshot, failure
+}
+
+func TestCheckStopsAfterRead(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	changes := cancellingChanges{
+		Changes: porttest.Changes{Base: base, Snapshot: port.Snapshot{Added: []port.File{scriptFile}}},
+		cancel:  cancel,
+	}
+	findings, failure := domain.Check(ctx, changes, base, "docs/decisions")
+	if _, ok := failure.(*port.Cancelled); !ok || findings != nil {
+		t.Errorf("Check after cancellation = %v, %T; want no findings and Cancelled", findings, failure)
+	}
+}
+
+func assertFindings(t *testing.T, changes port.Changes, decisionsDir string, want []string) {
+	t.Helper()
+	findings, failure := domain.Check(t.Context(), changes, base, decisionsDir)
+	if failure != nil || !slices.Equal(findings, want) {
+		t.Errorf("Check = %v, %T; want %v with no failure", findings, failure, want)
+	}
+}
