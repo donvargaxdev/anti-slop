@@ -125,7 +125,7 @@ func (r stagingRoot) OpenFile(name string, flags int, mode fs.FileMode) (*os.Fil
 	if err := file.Close(); err != nil {
 		return nil, err
 	}
-	return r.Root.Open(name)
+	return r.Open(name)
 }
 
 func TestSaveReportsStagingFailureAndCleansUp(t *testing.T) {
