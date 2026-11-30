@@ -11,6 +11,14 @@ type Project interface {
 	Configure(ctx context.Context, stacks Stacks) Failure
 }
 
+func SkipDirectory(name string) bool {
+	switch name {
+	case ".git", ".anti-slop", ".mise", "node_modules", "vendor":
+		return true
+	}
+	return false
+}
+
 //sumtype:decl
 type Failure interface {
 	error

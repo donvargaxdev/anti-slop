@@ -31,11 +31,8 @@ func (Disk) Visit(ctx context.Context, visit func(name string) bool) port.Failur
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if entry.IsDir() {
-			switch entry.Name() {
-			case ".git", ".anti-slop", ".mise", "node_modules", "vendor":
-				return fs.SkipDir
-			}
+		if entry.IsDir() && port.SkipDirectory(entry.Name()) {
+			return fs.SkipDir
 		}
 		if entry.Type().IsRegular() && !visit(entry.Name()) {
 			return fs.SkipAll

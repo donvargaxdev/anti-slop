@@ -2,8 +2,8 @@ package porttest
 
 import (
 	"context"
-	"maps"
 	"path"
+	"strings"
 
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
@@ -14,20 +14,39 @@ type Project struct {
 }
 
 func (p *Project) Visit(ctx context.Context, visit func(name string) bool) port.Failure {
-	for name := range maps.Keys(p.Files) {
+	for name := range p.Files {
 		if ctx.Err() != nil {
 			return port.Cancelled{}
+		}
+		if skipped(name) {
+			continue
 		}
 		if !visit(path.Base(name)) {
 			break
 		}
 	}
+	if ctx.Err() != nil {
+		return port.Cancelled{}
+	}
 	return nil
+}
+
+func skipped(name string) bool {
+	parent := path.Dir(name)
+	for part := range strings.SplitSeq(parent, "/") {
+		if port.SkipDirectory(part) {
+			return true
+		}
+	}
+	return false
 }
 
 func (p *Project) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if ctx.Err() != nil {
 		return port.Cancelled{}
+	}
+	if _, exists := p.Files["mise.toml"]; exists {
+		return port.Failed{Detail: "mise.toml already exists and differs from the generated file"}
 	}
 	p.Stacks = stacks
 	return nil

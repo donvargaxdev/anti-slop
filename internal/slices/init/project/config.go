@@ -2,7 +2,7 @@ package project
 
 import (
 	"context"
-	"embed"
+	_ "embed"
 
 	"github.com/donvargaxdev/anti-slop/internal/rules/comments"
 	"github.com/donvargaxdev/anti-slop/internal/rules/conditions"
@@ -11,8 +11,38 @@ import (
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
 
-//go:embed templates/*
-var templates embed.FS
+//go:embed templates/golangci.yml
+var golangciConfig []byte
+
+//go:embed templates/custom-gcl.yml
+var customGCLConfig []byte
+
+//go:embed templates/plugin.mod
+var pluginModule []byte
+
+//go:embed templates/plugin.sum
+var pluginChecksums []byte
+
+//go:embed templates/plugin.go.txt
+var pluginSource []byte
+
+//go:embed templates/LICENSE
+var pluginLicense []byte
+
+//go:embed templates/oxlintrc.json
+var oxlintConfig []byte
+
+//go:embed templates/vale.ini
+var valeConfig []byte
+
+//go:embed templates/lint.toml
+var lintTask string
+
+//go:embed templates/pre-commit
+var preCommitHook []byte
+
+//go:embed templates/gitignore
+var projectIgnore []byte
 
 const lockHeader = "lockfile_version = 3\n"
 const goRunner = `  golangci-lint:
@@ -42,24 +72,23 @@ const proseRunner = `  vale:
 type files map[string][]byte
 
 func configuration(ctx context.Context, stacks port.Stacks) (files, error) {
-	generated := files{}
+	generated := files{
+		".anti-slop/pre-commit": preCommitHook,
+		".anti-slop/.gitignore": projectIgnore,
+	}
 	manifest, nativeLock := nativePins(nativeTools(stacks))
 	settings := "\n[settings]\nlockfile = true\nlocked = true\n"
 	lock := lockHeader
 	runners := "runner:\n"
 	if stacks.Go {
 		runners += goRunner
-		if err := addGo(generated); err != nil {
-			return nil, err
-		}
+		addGo(generated)
 	}
 	if stacks.TypeScript {
 		manifest += typeScriptTools
 		settings += "minimum_release_age = \"7d\"\n" + npmSettings
 		runners += typeScriptRunner
-		if err := generated.add("oxlintrc.json", "oxlintrc.json"); err != nil {
-			return nil, err
-		}
+		generated["oxlintrc.json"] = oxlintConfig
 		resolved, err := npmLock(ctx, generated)
 		if err != nil {
 			return nil, err
@@ -68,54 +97,24 @@ func configuration(ctx context.Context, stacks port.Stacks) (files, error) {
 	}
 	if stacks.Prose {
 		runners += proseRunner
-		if err := generated.add(".vale.ini", "vale.ini"); err != nil {
-			return nil, err
-		}
+		generated[".vale.ini"] = valeConfig
 	}
-	task, err := templates.ReadFile("templates/lint.toml")
-	if err != nil {
-		return nil, err
-	}
-	generated["mise.toml"] = []byte("min_version = \"" + minimumMise + "\"\n\n[tools]\n" + manifest + settings + string(task))
+	generated["mise.toml"] = []byte("min_version = \"" + minimumMise + "\"\n\n[tools]\n" + manifest + settings + lintTask)
 	generated["mise.lock"] = []byte(lock + "\n" + nativeLock)
 	generated[".reviewdog.yml"] = []byte(runners)
-	for target, template := range map[string]string{
-		".anti-slop/pre-commit": "pre-commit",
-		".anti-slop/.gitignore": "gitignore",
-	} {
-		if err := generated.add(target, template); err != nil {
-			return nil, err
-		}
-	}
 	return generated, nil
 }
 
-func (f files) add(target, template string) error {
-	data, err := templates.ReadFile("templates/" + template)
-	if err != nil {
-		return err
-	}
-	f[target] = data
-	return nil
-}
-
-func addGo(f files) error {
-	for target, template := range map[string]string{
-		".golangci.yml":           "golangci.yml",
-		".custom-gcl.yml":         "custom-gcl.yml",
-		".anti-slop/go/go.mod":    "plugin.mod",
-		".anti-slop/go/go.sum":    "plugin.sum",
-		".anti-slop/go/plugin.go": "plugin.go.txt",
-		".anti-slop/go/LICENSE":   "LICENSE",
-	} {
-		if err := f.add(target, template); err != nil {
-			return err
-		}
-	}
+func addGo(f files) {
+	f[".golangci.yml"] = golangciConfig
+	f[".custom-gcl.yml"] = customGCLConfig
+	f[".anti-slop/go/go.mod"] = pluginModule
+	f[".anti-slop/go/go.sum"] = pluginChecksums
+	f[".anti-slop/go/plugin.go"] = pluginSource
+	f[".anti-slop/go/LICENSE"] = pluginLicense
 	f[".anti-slop/go/comments/comments.go"] = []byte(comments.Source)
 	f[".anti-slop/go/conditions/conditions.go"] = []byte(conditions.Source)
 	f[".anti-slop/go/funclen/funclen.go"] = []byte(funclen.Source)
 	f[".anti-slop/go/funclen/cases.go"] = []byte(funclen.CasesSource)
 	f[".anti-slop/go/recursion/recursion.go"] = []byte(recursion.Source)
-	return nil
 }

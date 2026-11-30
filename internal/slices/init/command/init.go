@@ -43,7 +43,7 @@ func Classify(err error) ([]*cli.Problem, bool) {
 	switch failure := failure.(type) {
 	case port.Unsupported:
 		return []*cli.Problem{cli.NewProblem(cli.CodeEnvironment, "init.unsupported",
-			"there are no Go, TypeScript or prose files", "Run init in the project directory.")}, true
+			"there are "+failure.Error(), "Run init in the project directory.")}, true
 	case port.Failed:
 		return []*cli.Problem{cli.NewProblem(cli.CodeEnvironment, "init.configuration",
 			failure.Detail, "Check the project files and any tool error, then run init again.")}, true

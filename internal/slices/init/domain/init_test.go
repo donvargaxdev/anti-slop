@@ -42,6 +42,16 @@ func TestInitializeSelectsStacks(t *testing.T) {
 			if code != 0 {
 				t.Fatalf("init exited %d, want 0; stdout %s, stderr %s", code, stdout, stderr)
 			}
+			var response struct {
+				Schema int
+				OK     bool
+			}
+			if err := json.Unmarshal([]byte(stdout), &response); err != nil {
+				t.Fatalf("read init response: %v", err)
+			}
+			if response.Schema != 1 || !response.OK || stderr != "" {
+				t.Fatalf("expected schema 1 and ok with empty stderr, got stdout %s, stderr %s", stdout, stderr)
+			}
 			for _, config := range []string{".golangci.yml", "oxlintrc.json", ".vale.ini"} {
 				data, err := os.ReadFile(filepath.Join(project, config))
 				if slices.Contains(tc.configs, config) {
@@ -53,6 +63,69 @@ func TestInitializeSelectsStacks(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestInitializeRejectsBlockedDirectory(t *testing.T) {
+	bin := initBinary(t)
+	project := t.TempDir()
+	writeInitFile(t, project, "fixture.go", nil, 0o600)
+	writeInitFile(t, project, ".anti-slop/go", []byte("owned by the project\n"), 0o600)
+	checkInitConfigurationFailure(t, bin, project, ".anti-slop/go must be a project directory")
+	entries, err := os.ReadDir(filepath.Join(project, ".anti-slop"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != "go" {
+		t.Errorf("init left partial configuration: %v", entries)
+	}
+}
+
+func TestInitializePreservesOwnedMiseConfiguration(t *testing.T) {
+	bin := initBinary(t)
+	project := t.TempDir()
+	const existing = "[env]\nPROJECT_NAME = \"fixture\"\n"
+	writeInitFile(t, project, "fixture.go", nil, 0o600)
+	writeInitFile(t, project, "mise.toml", []byte(existing), 0o600)
+	code, stdout, stderr := invokeInitWithFlag(t, bin, project, "--no-json")
+	if code != 82 || stdout != "" || !strings.Contains(stderr, "mise.toml already exists") {
+		t.Fatalf("expected init to exit 82 naming mise.toml on stderr, got %d; stdout %s, stderr %s", code, stdout, stderr)
+	}
+	data, err := os.ReadFile(filepath.Join(project, "mise.toml"))
+	if err != nil || string(data) != existing {
+		t.Fatalf("init changed mise.toml: %q, %v", data, err)
+	}
+	entries, err := os.ReadDir(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 2 {
+		t.Errorf("init left partial configuration: %v", entries)
+	}
+}
+
+func TestProjectPortContract(t *testing.T) {
+	bin := initBinary(t)
+	project := t.TempDir()
+	writeInitFile(t, project, "fixture.go", nil, 0o600)
+	code, stdout, stderr := invokeInit(t, bin, project)
+	if code != 0 {
+		t.Fatalf("init exited %d, want 0; stdout %s, stderr %s", code, stdout, stderr)
+	}
+	args := []string{"test", "-count=1"}
+	if initCoverageDir() != "" {
+		args = append(args, "-covermode="+initCoverageMode(), "-coverpkg=./internal/slices/init/...")
+	}
+	args = append(args, "./internal/slices/init/domain/testdata/projectcontract")
+	if dir := initCoverageDir(); dir != "" {
+		args = append(args, "-args", "-test.gocoverdir="+dir)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "go", args...)
+	cmd.Dir = filepath.Join("..", "..", "..", "..")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("Project port contract: %v\n%s", err, out)
 	}
 }
 
@@ -78,12 +151,47 @@ func TestInitializeKeepsExistingConfiguration(t *testing.T) {
 func TestInitializeRejectsInvalidLockSidecar(t *testing.T) {
 	bin := initBinary(t)
 	installLockResolver(t)
-	t.Setenv(lockResolverFixture, "invalid-sidecar")
+	for _, tc := range []struct{ mode, diagnostic string }{
+		{"lock-failure", "mise lock could not resolve"},
+		{"listing-failure", "mise lock --sidecars --json could not resolve"},
+		{"invalid-listing", "read mise sidecar list"},
+		{"missing-sidecar", "mise.lock has no aube sidecar for npm:oxlint"},
+		{"invalid-sidecar", "invalid mise sidecar for npm:oxlint"},
+		{"missing-graph", "aube-lock.yaml"},
+		{"bad-digest", "mise.lock checksum does not match"},
+		{"invalid-graph", "read .mise/locks/npm-oxlint/"},
+		{"empty-graph", "has no resolved packages"},
+		{"missing-integrity", "is missing SHA-512 integrity for oxlint@"},
+		{"missing-manifest", "package.json"},
+		{"missing-lock", "mise.lock"},
+	} {
+		t.Run(tc.mode, func(t *testing.T) {
+			t.Setenv(lockResolverFixture, tc.mode)
+			project := t.TempDir()
+			writeInitFile(t, project, "index.ts", nil, 0o600)
+			checkInitConfigurationFailure(t, bin, project, tc.diagnostic)
+			entries, err := os.ReadDir(project)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(entries) != 1 || entries[0].Name() != "index.ts" {
+				t.Fatalf("failed lock resolution left partial configuration: %v", entries)
+			}
+		})
+	}
+}
+
+func TestInitializeReportsUnavailableLockWorkspace(t *testing.T) {
+	bin := initBinary(t)
 	project := t.TempDir()
 	writeInitFile(t, project, "index.ts", nil, 0o600)
-	checkInitConfigurationFailure(t, bin, project, "invalid mise sidecar for npm:oxlint")
+	absent := filepath.Join(project, "absent")
+	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} {
+		t.Setenv(name, absent)
+	}
+	checkInitConfigurationFailure(t, bin, project, "absent")
 	if _, err := os.Stat(filepath.Join(project, "mise.toml")); !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("expected no mise.toml after lock failure, stat returned %v", err)
+		t.Errorf("expected no configuration after lock workspace failure, stat returned %v", err)
 	}
 }
 
@@ -137,10 +245,7 @@ func initBinary(t *testing.T) string {
 	bin := filepath.Join(t.TempDir(), "anti-slop.exe")
 	args := []string{"build", "-buildvcs=false", "-o", bin}
 	if initCoverageDir() != "" {
-		args = append(args, "-cover")
-		if mode := testing.CoverMode(); mode != "" {
-			args = append(args, "-covermode="+mode)
-		}
+		args = append(args, "-cover", "-covermode="+initCoverageMode())
 	}
 	args = append(args, "./cmd/anti-slop")
 	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
@@ -155,9 +260,14 @@ func initBinary(t *testing.T) string {
 
 func invokeInit(t *testing.T, bin, project string) (int, string, string) {
 	t.Helper()
+	return invokeInitWithFlag(t, bin, project, "--json")
+}
+
+func invokeInitWithFlag(t *testing.T, bin, project, flag string) (int, string, string) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, bin, "init", "--json")
+	cmd := exec.CommandContext(ctx, bin, "init", flag)
 	cmd.Dir = project
 	if dir := initCoverageDir(); dir != "" {
 		cmd.Env = append(cmd.Environ(), "GOCOVERDIR="+dir)
@@ -180,6 +290,13 @@ func initCoverageDir() string {
 		return dir
 	}
 	return os.Getenv("GOCOVERDIR")
+}
+
+func initCoverageMode() string {
+	if mode := testing.CoverMode(); mode != "" {
+		return mode
+	}
+	return "atomic"
 }
 
 func writeInitFile(t *testing.T, dir, name string, data []byte, mode fs.FileMode) {
@@ -224,49 +341,89 @@ func TestMain(m *testing.M) {
 }
 
 func respondToLockCommand(args []string) error {
+	mode := os.Getenv(lockResolverFixture)
 	if len(args) == 1 && args[0] == "lock" {
 		if os.Getenv("AUBE_MINIMUM_RELEASE_AGE_STRICT") != "true" {
 			return errors.New("expected strict minimum npm release age")
+		}
+		switch mode {
+		case "lock-failure":
+			return errors.New("lock resolution failed")
+		case "missing-lock":
+			return nil
 		}
 		return os.WriteFile("mise.lock", []byte("lockfile_version = 3\n"), 0o600)
 	}
 	if len(args) != 3 || args[0] != "lock" || args[1] != "--sidecars" || args[2] != "--json" {
 		return fmt.Errorf("unexpected lock command %q", args)
 	}
-	return reportLockSidecars()
+	switch mode {
+	case "listing-failure":
+		return errors.New("could not list sidecars")
+	case "invalid-listing":
+		_, err := fmt.Fprint(os.Stdout, "{")
+		return err
+	}
+	return reportLockSidecars(mode)
 }
 
-func reportLockSidecars() error {
-	type sidecar struct{ Tool, Version, Graph, Path, Digest string }
-	report := struct {
-		Lockfile string
-		Sidecars []sidecar
-	}{Lockfile: "mise.lock"}
+type lockSidecar struct{ Tool, Version, Graph, Path, Digest string }
+
+type lockReport struct {
+	Lockfile string
+	Sidecars []lockSidecar
+}
+
+func reportLockSidecars(mode string) error {
+	report := lockReport{Lockfile: "mise.lock"}
 	const version = "1.2.3"
 	for _, name := range []string{"oxlint", "@interfere/landmines"} {
 		parent := "npm-oxlint"
+		sidecarMode := mode
 		if name == "@interfere/landmines" {
 			parent = "npm-interfere-landmines"
+			sidecarMode = ""
 		}
-		dir := ".mise/locks/" + parent + "/" + version
-		if name == "oxlint" && os.Getenv(lockResolverFixture) == "invalid-sidecar" {
-			dir += "-other"
+		if sidecarMode == "missing-sidecar" {
+			continue
 		}
-		integrity := base64.StdEncoding.EncodeToString(make([]byte, 64))
-		lock := fmt.Appendf(nil, "packages:\n  %q:\n    resolution:\n      integrity: sha512-%s\n", name+"@"+version, integrity)
-		if err := os.MkdirAll(filepath.FromSlash(dir), 0o700); err != nil {
+		sidecar := lockSidecar{Tool: "npm:" + name, Version: version, Graph: "aube", Path: ".mise/locks/" + parent + "/" + version}
+		if err := writeLockSidecar(&sidecar, name, sidecarMode); err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(dir, "aube-lock.yaml"), lock, 0o600); err != nil {
-			return err
-		}
-		if err := os.WriteFile(filepath.Join(dir, "package.json"), []byte("{}\n"), 0o600); err != nil {
-			return err
-		}
-		report.Sidecars = append(report.Sidecars, sidecar{
-			Tool: "npm:" + name, Version: version, Graph: "aube", Path: dir,
-			Digest: fmt.Sprintf("sha256:%x", sha256.Sum256(lock)),
-		})
+		report.Sidecars = append(report.Sidecars, sidecar)
 	}
-	return json.NewEncoder(os.Stdout).Encode([]any{report})
+	report.Sidecars = append(report.Sidecars, lockSidecar{Tool: "npm:other"})
+	return json.NewEncoder(os.Stdout).Encode([]lockReport{{Lockfile: "other.lock"}, report})
+}
+
+func writeLockSidecar(sidecar *lockSidecar, name, mode string) error {
+	integrity := base64.StdEncoding.EncodeToString(make([]byte, 64))
+	lock := fmt.Appendf(nil, "packages:\n  %q:\n    resolution:\n      integrity: sha512-%s\n", name+"@"+sidecar.Version, integrity)
+	switch mode {
+	case "invalid-sidecar":
+		sidecar.Path += "-other"
+	case "invalid-graph":
+		lock = []byte("packages: [")
+	case "empty-graph":
+		lock = []byte("packages: {}\n")
+	case "missing-integrity":
+		lock = fmt.Appendf(nil, "packages:\n  %q: {}\n", name+"@"+sidecar.Version)
+	}
+	sidecar.Digest = fmt.Sprintf("sha256:%x", sha256.Sum256(lock))
+	if mode == "bad-digest" {
+		sidecar.Digest = "sha256:invalid"
+	}
+	if err := os.MkdirAll(filepath.FromSlash(sidecar.Path), 0o700); err != nil {
+		return err
+	}
+	if mode != "missing-graph" {
+		if err := os.WriteFile(filepath.Join(sidecar.Path, "aube-lock.yaml"), lock, 0o600); err != nil {
+			return err
+		}
+	}
+	if mode != "missing-manifest" {
+		return os.WriteFile(filepath.Join(sidecar.Path, "package.json"), []byte("{}\n"), 0o600)
+	}
+	return nil
 }

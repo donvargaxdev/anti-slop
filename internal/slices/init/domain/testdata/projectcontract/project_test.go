@@ -1,0 +1,233 @@
+package projectcontract
+
+import (
+	"context"
+	"errors"
+	"io"
+	"io/fs"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/donvargaxdev/anti-slop/internal/cli"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/command"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/domain"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/port/porttest"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/project"
+)
+
+func TestInitializePropagatesCancelledTraversal(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	p := &porttest.Project{Files: map[string][]byte{"fixture.go": nil}}
+	assertCancelled(t, domain.Initialize(ctx, p))
+	if p.Stacks != (port.Stacks{}) {
+		t.Errorf("cancelled initialization configured %+v", p.Stacks)
+	}
+}
+
+type cancellingProject struct {
+	porttest.Project
+	cancel context.CancelFunc
+}
+
+func (p *cancellingProject) Visit(ctx context.Context, visit func(string) bool) port.Failure {
+	failure := p.Project.Visit(ctx, visit)
+	p.cancel()
+	return failure
+}
+
+func TestInitializeStopsAfterTraversal(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	p := &cancellingProject{
+		Project: porttest.Project{Files: map[string][]byte{"Makefile": nil}},
+		cancel:  cancel,
+	}
+	assertCancelled(t, domain.Initialize(ctx, p))
+	if p.Stacks != (port.Stacks{}) {
+		t.Errorf("cancelled initialization configured %+v", p.Stacks)
+	}
+}
+
+type closedOutput struct{}
+
+func (closedOutput) Write([]byte) (int, error) {
+	return 0, fs.ErrClosed
+}
+
+func TestInitReportsOutputFailure(t *testing.T) {
+	var stderr strings.Builder
+	ui := &cli.UI{Stdout: closedOutput{}, Stderr: &stderr, Classifiers: []cli.Classifier{command.Classify}}
+	p := &porttest.Project{Files: map[string][]byte{"fixture.go": nil}}
+	if code := (command.CLI{}).Run(t.Context(), ui, p); code != 100 || stderr.Len() == 0 {
+		t.Errorf("expected an internal output error, got %d with stderr %q", code, stderr.String())
+	}
+}
+
+func TestInitClassifiesUnexpectedFailureAsInternal(t *testing.T) {
+	ui := &cli.UI{Stdout: io.Discard, Stderr: io.Discard, Classifiers: []cli.Classifier{command.Classify}}
+	if code := ui.Fail(&port.Failed{Detail: "unexpected failure type"}, false); code != 100 {
+		t.Errorf("unexpected failure type returned %d, want 100", code)
+	}
+}
+
+type fixture struct {
+	port.Project
+	snapshot func() projectState
+}
+
+type projectState struct {
+	files      map[string]string
+	configured bool
+}
+
+func TestProjectContract(t *testing.T) {
+	for name, open := range map[string]func(*testing.T, map[string][]byte) fixture{
+		"disk": diskFixture,
+		"fake": fakeFixture,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Run("traversal", func(t *testing.T) { checkTraversal(t, open) })
+			t.Run("cancellation", func(t *testing.T) { checkCancellation(t, open) })
+			t.Run("idempotence", func(t *testing.T) { checkIdempotence(t, open) })
+			t.Run("conflict", func(t *testing.T) { checkConflict(t, open) })
+		})
+	}
+}
+
+func checkTraversal(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	p := open(t, map[string][]byte{"fixture.go": nil, "vendor/ignored.go": nil})
+	var visited []string
+	if err := p.Visit(t.Context(), func(name string) bool {
+		visited = append(visited, name)
+		return true
+	}); err != nil || !slices.Equal(visited, []string{"fixture.go"}) {
+		t.Errorf("Visit = %v, files %q, want only fixture.go", err, visited)
+	}
+	p = open(t, map[string][]byte{"vendor": nil, "src/index.ts": nil})
+	visited = nil
+	if err := p.Visit(t.Context(), func(name string) bool {
+		visited = append(visited, name)
+		return false
+	}); err != nil || len(visited) != 1 {
+		t.Errorf("Visit = %v, files %q, want one visit before stopping", err, visited)
+	}
+}
+
+func checkCancellation(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	p := open(t, map[string][]byte{"fixture.go": nil})
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	failure := p.Visit(ctx, func(string) bool {
+		cancel()
+		return false
+	})
+	assertCancelled(t, failure)
+	assertCancelled(t, p.Visit(ctx, func(string) bool {
+		t.Error("cancelled traversal called the visitor")
+		return true
+	}))
+	assertCancelled(t, p.Configure(ctx, port.Stacks{Go: true}))
+	assertSnapshot(t, p, projectState{files: map[string]string{"fixture.go": ""}})
+}
+
+func assertCancelled(t *testing.T, failure port.Failure) {
+	t.Helper()
+	var cancelled port.Cancelled
+	if !errors.As(failure, &cancelled) || cancelled.Error() != "interrupted" {
+		t.Errorf("expected cancelled failure, got %v", failure)
+	}
+}
+
+func checkIdempotence(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	p := open(t, map[string][]byte{"fixture.go": nil})
+	stacks := port.Stacks{Go: true}
+	if err := p.Configure(t.Context(), stacks); err != nil {
+		t.Fatal(err)
+	}
+	configured := p.snapshot()
+	if !configured.configured {
+		t.Fatal("configuration is missing")
+	}
+	if err := p.Configure(t.Context(), stacks); err != nil {
+		t.Fatal(err)
+	}
+	assertSnapshot(t, p, configured)
+}
+
+func checkConflict(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	const owned = "[env]\nPROJECT_NAME = \"fixture\"\n"
+	p := open(t, map[string][]byte{"fixture.go": nil, "mise.toml": []byte(owned)})
+	failure := p.Configure(t.Context(), port.Stacks{Go: true})
+	var failed port.Failed
+	if !errors.As(failure, &failed) || !strings.Contains(failed.Error(), "mise.toml already exists") {
+		t.Errorf("expected a conflict naming mise.toml, got %v", failure)
+	}
+	assertSnapshot(t, p, projectState{files: map[string]string{"fixture.go": "", "mise.toml": owned}})
+}
+
+func assertSnapshot(t *testing.T, p fixture, expected projectState) {
+	t.Helper()
+	actual := p.snapshot()
+	if actual.configured != expected.configured {
+		t.Errorf("project configured = %t, want %t", actual.configured, expected.configured)
+	}
+	if !maps.Equal(actual.files, expected.files) {
+		t.Errorf("project files changed unexpectedly: got %v, want %v",
+			slices.Sorted(maps.Keys(actual.files)), slices.Sorted(maps.Keys(expected.files)))
+	}
+}
+
+func diskFixture(t *testing.T, sources map[string][]byte) fixture {
+	t.Helper()
+	root := t.TempDir()
+	for name, data := range sources {
+		filename := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(filename), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filename, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(root)
+	return fixture{project.Disk{}, func() projectState {
+		files := make(map[string]string)
+		err := fs.WalkDir(os.DirFS(root), ".", func(name string, entry fs.DirEntry, err error) error {
+			if err != nil || name == "." {
+				return err
+			}
+			if entry.IsDir() {
+				files[name+"/"] = ""
+				return nil
+			}
+			data, err := os.ReadFile(filepath.Join(root, name))
+			files[name] = string(data)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return projectState{files: files, configured: files[".golangci.yml"] != ""}
+	}}
+}
+
+func fakeFixture(_ *testing.T, sources map[string][]byte) fixture {
+	p := &porttest.Project{Files: sources}
+	return fixture{p, func() projectState {
+		files := make(map[string]string)
+		for name, data := range p.Files {
+			files[name] = string(data)
+		}
+		return projectState{files: files, configured: p.Stacks.Go}
+	}}
+}
