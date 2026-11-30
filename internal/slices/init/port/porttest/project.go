@@ -49,18 +49,6 @@ func (p *Project) Configure(ctx context.Context, stacks port.Stacks) port.Failur
 	if ctx.Err() != nil {
 		return port.Cancelled{}
 	}
-	if stacks.TypeScript {
-		for _, dir := range []string{
-			".mise",
-			".mise/locks",
-			".mise/locks/npm-oxlint",
-			".mise/locks/npm-interfere-landmines",
-		} {
-			if _, exists := p.Files[dir]; exists {
-				return port.Failed{Detail: dir + " must be a project directory"}
-			}
-		}
-	}
 	generated := p.Render(stacks)
 	targets := slices.Sorted(maps.Keys(generated))
 	dirs := directories(p.Files)

@@ -398,13 +398,16 @@ type lockReport struct {
 
 func reportLockSidecars(mode string) error {
 	report := lockReport{Lockfile: "mise.lock"}
-	const version = "1.2.3"
 	for _, name := range []string{"oxlint", "@interfere/landmines"} {
+		version := "1.2.3"
 		parent := "npm-oxlint"
 		sidecarMode := mode
 		if name == "@interfere/landmines" {
 			parent = "npm-interfere-landmines"
 			sidecarMode = ""
+		}
+		if mode == "pinned-sidecars" {
+			version = map[string]string{"oxlint": "1.92.0", "@interfere/landmines": "0.3.2"}[name]
 		}
 		if sidecarMode == "missing-sidecar" {
 			continue

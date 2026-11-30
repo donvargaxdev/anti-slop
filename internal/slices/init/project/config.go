@@ -89,6 +89,15 @@ func configuration(ctx context.Context, stacks port.Stacks) (files, error) {
 func ConfigurationWithoutNPMLock(stacks port.Stacks) map[string][]byte {
 	generated := make(files)
 	render(generated, stacks, lockHeader)
+	if stacks.TypeScript {
+		for _, dir := range []string{
+			".mise/locks/npm-oxlint/" + oxlintVersion,
+			".mise/locks/npm-interfere-landmines/" + landminesVersion,
+		} {
+			generated[dir+"/aube-lock.yaml"] = []byte("lockfileVersion: '9.0'\npackages: {}\n")
+			generated[dir+"/package.json"] = []byte("{}\n")
+		}
+	}
 	return generated
 }
 

@@ -50,9 +50,12 @@ var vale = tool{"github:vale-cli/vale", "3.15.2", "vale-cli/vale", []release{
 	{"windows-x64", "vale_3.15.2_Windows_64-bit.zip", "062834458ab700ffb3a9fbb02099762efc9f48a62e1a88b835674d729af03ddc"},
 }}
 
+const oxlintVersion = "1.92.0"
+const landminesVersion = "0.3.2"
+
 const typeScriptTools = `node = "26.12.1"
-"npm:oxlint" = { version = "1.92.0", minimum_release_age = "7d", allow_builds = false }
-"npm:@interfere/landmines" = { version = "0.3.2", minimum_release_age = "7d", allow_builds = false }
+"npm:oxlint" = { version = "` + oxlintVersion + `", minimum_release_age = "7d", allow_builds = false }
+"npm:@interfere/landmines" = { version = "` + landminesVersion + `", minimum_release_age = "7d", allow_builds = false }
 `
 
 const npmSettings = `

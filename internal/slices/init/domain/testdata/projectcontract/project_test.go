@@ -136,6 +136,11 @@ func TestProjectContractSharedConfiguration(t *testing.T) {
 				checkOwnedConfiguration(t, open, ".vale.ini", "MinAlertLevel = error\n",
 					"README.md", port.Stacks{Prose: true})
 			})
+			t.Run("owned npm sidecar", func(t *testing.T) {
+				t.Setenv("ANTI_SLOP_TEST_LOCK_RESOLVER", "pinned-sidecars")
+				checkOwnedConfiguration(t, open, ".mise/locks/npm-oxlint/1.92.0/aube-lock.yaml", "packages: {}\n",
+					"index.ts", port.Stacks{TypeScript: true})
+			})
 			t.Run("blocked configuration directory", func(t *testing.T) {
 				p := open(t, map[string][]byte{"fixture.go": nil, ".anti-slop/go": []byte("owned\n")})
 				before := p.snapshot()
