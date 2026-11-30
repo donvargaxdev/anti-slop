@@ -113,6 +113,7 @@ func TestProjectPortContract(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("init exited %d, want 0; stdout %s, stderr %s", code, stdout, stderr)
 	}
+	installLockResolver(t)
 	args := []string{"test", "-count=1"}
 	if initCoverageDir() != "" {
 		args = append(args, "-covermode="+initCoverageMode(), "-coverpkg=./internal/slices/init/...")

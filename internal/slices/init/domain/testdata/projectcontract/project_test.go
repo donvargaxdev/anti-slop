@@ -102,6 +102,8 @@ func TestProjectContract(t *testing.T) {
 			t.Run("lock conflict", func(t *testing.T) { checkLockConflict(t, open) })
 			t.Run("Go config conflict", func(t *testing.T) { checkGoConfigConflict(t, open) })
 			t.Run("unselected Go config", func(t *testing.T) { checkUnselectedGoConfig(t, open) })
+			t.Run("blocked npm lock directory", func(t *testing.T) { checkBlockedNPMLockDirectory(t, open) })
+			t.Run("unselected npm lock directory", func(t *testing.T) { checkUnselectedNPMLockDirectory(t, open) })
 		})
 	}
 }
@@ -277,6 +279,31 @@ func checkUnselectedGoConfig(t *testing.T, open func(*testing.T, map[string][]by
 	}
 	if got := p.snapshot().files[".golangci.yml"]; got != owned {
 		t.Errorf(".golangci.yml = %q, want %q", got, owned)
+	}
+}
+
+func checkBlockedNPMLockDirectory(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	for _, name := range []string{".mise", ".mise/locks"} {
+		t.Run(name, func(t *testing.T) {
+			p := open(t, map[string][]byte{"index.ts": []byte("export {}\n"), name: []byte("owned\n")})
+			before := p.snapshot()
+			failure := domain.Initialize(t.Context(), p)
+			assertConfigurationFailure(t, failure, name+" must be a project directory")
+			assertSnapshot(t, p, before)
+		})
+	}
+}
+
+func checkUnselectedNPMLockDirectory(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	const owned = "owned\n"
+	p := open(t, map[string][]byte{"fixture.go": []byte("package fixture\n"), ".mise": []byte(owned)})
+	if failure := domain.Initialize(t.Context(), p); failure != nil {
+		t.Fatalf("initializing Go with a user-owned .mise file: %v", failure)
+	}
+	if got := p.snapshot().files[".mise"]; got != owned {
+		t.Errorf(".mise = %q, want %q", got, owned)
 	}
 }
 
