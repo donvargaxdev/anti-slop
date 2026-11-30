@@ -127,6 +127,28 @@ func TestNewToolDecisionClosingHashes(t *testing.T) {
 	}
 }
 
+func TestNewToolDecisionListFence(t *testing.T) {
+	const fence = "```"
+	example := strings.ReplaceAll(strings.TrimSpace(upstreamDecision), "\n", "\n  ")
+	repo := toolRepository(t)
+	addNewTools(t, repo)
+	writeToolFixture(t, repo.dir, "docs/decisions/list-fence.md", "- "+fence+"markdown\n  "+example+"\n  "+fence+"\n", 0o600)
+	commitToolFixture(t, repo, "add tools and only a list-nested example")
+	assertNewToolFindings(t, runNewTools(t, repo))
+}
+
+func TestNewToolDecisionMultilineCodeSpan(t *testing.T) {
+	repo := toolRepository(t)
+	addNewTools(t, repo)
+	record := "## Upstream tools considered\n\nSemgrep matches `<!--\nmarkers`.\n\n" +
+		"## Why they do not fit\n\nSemgrep cannot compare committed trees.\n"
+	writeToolFixture(t, repo.dir, "docs/decisions/multiline-inline-code.md", record, 0o600)
+	commitToolFixture(t, repo, "add tools and decision with a wrapped code span")
+	if out := runNewTools(t, repo); out != "" {
+		t.Errorf("expected multiline inline code to preserve the rationale, got %q", out)
+	}
+}
+
 func TestNewToolDecisionSubsections(t *testing.T) {
 	const candidates = "## Upstream tools considered\n"
 	const rationale = "## Why they do not fit\n"

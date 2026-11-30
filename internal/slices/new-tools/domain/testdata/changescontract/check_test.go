@@ -44,6 +44,19 @@ func TestCheckDecision(t *testing.T) {
 		{name: "comment opener in code rationale", record: candidates + why + "`` `<!-- Semgrep cannot compare trees. ``\n", cleared: true},
 		{name: "comment after escaped backtick", record: candidates + why + "\\` <!-- Shell only. --> `\n"},
 		{name: "comment after unmatched backtick", record: candidates + why + "` <!-- Shell only. --> ``\n"},
+		{name: "list fence", record: "- ```markdown\n  ## Upstream tools considered\n  - ShellCheck\n  ## Why they do not fit\n  Example rationale.\n  ```\n"},
+		{name: "ordered list fence", record: "1. ~~~markdown\n   ## Upstream tools considered\n   - ShellCheck\n   ## Why they do not fit\n   Example rationale.\n   ~~~\n"},
+		{name: "decision after list fence", record: "- ```md\n  Example.\n  ```\n\n" + headings, cleared: true},
+		{name: "decision inside list after fence closes", record: "- ```md\n  Example.\n  ```\n  ## Upstream tools considered\n  - ShellCheck\n  ## Why they do not fit\n  Shell only.\n", cleared: true},
+		{name: "decision after unclosed list fence", record: "- ```md\n  Example.\n\n" + headings, cleared: true},
+		{name: "indented list fence with an outdented record", record: " - ```md\n   Example.\n\n  ## Upstream tools considered\n  - ShellCheck\n  ## Why they do not fit\n  Shell only.\n", cleared: true},
+		{name: "list fence with an unindented blank line", record: "- ```md\n\n  ## Upstream tools considered\n  - ShellCheck\n  ## Why they do not fit\n  Example rationale.\n  ```\n"},
+		{name: "overindented list fence closer", record: "- ```md\n      ```\n  ## Upstream tools considered\n  - ShellCheck\n  ## Why they do not fit\n  Example rationale.\n  ```\n"},
+		{name: "ordered marker requires digits", record: candidates + why + "v. ~~~markdown\n", cleared: true},
+		{name: "multiline code span", record: candidates + "Semgrep matches ``<!--\n` markers\nacross lines``.\n" + why + "Shell only.\n", cleared: true},
+		{name: "code span cannot cross a blank line", record: candidates + "Semgrep `<!--\n\nmarkers`.\n" + why + "Example only.\n-->\n"},
+		{name: "code span cannot cross a heading", record: candidates + "Semgrep `<!--\n" + why + "Example only. `\n-->\n"},
+		{name: "code span cannot cross a fence", record: candidates + "Semgrep `<!--\n~~~\nmarkers`.\n" + why + "Example only.\n-->\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			head := []port.File{

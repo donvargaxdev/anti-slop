@@ -67,27 +67,16 @@ func isDecision(file port.File, decisionsDir string) bool {
 	const rationale = "Why they do not fit"
 	activeSections := make(map[string]int)
 	sectionsWithText := make(map[string]bool)
-	var fence string
+	var fence decisionFence
 	var inComment bool
-	for line := range strings.Lines(string(file.Content)) {
-		if !inComment {
-			text := strings.TrimLeft(line, " ")
-			if len(line)-len(text) >= 4 || strings.HasPrefix(text, "\t") {
-				continue
-			}
-			marker, rest := fenceMarker(text)
-			if fence != "" {
-				if strings.HasPrefix(marker, fence) && strings.TrimSpace(rest) == "" {
-					fence = ""
-				}
-				continue
-			}
-			if marker != "" && (marker[0] == '~' || !strings.Contains(rest, "`")) {
-				fence = marker
-				continue
-			}
+	for content := string(file.Content); content != ""; {
+		line, rest, _ := strings.Cut(content, "\n")
+		if !inComment && fence.skip(line) {
+			content = rest
+			continue
 		}
-		line = strings.TrimSpace(visibleDecisionText(line, &inComment))
+		line, content = visibleDecisionText(content, line, rest, &inComment)
+		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "#") {
 			heading := strings.TrimLeft(line, "#")
 			level := len(line) - len(heading)
@@ -115,29 +104,37 @@ func isDecision(file port.File, decisionsDir string) bool {
 	return sectionsWithText[candidates] && sectionsWithText[rationale]
 }
 
-func visibleDecisionText(line string, inComment *bool) string {
+func visibleDecisionText(content, line, rest string, inComment *bool) (string, string) {
+	lineEnd := len(line)
+	multiline := !strings.HasPrefix(strings.TrimSpace(line), "#")
 	var visible strings.Builder
 	for {
 		if *inComment {
-			_, rest, closed := strings.Cut(line, "-->")
+			_, tail, closed := strings.Cut(line, "-->")
 			if !closed {
-				return visible.String()
+				return visible.String(), rest
 			}
 			*inComment = false
-			line = rest
+			line = tail
 		}
 		start := strings.IndexAny(line, "`<\\")
 		if start < 0 {
 			visible.WriteString(line)
-			return visible.String()
+			return visible.String(), rest
 		}
 		visible.WriteString(line[:start])
 		line = line[start:]
 		switch {
 		case line[0] == '`':
-			rest := afterInlineCode(line)
-			visible.WriteString(line[:len(line)-len(rest)])
-			line = rest
+			opening := lineEnd - len(line)
+			end := inlineCodeEnd(content, opening, multiline)
+			visible.WriteString(content[opening:end])
+			if end > lineEnd {
+				tail, afterLine, _ := strings.Cut(content[end:], "\n")
+				lineEnd = end + len(tail)
+				rest = afterLine
+			}
+			line = content[end:lineEnd]
 		case strings.HasPrefix(line, "<!--"):
 			visible.WriteByte(' ')
 			*inComment = true
@@ -152,20 +149,101 @@ func visibleDecisionText(line string, inComment *bool) string {
 	}
 }
 
-func afterInlineCode(line string) string {
-	afterOpening := strings.TrimLeft(line, "`")
-	width := len(line) - len(afterOpening)
-	for rest := afterOpening; ; {
-		start := strings.IndexByte(rest, '`')
-		if start < 0 {
-			return afterOpening
+func inlineCodeEnd(content string, opening int, multiline bool) int {
+	fromOpening := content[opening:]
+	width := len(fromOpening) - len(strings.TrimLeft(fromOpening, "`"))
+	afterOpening := opening + width
+	offset := afterOpening
+	for line := range strings.Lines(content[afterOpening:]) {
+		if offset != afterOpening && (!multiline || !continuesInline(line)) {
+			break
 		}
-		closing := rest[start:]
-		rest = strings.TrimLeft(closing, "`")
-		if len(closing)-len(rest) == width {
-			return rest
+		for rest := line; ; {
+			start := strings.IndexByte(rest, '`')
+			if start < 0 {
+				break
+			}
+			closing := rest[start:]
+			rest = strings.TrimLeft(closing, "`")
+			if len(closing)-len(rest) == width {
+				return offset + len(line) - len(rest)
+			}
 		}
+		offset += len(line)
 	}
+	return afterOpening
+}
+
+func continuesInline(line string) bool {
+	text := strings.TrimSpace(line)
+	if text == "" || strings.HasPrefix(text, "#") {
+		return false
+	}
+	marker, _ := openingFence(text)
+	return marker == ""
+}
+
+type decisionFence struct {
+	marker string
+	indent int
+}
+
+func (f *decisionFence) skip(line string) bool {
+	text := strings.TrimLeft(line, " ")
+	indent := len(line) - len(text)
+	if f.marker != "" {
+		if strings.TrimSpace(text) == "" {
+			return true
+		}
+		if indent >= f.indent {
+			marker, rest := fenceMarker(text)
+			if indent-f.indent < 4 && strings.HasPrefix(marker, f.marker) && strings.TrimSpace(rest) == "" {
+				*f = decisionFence{}
+			}
+			return true
+		}
+		*f = decisionFence{}
+	}
+	if indent >= 4 || strings.HasPrefix(text, "\t") {
+		return true
+	}
+	marker, prefix := openingFence(text)
+	if marker == "" {
+		return false
+	}
+	if prefix != 0 {
+		prefix += indent
+	}
+	*f = decisionFence{marker: marker, indent: prefix}
+	return true
+}
+
+func openingFence(text string) (marker string, listPrefix int) {
+	afterMarker := afterListMarker(text)
+	marker, rest := fenceMarker(afterMarker)
+	if strings.HasPrefix(marker, "`") && strings.Contains(rest, "`") {
+		return "", 0
+	}
+	return marker, len(text) - len(afterMarker)
+}
+
+func afterListMarker(text string) string {
+	end := strings.IndexAny(text, " \t")
+	if end < 1 {
+		return text
+	}
+	marker := text[:end]
+	switch marker {
+	case "-", "+", "*":
+		return strings.TrimLeft(text[end:], " \t")
+	}
+	if end < 2 || end > 10 || !strings.ContainsAny(marker[end-1:], ".)") {
+		return text
+	}
+	if strings.Trim(marker[:end-1], "0123456789") != "" {
+		return text
+	}
+	return strings.TrimLeft(text[end:], " \t")
 }
 
 func fenceMarker(text string) (marker, rest string) {
