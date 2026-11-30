@@ -188,7 +188,7 @@ func visibleDecisionText(content, line, rest string, inComment *bool) (string, s
 			visible.WriteByte(' ')
 			*inComment = true
 			line = line[len("<!--"):]
-		case strings.HasPrefix(line, "\\`"), strings.HasPrefix(line, "\\\\"):
+		case strings.HasPrefix(line, "\\`"), strings.HasPrefix(line, "\\\\"), strings.HasPrefix(line, "\\<"):
 			visible.WriteString(line[:2])
 			line = line[2:]
 		default:

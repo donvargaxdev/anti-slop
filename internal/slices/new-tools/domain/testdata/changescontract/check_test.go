@@ -72,6 +72,31 @@ func TestCheckDecision(t *testing.T) {
 	}
 }
 
+func TestCheckDecisionEscapedCommentOpener(t *testing.T) {
+	const candidates = "## Upstream tools considered\n"
+	const rationale = "\n\n## Why they do not fit\nShellCheck cannot compare Git trees.\n"
+	for _, tc := range []struct {
+		name       string
+		text       string
+		wantReport bool
+	}{
+		{name: "escaped opener", text: `ShellCheck can match \<!-- markers.`},
+		{name: "escaped backslash before comment", text: `ShellCheck can match \\<!-- markers.`, wantReport: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			head := []port.File{
+				scriptFile,
+				{Path: "docs/decisions/new.md", Content: []byte(candidates + tc.text + rationale)},
+			}
+			var want []string
+			if tc.wantReport {
+				want = []string{scriptFile.Path}
+			}
+			assertFindings(t, porttest.Changes{Base: base, Head: head}, "docs/decisions", want)
+		})
+	}
+}
+
 func TestCheckDecisionSetextUnderlines(t *testing.T) {
 	const candidates = "Upstream tools considered\n-\n- ShellCheck\n\n"
 	const rationale = "Why they do not fit\n=\nShellCheck only analyzes shell syntax.\n"
