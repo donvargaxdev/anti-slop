@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -25,7 +26,7 @@ func TestInitializeSelectsStacks(t *testing.T) {
 		sources []string
 		configs []string
 	}{
-		{"Go", []string{"src/only_test.go"}, []string{".golangci.yml"}},
+		{"Go", []string{"Makefile", "src/only_test.go"}, []string{".golangci.yml"}},
 		{"TypeScript", []string{"pkg/VIEW.TSX"}, []string{"oxlintrc.json"}},
 		{"prose", []string{"docs/Guide.markdown"}, []string{".vale.ini"}},
 		{"mixed", []string{"src/only_test.go", "pkg/VIEW.TSX", "docs/Guide.markdown"},
@@ -52,6 +53,55 @@ func TestInitializeSelectsStacks(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestInitializeKeepsExistingConfiguration(t *testing.T) {
+	bin := initBinary(t)
+	project := t.TempDir()
+	writeInitFile(t, project, "fixture.go", nil, 0o600)
+	for range 2 {
+		code, stdout, stderr := invokeInit(t, bin, project)
+		if code != 0 {
+			t.Fatalf("init exited %d, want 0; stdout %s, stderr %s", code, stdout, stderr)
+		}
+	}
+	const existing = "custom configuration\n"
+	writeInitFile(t, project, "mise.toml", []byte(existing), 0o600)
+	checkInitConfigurationFailure(t, bin, project, "mise.toml already exists")
+	data, err := os.ReadFile(filepath.Join(project, "mise.toml"))
+	if err != nil || string(data) != existing {
+		t.Fatalf("init changed mise.toml: %q, %v", data, err)
+	}
+}
+
+func TestInitializeRejectsInvalidLockSidecar(t *testing.T) {
+	bin := initBinary(t)
+	installLockResolver(t)
+	t.Setenv(lockResolverFixture, "invalid-sidecar")
+	project := t.TempDir()
+	writeInitFile(t, project, "index.ts", nil, 0o600)
+	checkInitConfigurationFailure(t, bin, project, "invalid mise sidecar for npm:oxlint")
+	if _, err := os.Stat(filepath.Join(project, "mise.toml")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("expected no mise.toml after lock failure, stat returned %v", err)
+	}
+}
+
+func checkInitConfigurationFailure(t *testing.T, bin, project, message string) {
+	t.Helper()
+	code, stdout, stderr := invokeInit(t, bin, project)
+	if code != 82 || stderr != "" {
+		t.Fatalf("init exited %d, want 82 with empty stderr; stdout %s, stderr %s", code, stdout, stderr)
+	}
+	var result struct {
+		Problems []struct{ Rule, Message string }
+	}
+	if err := json.Unmarshal([]byte(stdout), &result); err != nil {
+		t.Fatalf("read init response: %v", err)
+	}
+	if len(result.Problems) != 1 || result.Problems[0].Rule != "init.configuration" ||
+		!strings.Contains(result.Problems[0].Message, message) {
+		t.Fatalf("expected init.configuration mentioning %q, got %s", message, stdout)
 	}
 }
 
@@ -163,7 +213,7 @@ func installLockResolver(t *testing.T) {
 }
 
 func TestMain(m *testing.M) {
-	if os.Getenv(lockResolverFixture) == "1" {
+	if os.Getenv(lockResolverFixture) != "" {
 		if err := respondToLockCommand(os.Args[1:]); err != nil {
 			_, _ = fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
@@ -199,6 +249,9 @@ func reportLockSidecars() error {
 			parent = "npm-interfere-landmines"
 		}
 		dir := ".mise/locks/" + parent + "/" + version
+		if name == "oxlint" && os.Getenv(lockResolverFixture) == "invalid-sidecar" {
+			dir += "-other"
+		}
 		integrity := base64.StdEncoding.EncodeToString(make([]byte, 64))
 		lock := fmt.Appendf(nil, "packages:\n  %q:\n    resolution:\n      integrity: sha512-%s\n", name+"@"+version, integrity)
 		if err := os.MkdirAll(filepath.FromSlash(dir), 0o700); err != nil {

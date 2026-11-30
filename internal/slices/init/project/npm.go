@@ -34,10 +34,10 @@ func npmLock(ctx context.Context, generated files) (string, error) {
 	if err := os.WriteFile(filepath.Join(dir, "mise.toml"), []byte(config), 0o600); err != nil {
 		return "", err
 	}
-	if _, err := mise(ctx, dir, "lock"); err != nil {
+	if _, err := runMise(exec.CommandContext(ctx, "mise", "lock"), dir); err != nil {
 		return "", err
 	}
-	list, err := mise(ctx, dir, "lock", "--sidecars", "--json")
+	list, err := runMise(exec.CommandContext(ctx, "mise", "lock", "--sidecars", "--json"), dir)
 	if err != nil {
 		return "", err
 	}
@@ -53,8 +53,7 @@ func npmLock(ctx context.Context, generated files) (string, error) {
 	return string(lock), err
 }
 
-func mise(ctx context.Context, dir string, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, "mise", args...)
+func runMise(cmd *exec.Cmd, dir string) ([]byte, error) {
 	cmd.Dir = dir
 	cmd.Env = append(cmd.Environ(),
 		"AUBE_MINIMUM_RELEASE_AGE_STRICT=true",
@@ -68,7 +67,7 @@ func mise(ctx context.Context, dir string, args ...string) ([]byte, error) {
 	cmd.WaitDelay = 2 * time.Second
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("mise %s could not resolve the TypeScript tool pins: %w", strings.Join(args, " "), err)
+		return nil, fmt.Errorf("mise %s could not resolve the TypeScript tool pins: %w", strings.Join(cmd.Args[1:], " "), err)
 	}
 	return out, nil
 }

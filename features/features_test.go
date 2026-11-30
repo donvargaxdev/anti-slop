@@ -29,10 +29,10 @@
 // The scenarios run anti-slop as another process, where Go records
 // coverage only for a binary built with -cover and run with GOCOVERDIR naming
 // an existing folder (go.dev/doc/build-cover); go test's own -cover sees none
-// of it. So with GOCOVERDIR set, the binary is built with -cover
-// -covermode=atomic -coverpkg=./..., every package of the module counted, and
-// what the scenarios run lands in that folder, where itos-cc merges it with go
-// test's. The build keys on GOCOVERDIR alone: a -cover binary run without it
+// of it. With GOCOVERDIR set, the binary is built with -cover -coverpkg=./...
+// and uses the test binary's counter mode so Go can merge their coverage.
+// When the test binary has no coverage instrumentation, use atomic counters
+// to match tools/bin/e2e-coverage. A -cover binary run without GOCOVERDIR
 // writes "warning: GOCOVERDIR not set, no coverage data emitted" to its
 // stderr, which breaks every scenario that reads stderr, and only
 // GOCOVERDIR's being set guarantees every command a scenario starts has it.
@@ -119,7 +119,11 @@ func build(root, dir string) (string, error) {
 	args := []string{"build", "-trimpath", "-buildvcs=false",
 		"-ldflags", "-X " + versionSymbol + "=" + stampedVersion + " -X " + commitSymbol + "=" + stampedCommit}
 	if os.Getenv("GOCOVERDIR") != "" {
-		args = append(args, "-cover", "-covermode=atomic", "-coverpkg=./...")
+		mode := testing.CoverMode()
+		if mode == "" {
+			mode = "atomic"
+		}
+		args = append(args, "-cover", "-covermode="+mode, "-coverpkg=./...")
 	}
 	cmd := exec.Command("go", append(args, "-o", bin, "./cmd/anti-slop")...)
 	cmd.Dir = root

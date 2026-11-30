@@ -22,7 +22,7 @@ func Initialize(ctx context.Context, project port.Project) port.Failure {
 		case ".md", ".markdown", ".mdx", ".rst", ".adoc", ".asciidoc", ".txt":
 			stacks.Prose = true
 		}
-		return !(stacks.Go && stacks.TypeScript && stacks.Prose)
+		return !stacks.Go || !stacks.TypeScript || !stacks.Prose
 	})
 	if failure != nil {
 		return failure
