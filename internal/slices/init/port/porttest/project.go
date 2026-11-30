@@ -45,8 +45,10 @@ func (p *Project) Configure(ctx context.Context, stacks port.Stacks) port.Failur
 	if ctx.Err() != nil {
 		return port.Cancelled{}
 	}
-	if _, exists := p.Files["mise.toml"]; exists {
-		return port.Failed{Detail: "mise.toml already exists and differs from the generated file"}
+	for _, name := range []string{"mise.lock", "mise.toml"} {
+		if _, exists := p.Files[name]; exists {
+			return port.Failed{Detail: name + " already exists and differs from the generated file"}
+		}
 	}
 	p.Stacks = stacks
 	return nil

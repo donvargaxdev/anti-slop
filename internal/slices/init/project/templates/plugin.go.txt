@@ -8,6 +8,7 @@ import (
 	"github.com/donvargaxdev/anti-slop-lint/conditions"
 	"github.com/donvargaxdev/anti-slop-lint/funclen"
 	"github.com/donvargaxdev/anti-slop-lint/recursion"
+	"github.com/donvargaxdev/anti-slop-lint/unitslast"
 )
 
 func init() {
@@ -19,7 +20,13 @@ func init() {
 type lint struct{}
 
 func (lint) BuildAnalyzers() ([]*analysis.Analyzer, error) {
-	return []*analysis.Analyzer{comments.Analyzer, conditions.Analyzer, funclen.Analyzer, recursion.Analyzer}, nil
+	return []*analysis.Analyzer{
+		comments.Analyzer,
+		conditions.Analyzer,
+		funclen.Analyzer,
+		recursion.Analyzer,
+		unitslast.Analyzer,
+	}, nil
 }
 
 func (lint) GetLoadMode() string { return register.LoadModeTypesInfo }

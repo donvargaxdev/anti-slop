@@ -96,6 +96,7 @@ func TestProjectContract(t *testing.T) {
 			t.Run("cancellation", func(t *testing.T) { checkCancellation(t, open) })
 			t.Run("idempotence", func(t *testing.T) { checkIdempotence(t, open) })
 			t.Run("conflict", func(t *testing.T) { checkConflict(t, open) })
+			t.Run("lock conflict", func(t *testing.T) { checkLockConflict(t, open) })
 		})
 	}
 }
@@ -173,6 +174,18 @@ func checkConflict(t *testing.T, open func(*testing.T, map[string][]byte) fixtur
 		t.Errorf("expected a conflict naming mise.toml, got %v", failure)
 	}
 	assertSnapshot(t, p, projectState{files: map[string]string{"fixture.go": "", "mise.toml": owned}})
+}
+
+func checkLockConflict(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	const owned = "lockfile_version = 2\n"
+	p := open(t, map[string][]byte{"fixture.go": nil, "mise.lock": []byte(owned)})
+	failure := p.Configure(t.Context(), port.Stacks{Go: true})
+	var failed port.Failed
+	if !errors.As(failure, &failed) || !strings.Contains(failed.Error(), "mise.lock already exists") {
+		t.Errorf("expected a conflict naming mise.lock, got %v", failure)
+	}
+	assertSnapshot(t, p, projectState{files: map[string]string{"fixture.go": "", "mise.lock": owned}})
 }
 
 func assertSnapshot(t *testing.T, p fixture, expected projectState) {

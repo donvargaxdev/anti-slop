@@ -8,6 +8,7 @@ import (
 	"github.com/donvargaxdev/anti-slop/internal/rules/conditions"
 	"github.com/donvargaxdev/anti-slop/internal/rules/funclen"
 	"github.com/donvargaxdev/anti-slop/internal/rules/recursion"
+	"github.com/donvargaxdev/anti-slop/internal/rules/unitslast"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
 
@@ -117,4 +118,5 @@ func addGo(f files) {
 	f[".anti-slop/go/funclen/funclen.go"] = []byte(funclen.Source)
 	f[".anti-slop/go/funclen/cases.go"] = []byte(funclen.CasesSource)
 	f[".anti-slop/go/recursion/recursion.go"] = []byte(recursion.Source)
+	f[".anti-slop/go/unitslast/unitslast.go"] = []byte(unitslast.Source)
 }
