@@ -127,6 +127,41 @@ func TestNewToolDecisionClosingHashes(t *testing.T) {
 	}
 }
 
+func TestNewToolDecisionOpeningHashes(t *testing.T) {
+	const candidates = "## Upstream tools considered\n- ShellCheck\n\n"
+	const rationale = "## Why they do not fit\n\n"
+	const reason = "ShellCheck cannot compare committed trees.\n"
+	for _, tc := range []struct {
+		name       string
+		record     string
+		wantReport bool
+	}{
+		{name: "shebang prose", record: candidates + rationale + "#!/bin/sh scripts need commit comparison unavailable in ShellCheck.\n"},
+		{name: "seven hashes in prose", record: candidates + rationale + "####### " + reason},
+		{name: "attached title", record: candidates + "##Why they do not fit\n" + reason, wantReport: true},
+		{name: "comment is not a separator", record: candidates + "##<!-- note -->Why they do not fit\n" + reason, wantReport: true},
+		{name: "seven hashes in title", record: candidates + "####### Why they do not fit\n" + reason, wantReport: true},
+		{name: "nonbreaking space in title", record: candidates + "##\u00a0Why they do not fit\n" + reason, wantReport: true},
+		{name: "six hashes and a tab", record: candidates + "######\tWhy they do not fit\n" + reason},
+		{name: "empty heading closes the section", record: candidates + rationale + "##\n" + reason, wantReport: true},
+		{name: "hash prose starts a wrapped code span", record: candidates + rationale + "#!/bin/sh matches `<!--\nmarkers`.\n"},
+		{name: "hash prose ends a wrapped code span", record: "## Upstream tools considered\nShellCheck matches `<!--\n#marker`.\n\n" + rationale + reason},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := toolRepository(t)
+			addNewTools(t, repo)
+			writeToolFixture(t, repo.dir, "docs/decisions/opening-hashes.md", tc.record, 0o600)
+			commitToolFixture(t, repo, "add tools and decision with hash-prefixed lines")
+			out := runNewTools(t, repo)
+			if tc.wantReport {
+				assertNewToolFindings(t, out)
+			} else if out != "" {
+				t.Errorf("expected the decision to clear all findings, got %q", out)
+			}
+		})
+	}
+}
+
 func TestNewToolDecisionListFence(t *testing.T) {
 	const fence = "```"
 	example := strings.ReplaceAll(strings.TrimSpace(upstreamDecision), "\n", "\n  ")

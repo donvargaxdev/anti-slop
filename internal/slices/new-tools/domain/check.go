@@ -93,6 +93,7 @@ func isDecision(file port.File, decisionsDir string) bool {
 	var inComment bool
 	for content := string(file.Content); content != ""; {
 		line, rest, _ := strings.Cut(content, "\n")
+		var headingLevel int
 		if !inComment {
 			if fence.skip(line) {
 				flushParagraph()
@@ -107,15 +108,16 @@ func isDecision(file port.File, decisionsDir string) bool {
 				content = rest
 				continue
 			}
+			headingLevel = atxLevel(line)
 		}
-		line, content = visibleDecisionText(content, line, rest, &inComment)
+		line, content = visibleDecisionText(content, line, rest, &inComment, headingLevel == 0)
 		line = strings.TrimSpace(line)
 		switch {
 		case line == "":
 			flushParagraph()
-		case strings.HasPrefix(line, "#"):
+		case headingLevel != 0:
 			flushParagraph()
-			openHeading(atxHeading(line))
+			openHeading(atxTitle(line[headingLevel:]), headingLevel)
 		case afterListMarker(line) != line:
 			flushParagraph()
 			recordText(line)
@@ -127,14 +129,26 @@ func isDecision(file port.File, decisionsDir string) bool {
 	return sectionsWithText[candidates] && sectionsWithText[rationale]
 }
 
-func atxHeading(line string) (title string, level int) {
-	heading := strings.TrimLeft(line, "#")
+func atxLevel(line string) int {
+	text := strings.TrimRight(strings.TrimLeftFunc(line, unicode.IsSpace), "\r\n")
+	heading := strings.TrimLeft(text, "#")
+	level := len(text) - len(heading)
+	if level > 6 {
+		return 0
+	}
+	if heading != "" && heading[0] != ' ' && heading[0] != '\t' {
+		return 0
+	}
+	return level
+}
+
+func atxTitle(heading string) string {
 	section := strings.TrimSpace(heading)
 	withoutHashes := strings.TrimRight(section, "#")
 	if title := strings.TrimRight(withoutHashes, " \t"); title != withoutHashes {
 		section = title
 	}
-	return section, len(line) - len(heading)
+	return section
 }
 
 func setextLevel(line string) int {
@@ -153,9 +167,8 @@ func setextLevel(line string) int {
 	}
 }
 
-func visibleDecisionText(content, line, rest string, inComment *bool) (string, string) {
+func visibleDecisionText(content, line, rest string, inComment *bool, multiline bool) (string, string) {
 	lineEnd := len(line)
-	multiline := !strings.HasPrefix(strings.TrimSpace(line), "#")
 	var visible strings.Builder
 	for {
 		if *inComment {
@@ -225,7 +238,7 @@ func inlineCodeEnd(content string, opening int, multiline bool) int {
 
 func continuesInline(line string) bool {
 	text := strings.TrimSpace(line)
-	if text == "" || strings.HasPrefix(text, "#") || setextLevel(line) != 0 {
+	if text == "" || atxLevel(line) != 0 || setextLevel(line) != 0 {
 		return false
 	}
 	marker, _ := openingFence(text)
