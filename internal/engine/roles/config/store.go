@@ -69,11 +69,7 @@ func (s Store) Save(ctx context.Context, c port.Config) port.Failure {
 	if has && domain.Equal(existing, c) {
 		return nil
 	}
-	data, err := render(c)
-	if err != nil {
-		return port.Failed{Detail: err.Error()}
-	}
-	if err := publish(ctx, root, data, has); err != nil {
+	if err := publish(ctx, root, c, has); err != nil {
 		if ctx.Err() != nil {
 			return port.Cancelled{}
 		}
@@ -85,18 +81,16 @@ func (s Store) Save(ctx context.Context, c port.Config) port.Failure {
 // publish makes the file whole beside its place first, so an interrupt never
 // leaves half of it. A new file is linked into place, so a file another run
 // made meanwhile is never replaced; an existing one is replaced.
-func publish(ctx context.Context, root *os.Root, data []byte, replace bool) error {
+func publish(ctx context.Context, root *os.Root, c port.Config, replace bool) error {
 	temp := ".anti-slop-" + rand.Text()
 	f, err := root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = root.Remove(temp) }()
+	data, renderErr := render(c)
 	_, writeErr := f.Write(data)
-	if err := errors.Join(writeErr, f.Close()); err != nil {
-		return err
-	}
-	if err := ctx.Err(); err != nil {
+	if err := errors.Join(renderErr, writeErr, f.Close(), ctx.Err()); err != nil {
 		return err
 	}
 	if replace {

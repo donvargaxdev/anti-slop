@@ -107,3 +107,98 @@ func TestInvalidMessageJoinsProblems(t *testing.T) {
 		t.Errorf("Error() = %q", got)
 	}
 }
+
+// afterCalls is a context whose Err reports nothing for the first calls and
+// the cancellation after them, as an interrupt arriving mid-save does.
+type afterCalls struct {
+	context.Context
+	calls, quiet int
+}
+
+func (c *afterCalls) Err() error {
+	c.calls++
+	if c.calls > c.quiet {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestSaveStopsWhenInterruptedBeforePublishing(t *testing.T) {
+	dir := t.TempDir()
+	ctx := &afterCalls{Context: context.Background(), quiet: 1}
+	failure := config.Store{Dir: dir}.Save(ctx, port.Config{Version: port.Version})
+	if failure != (port.Cancelled{}) {
+		t.Errorf("Save = %v, want Cancelled", failure)
+	}
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
+		t.Errorf("folder = %v, %v, want it empty", entries, err)
+	}
+}
+
+// restrict sets the mode of path for the test, skipping it where a mode
+// restricts nobody.
+func restrict(t *testing.T, path string, mode os.FileMode) {
+	t.Helper()
+	if os.Geteuid() == 0 {
+		t.Skip("the user is not restricted by file modes")
+	}
+	if err := os.Chmod(path, mode); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(path, 0o700) })
+}
+
+func TestStoreFailsWhereTheFolderRefusesAccess(t *testing.T) {
+	cases := []struct {
+		name string
+		mode os.FileMode
+		call func(config.Store) port.Failure
+	}{
+		{"load of a folder that cannot be searched", 0o400, func(s config.Store) port.Failure {
+			_, _, failure := s.Load(context.Background())
+			return failure
+		}},
+		{"save into a folder that cannot be written", 0o500, func(s config.Store) port.Failure {
+			return s.Save(context.Background(), port.Config{Version: port.Version})
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			restrict(t, dir, tc.mode)
+			var failed port.Failed
+			if failure := tc.call(config.Store{Dir: dir}); !errors.As(failure, &failed) || failed.Detail == "" {
+				t.Errorf("failure = %v, want Failed with a detail", failure)
+			}
+		})
+	}
+}
+
+func TestLoadFailsOnAFileThatCannotBeRead(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, port.File)
+	if err := os.WriteFile(path, []byte("version: 1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	restrict(t, path, 0)
+	_, has, failure := config.Store{Dir: dir}.Load(context.Background())
+	var failed port.Failed
+	if has || !errors.As(failure, &failed) || failed.Detail == "" {
+		t.Errorf("Load = has %v, %v, want Failed with a detail", has, failure)
+	}
+}
+
+func TestSaveReplacesADifferentConfiguration(t *testing.T) {
+	s := config.Store{Dir: t.TempDir()}
+	first := port.Config{Version: port.Version, Go: port.Go{Roles: []port.Role{{Name: "cmd", Paths: []string{"cmd/**"}}}}}
+	second := port.Config{Version: port.Version, Go: port.Go{Roles: []port.Role{{Name: "domain", Paths: []string{"core"}}}}}
+	for _, c := range []port.Config{first, second} {
+		if failure := s.Save(context.Background(), c); failure != nil {
+			t.Fatal(failure)
+		}
+	}
+	got, has, failure := s.Load(context.Background())
+	if !has || failure != nil || got.Go.Roles[0].Name != "domain" || len(got.Go.Roles) != 1 {
+		t.Errorf("Load = %+v, has %v, %v, want only the second configuration", got, has, failure)
+	}
+}

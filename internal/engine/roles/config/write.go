@@ -2,6 +2,7 @@ package config
 
 import (
 	"bytes"
+	"errors"
 
 	"go.yaml.in/yaml/v3"
 
@@ -45,8 +46,6 @@ func render(c port.Config) ([]byte, error) {
 	out.WriteString(header)
 	encoder := yaml.NewEncoder(&out)
 	encoder.SetIndent(2)
-	if err := encoder.Encode(doc); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), encoder.Close()
+	err := errors.Join(encoder.Encode(doc), encoder.Close())
+	return out.Bytes(), err
 }

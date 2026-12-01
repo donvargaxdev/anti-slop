@@ -88,14 +88,11 @@ func loadRoles(ctx context.Context, store rolesport.Store) (rolesport.Config, bo
 	return c, has, nil
 }
 
+// roleFailure keeps an interrupt an interrupt and words every other failure of
+// the role store for the user by its message.
 func roleFailure(failure rolesport.Failure) port.Failure {
-	switch failure := failure.(type) {
-	case rolesport.Cancelled:
+	if _, interrupted := failure.(rolesport.Cancelled); interrupted {
 		return port.Cancelled{}
-	case rolesport.Invalid:
-		return port.Failed{Detail: failure.Error()}
-	case rolesport.Failed:
-		return port.Failed{Detail: failure.Detail}
 	}
 	return port.Failed{Detail: failure.Error()}
 }
