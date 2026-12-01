@@ -2,6 +2,7 @@ package features
 
 import (
 	"bytes"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -74,7 +75,7 @@ func TestInitGoLayerRules(t *testing.T) {
 		project, _ := layerFixture(t, layerBase)
 		commitChange(t, project, "internal/billing/billing.go", layerChange)
 		run := runBinary(t, bin, project, "suppressions", "./...")
-		requireAll(t, "suppressions", run.stdout,
+		requireAll(t, "suppressions", filepath.ToSlash(run.stdout),
 			"internal/billing/billing.go:5:", "suppressions: //nolint:depguard suppresses the import rules",
 			"internal/billing/billing.go:9:", "suppressions: a //nolint with no linter named suppresses every rule")
 		if run.code != 0 || run.stderr != "" {
@@ -238,4 +239,55 @@ func runBinary(t *testing.T, bin, project string, args ...string) textRun {
 	}
 	run.stdout, run.stderr = stdout.String(), stderr.String()
 	return run
+}
+
+func TestInitGoLayerRulesRefuseWhereThePolicyCannotBeRead(t *testing.T) {
+	bin := rolesBinary(t)
+	for _, tc := range []struct {
+		name  string
+		block func(t *testing.T, project string)
+	}{
+		{"the policy is a directory", func(t *testing.T, project string) {
+			if err := os.MkdirAll(filepath.Join(project, ".anti-slop", "go-arch-lint.yml"), 0o750); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{"the folder is a file", func(t *testing.T, project string) {
+			writeProjectFile(t, project, ".anti-slop", "not a folder\n")
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			project, _ := layerFixture(t, layerBase)
+			tc.block(t, project)
+			result, code := initRoles(t, bin, project, layerRoleFlags...)
+			if code != 82 || len(result.Problems) != 1 || result.Problems[0].Rule != "init.configuration" {
+				t.Errorf("init exited %d with %+v, want 82 and one init.configuration problem", code, result.Problems)
+			}
+			for _, name := range []string{"mise.toml", ".reviewdog.yml"} {
+				requireNoFile(t, project, name)
+			}
+		})
+	}
+}
+
+// Directories named like patterns hold Go files too. No import path is one, so
+// the policy leaves them out and keeps the rest.
+func TestInitGoLayerRulesSkipDirectoriesNamedLikePatterns(t *testing.T) {
+	bin := rolesBinary(t)
+	files := map[string]string{}
+	maps.Copy(files, layerBase)
+	files["internal/[odd]/o.go"] = "package odd\n"
+	files["internal/{odd}/o.go"] = "package odd\n"
+	project, _ := layerFixture(t, files)
+	result, code := initRoles(t, bin, project, layerRoleFlags...)
+	if code != 0 || result.Roles == nil || !result.Roles.Imports {
+		t.Fatalf("init exited %d with roles %+v, want 0 and import rules", code, result.Roles)
+	}
+	policy := readProjectFile(t, project, ".anti-slop/go-arch-lint.yml")
+	requireAll(t, ".anti-slop/go-arch-lint.yml", policy, `"slice-billing":`, `"slice-shipping":`)
+	for _, odd := range []string{"[odd]", "{odd}"} {
+		if strings.Contains(policy, odd) {
+			t.Errorf("the policy names the directory %s:\n%s", odd, policy)
+		}
+	}
 }

@@ -105,7 +105,7 @@ type configurationRoot interface {
 	OpenFile(string, int, fs.FileMode) (*os.File, error)
 	Remove(string) error
 	Link(string, string) error
-	Rename(string, string) error
+	WriteFile(string, []byte, fs.FileMode) error
 }
 
 func save(ctx context.Context, root configurationRoot, generated files) error {
@@ -258,14 +258,7 @@ func refresh(ctx context.Context, root configurationRoot, name string, p policy)
 	case action == create:
 		return publish(root, name, p.data)
 	}
-	temp, err := stage(root, name, p.data)
-	if err != nil {
-		return err
-	}
-	if err := root.Rename(temp, name); err != nil {
-		return errors.Join(err, root.Remove(temp))
-	}
-	return nil
+	return root.WriteFile(name, p.data, 0o600)
 }
 
 func publish(root configurationRoot, name string, data []byte) error {

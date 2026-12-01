@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -225,4 +227,82 @@ func assertDirectoryEntries(t *testing.T, root *os.Root, names ...string) {
 			t.Errorf("project contains %s, want %s", entry.Name(), names[i])
 		}
 	}
+}
+
+// staleLayerPolicy is an import policy an earlier init wrote, which the roles
+// no longer give any rule for.
+const staleLayerPolicy = "# Written by anti-slop init from the roles in anti-slop.yaml. Edit them there.\nversion: 3\n"
+
+// cancelOnceWritten is a context that reports cancellation as soon as the file
+// at path exists.
+type cancelOnceWritten struct {
+	context.Context
+	path string
+}
+
+func (c cancelOnceWritten) Err() error {
+	if _, err := os.Lstat(c.path); err == nil {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestConfigureRemovesStalePolicyUnlessCancelled(t *testing.T) {
+	const policyPath = ".anti-slop/go-arch-lint.yml"
+	stacks := goStacksWithoutRules(t)
+	staleProject := func() string {
+		dir := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(dir, ".anti-slop"), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(policyPath)), []byte(staleLayerPolicy), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return dir
+	}
+	first := staleProject()
+	if failure := (Disk{dir: first}).Configure(t.Context(), stacks); failure != nil {
+		t.Fatalf("Configure returned %v, want success", failure)
+	}
+	var written []string
+	err := fs.WalkDir(os.DirFS(first), ".", func(name string, entry fs.DirEntry, err error) error {
+		if err == nil && entry.Type().IsRegular() {
+			written = append(written, name)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	slices.Sort(written)
+	if _, err := os.Lstat(filepath.Join(first, filepath.FromSlash(policyPath))); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("Configure left the policy the roles no longer give: %v", err)
+	}
+	// Configure writes its files in this order, so the last one is the point
+	// after which only the policy is left to settle.
+	last := written[len(written)-1]
+	second := staleProject()
+	ctx := cancelOnceWritten{Context: t.Context(), path: filepath.Join(second, filepath.FromSlash(last))}
+	if failure := (Disk{dir: second}).Configure(ctx, stacks); !errors.Is(failure, port.Cancelled{}) {
+		t.Errorf("Configure returned %v, want cancellation", failure)
+	}
+	data, err := os.ReadFile(filepath.Join(second, filepath.FromSlash(policyPath)))
+	if err != nil || string(data) != staleLayerPolicy {
+		t.Errorf("Configure changed the policy after cancellation: %q, %v", data, err)
+	}
+}
+
+// goStacksWithoutRules is the stacks of a Go project that has import rules to
+// settle but none to write, which is a project whose roles are not declared.
+// It sets Layers by name: a field is looked up where a literal would not build
+// before the field exists.
+func goStacksWithoutRules(t *testing.T) port.Stacks {
+	t.Helper()
+	stacks := port.Stacks{Go: true}
+	layers := reflect.ValueOf(&stacks).Elem().FieldByName("Layers")
+	if !layers.IsValid() {
+		t.Fatal("port.Stacks has no Layers field for the import rules of a Go project")
+	}
+	layers.Set(reflect.New(layers.Type().Elem()))
+	return stacks
 }

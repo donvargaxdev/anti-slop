@@ -3,6 +3,7 @@ package command
 import (
 	"bytes"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -47,5 +48,21 @@ func TestPrintRolesFailsWhenStdoutFails(t *testing.T) {
 				t.Errorf("printRoles = %d, stderr %q, want a failure naming the write error", code, errs.String())
 			}
 		})
+	}
+}
+
+// TestPrintRolesFailsWhenImportRulesLineFails sets Imports by name: a field is
+// looked up where a literal would not build before the field exists.
+func TestPrintRolesFailsWhenImportRulesLineFails(t *testing.T) {
+	report := domain.Report{Go: true, Declared: true, Packages: []domain.Package{{Dir: "a"}}}
+	imports := reflect.ValueOf(&report).Elem().FieldByName("Imports")
+	if !imports.IsValid() {
+		t.Fatal("domain.Report has no Imports field for the import rules init wrote")
+	}
+	imports.SetBool(true)
+	var errs bytes.Buffer
+	ui := &cli.UI{Stdout: &failingAfter{n: 2}, Stderr: &errs}
+	if code := printRoles(ui, report); code == 0 || !strings.Contains(errs.String(), "closed") {
+		t.Errorf("printRoles = %d, stderr %q, want a failure naming the write error", code, errs.String())
 	}
 }
