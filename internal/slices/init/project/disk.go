@@ -14,12 +14,17 @@ import (
 	"slices"
 	"strings"
 
+	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
 
 type Disk struct {
-	dir string
+	// Roles keeps the role configuration in the project's root.
+	Roles rolesport.Store
+	dir   string
 }
+
+func (d Disk) RoleStore() rolesport.Store { return d.Roles }
 
 func (d Disk) openRoot() (*os.Root, error) {
 	return os.OpenRoot(cmp.Or(d.dir, "."))
@@ -179,4 +184,54 @@ func publish(root configurationRoot, name string, data []byte) error {
 	} else {
 		return err
 	}
+}
+
+func (d Disk) GoMod(ctx context.Context) ([]byte, port.Failure) {
+	root, err := d.openRoot()
+	if err != nil {
+		return nil, classify(ctx, err)
+	}
+	defer func() { _ = root.Close() }()
+	info, err := root.Lstat("go.mod")
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, classify(ctx, nil)
+	}
+	if err == nil && !info.Mode().IsRegular() {
+		err = errors.New("go.mod must be a regular file")
+	}
+	if err != nil {
+		return nil, classify(ctx, err)
+	}
+	data, err := root.ReadFile("go.mod")
+	return data, classify(ctx, err)
+}
+
+func (d Disk) Packages(ctx context.Context) ([]string, port.Failure) {
+	root, err := d.openRoot()
+	if err != nil {
+		return nil, classify(ctx, err)
+	}
+	defer func() { _ = root.Close() }()
+	dirs, err := packageDirectories(ctx, root.FS())
+	return dirs, classify(ctx, err)
+}
+
+func packageDirectories(ctx context.Context, tree fs.FS) ([]string, error) {
+	found := map[string]bool{}
+	err := fs.WalkDir(tree, ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if entry.IsDir() && port.SkipDirectory(entry.Name()) {
+			return fs.SkipDir
+		}
+		if entry.Type().IsRegular() && strings.HasSuffix(entry.Name(), ".go") {
+			found[path.Dir(name)] = true
+		}
+		return nil
+	})
+	return slices.Sorted(maps.Keys(found)), err
 }
