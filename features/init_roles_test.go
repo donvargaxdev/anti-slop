@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -61,14 +62,7 @@ type initResult struct {
 }
 
 func TestInitDeclaredGoRoles(t *testing.T) {
-	root, err := moduleRoot()
-	if err != nil {
-		t.Fatal(err)
-	}
-	bin, err := build(root, t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+	bin := rolesBinary(t)
 	t.Run("no declaration guesses no role", func(t *testing.T) {
 		project := rolesProject(t, nil)
 		result, code := initRoles(t, bin, project)
@@ -176,6 +170,44 @@ func TestInitDeclaredGoRoles(t *testing.T) {
 	})
 }
 
+// builtRoles is the binary the role tests share: one build serves all of them,
+// as a build for each is what a slow runner's time goes to. It is built in the
+// first test that asks, and removed when the package's tests end.
+var builtRoles struct {
+	once sync.Once
+	dir  string
+	bin  string
+	err  error
+}
+
+func rolesBinary(t *testing.T) string {
+	t.Helper()
+	builtRoles.once.Do(func() {
+		root, err := moduleRoot()
+		if err != nil {
+			builtRoles.err = err
+			return
+		}
+		builtRoles.dir, builtRoles.err = os.MkdirTemp("", "anti-slop-roles-")
+		if builtRoles.err != nil {
+			return
+		}
+		builtRoles.bin, builtRoles.err = build(root, builtRoles.dir)
+	})
+	if builtRoles.err != nil {
+		t.Fatal(builtRoles.err)
+	}
+	return builtRoles.bin
+}
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if builtRoles.dir != "" {
+		_ = os.RemoveAll(builtRoles.dir)
+	}
+	os.Exit(code)
+}
+
 func sameWords(a, b string) bool {
 	return strings.Join(strings.Fields(a), " ") == strings.Join(strings.Fields(b), " ")
 }
@@ -260,14 +292,7 @@ func initRoles(t *testing.T, bin, project string, args ...string) (initResult, i
 }
 
 func TestInitRolesGlobs(t *testing.T) {
-	root, err := moduleRoot()
-	if err != nil {
-		t.Fatal(err)
-	}
-	bin, err := build(root, t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+	bin := rolesBinary(t)
 	files := map[string]string{
 		"go.mod": "module example.invalid/globs\n", "main.go": "package main\n",
 		"a/x.go": "package a\n", "a/b/x.go": "package b\n", "a/b/c/x.go": "package c\n",
@@ -311,14 +336,7 @@ func TestInitRolesGlobs(t *testing.T) {
 }
 
 func TestInitRolesRefusals(t *testing.T) {
-	root, err := moduleRoot()
-	if err != nil {
-		t.Fatal(err)
-	}
-	bin, err := build(root, t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+	bin := rolesBinary(t)
 	for name, tc := range map[string]struct{ flag, want string }{
 		"no equals":       {"domain", "write it as role=glob"},
 		"unknown role":    {"layers=x", "is not one of domain, adapters, slices, cmd"},
@@ -399,14 +417,7 @@ func TestInitRolesRefusals(t *testing.T) {
 }
 
 func TestInitRolesReadsTheProjectSafely(t *testing.T) {
-	root, err := moduleRoot()
-	if err != nil {
-		t.Fatal(err)
-	}
-	bin, err := build(root, t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+	bin := rolesBinary(t)
 	for name, make := range map[string]func(dir string){
 		"configuration is a directory": func(dir string) {
 			if err := os.Mkdir(filepath.Join(dir, "anti-slop.yaml"), 0o750); err != nil {
