@@ -105,7 +105,7 @@ type configurationRoot interface {
 	OpenFile(string, int, fs.FileMode) (*os.File, error)
 	Remove(string) error
 	Link(string, string) error
-	WriteFile(string, []byte, fs.FileMode) error
+	Rename(string, string) error
 }
 
 func save(ctx context.Context, root configurationRoot, generated files) error {
@@ -258,7 +258,20 @@ func refresh(ctx context.Context, root configurationRoot, name string, p policy)
 	case action == create:
 		return publish(root, name, p.data)
 	}
-	return root.WriteFile(name, p.data, 0o600)
+	return overwrite(root, name, p.data)
+}
+
+// overwrite replaces name with data by renaming a staged file over it, so an
+// interrupted write leaves the old file whole rather than a truncated one.
+func overwrite(root configurationRoot, name string, data []byte) error {
+	temp, err := stage(root, name, data)
+	if err != nil {
+		return err
+	}
+	if err := root.Rename(temp, name); err != nil {
+		return errors.Join(err, root.Remove(temp))
+	}
+	return nil
 }
 
 func publish(root configurationRoot, name string, data []byte) error {

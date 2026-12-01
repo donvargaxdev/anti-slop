@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -305,4 +306,71 @@ func goStacksWithoutRules(t *testing.T) port.Stacks {
 	}
 	layers.Set(reflect.New(layers.Type().Elem()))
 	return stacks
+}
+
+// renameFails is a root whose renames fail, as an interrupted replace does.
+type renameFails struct{ *os.Root }
+
+func (renameFails) Rename(string, string) error {
+	return &fs.PathError{Op: "rename", Path: "policy", Err: fs.ErrPermission}
+}
+
+func TestRefreshKeepsPolicyWholeWhenReplacingFails(t *testing.T) {
+	const name = port.LayerFile
+	stale := port.LayerHeader + "stale\n"
+	fresh := port.LayerHeader + "fresh\n"
+	for _, tc := range []struct {
+		name string
+		root func(*os.Root) configurationRoot
+	}{
+		{"cannot rename", func(r *os.Root) configurationRoot { return renameFails{r} }},
+		{"cannot stage", func(r *os.Root) configurationRoot { return stagingRoot{r, false} }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := openTestRoot(t)
+			if err := root.MkdirAll(path.Dir(name), 0o750); err != nil {
+				t.Fatal(err)
+			}
+			if err := root.WriteFile(name, []byte(stale), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			err := refresh(t.Context(), tc.root(root), name, policy{data: []byte(fresh), wanted: true})
+			if err == nil {
+				t.Error("refresh reported success for a replace that failed")
+			}
+			assertFileContents(t, root, name, stale)
+			assertPolicyDirectory(t, root)
+			if !port.Regenerable(name, []byte(stale)) {
+				t.Fatal("the stale policy is not one init may regenerate")
+			}
+		})
+	}
+}
+
+func TestRefreshReplacesPolicyWithoutLeavingStagedFiles(t *testing.T) {
+	const name = port.LayerFile
+	fresh := port.LayerHeader + "fresh\n"
+	root := openTestRoot(t)
+	if err := root.MkdirAll(path.Dir(name), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.WriteFile(name, []byte(port.LayerHeader+"stale\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := refresh(t.Context(), root, name, policy{data: []byte(fresh), wanted: true}); err != nil {
+		t.Fatalf("refresh returned %v, want success", err)
+	}
+	assertFileContents(t, root, name, fresh)
+	assertPolicyDirectory(t, root)
+}
+
+func assertPolicyDirectory(t *testing.T, root *os.Root) {
+	t.Helper()
+	entries, err := fs.ReadDir(root.FS(), path.Dir(port.LayerFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != path.Base(port.LayerFile) {
+		t.Errorf("%s holds %v, want only the policy", path.Dir(port.LayerFile), entries)
+	}
 }
