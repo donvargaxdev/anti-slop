@@ -230,7 +230,8 @@ may repeat, but no command has one yet.
     kong's `env` tag. `version` reads `ANTI_SLOP_JSON`. (CLIG `#environment-variables`.)
 36. Read settings in this order: flag, then environment variable, then configuration file. A flag
     overrides its variable: `ANTI_SLOP_JSON=1` with `--no-json` prints the plain output.
-    There is no configuration file yet. (CLIG `#configuration`.)
+    The one configuration file is `anti-slop.yaml` (`docs/CONFIG.md`), which `init` writes, and
+    `init --roles` is the flag that overrides it. (CLIG `#configuration`.)
 37. Do not let a run in CI depend on the network for an update check, and give an opt-out for any
     such check. (CLIG `#future-proofing`, "Don't create a time bomb".)
 

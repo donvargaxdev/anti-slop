@@ -5,9 +5,9 @@ apply whatever the project's language or interface. Formats that belong to other
 as `go.mod`, a linter's settings, or CI workflows, follow those tools' rules
 instead.
 
-The project has no configuration file of its own yet, and applies these rules when it adds its
-first one. Nothing here is implemented yet: there is no loader, no schema and no command that
-prints defaults. Each rule's source is named. An interface's own guide covers how configuration
+The project's one configuration file is `anti-slop.yaml`, described at the end of this guide. The
+loader refuses what rules 1 to 5 refuse, and writes the file as rule 17 says. There is no schema
+and no command that prints defaults yet. Each rule's source is named. An interface's own guide covers how configuration
 is found and how flags and environment variables override it. Where the project has a command
 line, that guide is `docs/CLI.md`.
 
@@ -97,3 +97,49 @@ The rules are adapted from [itos-template](https://github.com/donvargax/itos-tem
 
 17. A tool writes a file in the format's own key order, one key per line, using no YAML-only
     feature. What it writes then reads back the same, and a diff shows only what changed.
+
+## anti-slop.yaml
+
+`anti-slop init` writes `anti-slop.yaml` in the project's root for a Go project and reads it back
+on every run. It holds the roles the layer and coverage checks read (decision 19). Nothing in it
+is guessed from a directory's name: `init` detects only the language, the module path in `go.mod`
+and the tool configuration it writes, so a project that declares no role has none, and
+role-based rules only report until it declares one.
+
+| Key                | Type             | Required | Default | Meaning                                                              |
+| ------------------ | ---------------- | -------- | ------- | -------------------------------------------------------------------- |
+| `version`          | integer          | yes      |         | The format's version, `1`.                                          |
+| `go.module`        | string           | no       | none    | The module path `init` found in `go.mod`; `init` keeps it current.          |
+| `go.roles`         | list of objects  | no       | `[]`    | Roles, in order; a package has the first role that names it.         |
+| `go.roles[].name`  | string           | yes      |         | One of `domain`, `adapters`, `slices`, `cmd`, each at most once.            |
+| `go.roles[].paths` | list of strings  | yes      |         | Globs of the package directories that have the role.                 |
+| `go.slices`        | list of objects  | no       | `[]`    | Slices, in order; a package belongs to the first slice that names it. |
+| `go.slices[].name` | string           | yes      |         | Letters, digits, `-` and `_`, each name once.                       |
+| `go.slices[].paths`| list of strings  | yes      |         | Globs of the package directories the slice owns.                     |
+
+A package that no role names and a slice owns has the role `slices`. A glob is a package
+directory from the file's folder, written with `/` (rule 11): `*` and `?` match inside one
+directory name, a whole `**` segment matches any number of directories, none included, and `.`
+is the root directory. Brackets, braces, backslashes, `..` and empty segments are refused.
+
+```yaml
+version: 1
+go:
+  module: example.invalid/shop
+  roles:
+    - name: domain
+      paths:
+        - internal/*/model
+    - name: cmd
+      paths:
+        - cmd/**
+  slices:
+    - name: billing
+      paths:
+        - internal/billing/**
+```
+
+`anti-slop init --roles role=glob[,glob...]` declares the same from the command line, once for each
+role, and `slices:name=glob` declares a slice. A role or slice named by a flag replaces the globs
+of the one in the file and leaves every other as it is; one the file lacks is added after the others.
+An unchanged file is not rewritten, so its comments stay; a changed one is written in the format's own order.

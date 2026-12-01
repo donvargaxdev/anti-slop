@@ -4,10 +4,124 @@ import (
 	"context"
 	"strings"
 
+	roles "github.com/donvargaxdev/anti-slop/internal/engine/roles/domain"
+	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
 
+// Request is what the user asked of init beyond the project's own files.
+type Request struct {
+	// Roles are the --roles values, each role=glob[,glob...].
+	Roles []string
+}
+
+// Package is one Go package directory and the role and slice it was given.
+type Package struct {
+	Dir   string
+	Role  string
+	Slice string
+}
+
+// Report is what init found about the roles. Without Go source it is empty.
+type Report struct {
+	Go       bool
+	Declared bool
+	Packages []Package
+}
+
+// Run writes the project's lint configuration and, for Go, its role
+// configuration. A role is only what a --roles value or the existing
+// configuration declares: nothing is guessed from a directory's name. The
+// existing configuration is read first and kept, so a failure leaves the
+// project untouched, and what the values name replaces the same name there.
+func Run(ctx context.Context, project port.Project, request Request) (Report, port.Failure) {
+	store := project.RoleStore()
+	declared, problems := roles.ParseFlags(request.Roles)
+	if len(problems) > 0 {
+		return Report{}, port.Invalid{Problems: problems}
+	}
+	stacks, failure := detect(ctx, project)
+	if failure != nil {
+		return Report{}, failure
+	}
+	if !stacks.Go {
+		if len(request.Roles) > 0 {
+			return Report{}, port.Invalid{Problems: []string{"--roles needs Go source files in the project"}}
+		}
+		return Report{}, project.Configure(ctx, stacks)
+	}
+	base, _, failure := loadRoles(ctx, store)
+	if failure != nil {
+		return Report{}, failure
+	}
+	gomod, failure := project.GoMod(ctx)
+	if failure != nil {
+		return Report{}, failure
+	}
+	merged := roles.Merge(base, modulePath(gomod), declared)
+	if problems := roles.Validate(merged); len(problems) > 0 {
+		return Report{}, port.Invalid{Problems: problems}
+	}
+	if failure := project.Configure(ctx, stacks); failure != nil {
+		return Report{}, failure
+	}
+	if failure := store.Save(ctx, merged); failure != nil {
+		return Report{}, roleFailure(failure)
+	}
+	dirs, failure := project.Packages(ctx)
+	if failure != nil {
+		return Report{}, failure
+	}
+	report := Report{Go: true, Declared: roles.Declared(merged)}
+	for _, dir := range dirs {
+		a := roles.Assign(merged, dir)
+		report.Packages = append(report.Packages, Package{Dir: dir, Role: a.Role, Slice: a.Slice})
+	}
+	return report, nil
+}
+
+func loadRoles(ctx context.Context, store rolesport.Store) (rolesport.Config, bool, port.Failure) {
+	c, has, failure := store.Load(ctx)
+	if failure != nil {
+		return rolesport.Config{}, false, roleFailure(failure)
+	}
+	return c, has, nil
+}
+
+func roleFailure(failure rolesport.Failure) port.Failure {
+	switch failure := failure.(type) {
+	case rolesport.Cancelled:
+		return port.Cancelled{}
+	case rolesport.Invalid:
+		return port.Failed{Detail: failure.Error()}
+	case rolesport.Failed:
+		return port.Failed{Detail: failure.Detail}
+	}
+	return port.Failed{Detail: failure.Error()}
+}
+
+// modulePath is the module go.mod names, "" when it names none.
+func modulePath(gomod []byte) string {
+	for line := range strings.Lines(string(gomod)) {
+		line, _, _ = strings.Cut(line, "//")
+		fields := strings.Fields(line)
+		if len(fields) < 2 || fields[0] != "module" {
+			continue
+		}
+		return strings.Trim(fields[1], "\"`")
+	}
+	return ""
+}
+
 func Initialize(ctx context.Context, project port.Project) port.Failure {
+	stacks, failure := detect(ctx, project)
+	if failure != nil {
+		return failure
+	}
+	return project.Configure(ctx, stacks)
+}
+
+func detect(ctx context.Context, project port.Project) (port.Stacks, port.Failure) {
 	var stacks port.Stacks
 	failure := project.Visit(ctx, func(name string) bool {
 		dot := strings.LastIndexByte(name, '.')
@@ -25,13 +139,13 @@ func Initialize(ctx context.Context, project port.Project) port.Failure {
 		return !stacks.Go || !stacks.TypeScript || !stacks.Prose
 	})
 	if failure != nil {
-		return failure
+		return stacks, failure
 	}
 	if ctx.Err() != nil {
-		return port.Cancelled{}
+		return stacks, port.Cancelled{}
 	}
 	if stacks == (port.Stacks{}) {
-		return port.Unsupported{}
+		return stacks, port.Unsupported{}
 	}
-	return project.Configure(ctx, stacks)
+	return stacks, nil
 }

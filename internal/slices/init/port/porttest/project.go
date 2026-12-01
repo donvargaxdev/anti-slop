@@ -8,10 +8,14 @@ import (
 	"slices"
 	"strings"
 
+	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
+	rolestest "github.com/donvargaxdev/anti-slop/internal/engine/roles/port/porttest"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
 
 type Project struct {
+	// Roles is the role configuration's store, an empty in-memory one when nil.
+	Roles  rolesport.Store
 	Files  map[string][]byte
 	Stacks port.Stacks
 	Render func(port.Stacks) map[string][]byte
@@ -89,4 +93,31 @@ func (p *Project) checkTarget(name string, generated []byte, dirs map[string]boo
 		return port.Failed{Detail: name + " already exists and differs from the generated file"}
 	}
 	return nil
+}
+
+func (p *Project) GoMod(ctx context.Context) ([]byte, port.Failure) {
+	if ctx.Err() != nil {
+		return nil, port.Cancelled{}
+	}
+	return bytes.Clone(p.Files["go.mod"]), nil
+}
+
+func (p *Project) Packages(ctx context.Context) ([]string, port.Failure) {
+	if ctx.Err() != nil {
+		return nil, port.Cancelled{}
+	}
+	found := map[string]bool{}
+	for name := range p.Files {
+		if !skipped(name) && strings.HasSuffix(name, ".go") {
+			found[path.Dir(name)] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(found)), nil
+}
+
+func (p *Project) RoleStore() rolesport.Store {
+	if p.Roles == nil {
+		p.Roles = &rolestest.Store{}
+	}
+	return p.Roles
 }

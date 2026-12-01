@@ -80,6 +80,9 @@ test command. Add an entry for each slice or domain; say where to look, not what
 - Start with `internal/slices/init/domain/init.go` and the project port in `port/project.go`.
 - The disk adapter and native configuration templates are in `internal/slices/init/project`.
   The in-process driver binds the project fake in `internal/slices/init/port/porttest`.
+- Roles: the declaration, globs and merge are `internal/engine/roles/domain`, `anti-slop.yaml` is read and
+  written by `internal/engine/roles/config` behind the port in `roles/port` (fake and contract in
+  `port/porttest`), and `features/init_roles_test.go` runs `TestInitDeclaredGoRoles` over the binary.
 - The CLI behavior is in `features/init.feature`. Use `sh tools/check-init-fixture.sh` for the
   executable fixture with locked tools and Git history.
 

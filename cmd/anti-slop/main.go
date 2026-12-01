@@ -16,6 +16,7 @@ import (
 	"github.com/donvargaxdev/anti-slop/internal/cli"
 	"github.com/donvargaxdev/anti-slop/internal/engine/checking/loader"
 	checking "github.com/donvargaxdev/anti-slop/internal/engine/checking/port"
+	rolesconfig "github.com/donvargaxdev/anti-slop/internal/engine/roles/config"
 	conditionsrule "github.com/donvargaxdev/anti-slop/internal/rules/conditions"
 	funclenrule "github.com/donvargaxdev/anti-slop/internal/rules/funclen"
 	recursionrule "github.com/donvargaxdev/anti-slop/internal/rules/recursion"
@@ -96,7 +97,7 @@ func diskAdapters() adapters {
 		Recursion:   typed.WithAnalyzer(recursionrule.Analyzer),
 		Conditions:  commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
 		Funclen:     commentsloader.Checker{Report: commentsloader.ReportSources(funclenrule.Analyzer)},
-		Project:     initproject.Disk{},
+		Project:     initproject.Disk{Roles: rolesconfig.Store{}},
 		ToolChanges: toolgit.Repository{},
 		Unitslast:   unitslastloader.Checker{},
 	}

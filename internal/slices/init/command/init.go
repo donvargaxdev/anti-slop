@@ -11,28 +11,86 @@ import (
 )
 
 type CLI struct {
-	JSON bool `name:"json" negatable:"" env:"ANTI_SLOP_JSON" help:"Print one JSON object with schema and ok, or problems."`
+	JSON  bool     `name:"json" negatable:"" env:"ANTI_SLOP_JSON" help:"Print one JSON object with schema and ok, or problems."`
+	Roles []string `name:"roles" sep:"none" help:"Declare the role of Go package directories as role=glob[,glob...], once for each role. The roles are domain, adapters, slices and cmd, and slices:name=glob declares the packages a slice owns. A glob is a directory from the project root: * and ? match inside a directory name and a whole ** segment matches any number of directories. They are saved in anti-slop.yaml, and a role there is replaced when its name is given again."`
 }
 
 func (CLI) Help() string {
 	return "\n    Exit codes: 0 success, 80 usage, 82 project or tool requirement, 100 internal error, 130 interrupted.\n"
 }
 
+type assignment struct {
+	Package string `json:"package"`
+	Role    string `json:"role"`
+	Slice   string `json:"slice"`
+}
+
+type rolesReport struct {
+	Declared bool         `json:"declared"`
+	Packages []assignment `json:"packages"`
+}
+
 func (c CLI) Run(ctx context.Context, ui *cli.UI, project port.Project) int {
-	if failure := domain.Initialize(ctx, project); failure != nil {
+	report, failure := domain.Run(ctx, project, domain.Request{Roles: c.Roles})
+	if failure != nil {
 		return ui.Fail(failure, c.JSON)
 	}
 	if c.JSON {
-		ui.JSON(struct {
-			Schema int  `json:"schema"`
-			OK     bool `json:"ok"`
-		}{1, true})
-		return 0
+		return c.printJSON(ui, report)
 	}
 	if _, err := fmt.Fprintln(ui.Stdout, "Lint configuration is ready. Review and trust mise.toml, then run mise install --locked."); err != nil {
 		return ui.Fail(err, false)
 	}
+	return printRoles(ui, report)
+}
+
+func (c CLI) printJSON(ui *cli.UI, report domain.Report) int {
+	out := struct {
+		Schema int          `json:"schema"`
+		OK     bool         `json:"ok"`
+		Roles  *rolesReport `json:"roles,omitempty"`
+	}{Schema: 1, OK: true}
+	if report.Go {
+		out.Roles = &rolesReport{Declared: report.Declared, Packages: []assignment{}}
+		for _, p := range report.Packages {
+			out.Roles.Packages = append(out.Roles.Packages, assignment{p.Dir, p.Role, p.Slice})
+		}
+	}
+	ui.JSON(out)
 	return 0
+}
+
+func printRoles(ui *cli.UI, report domain.Report) int {
+	if !report.Go {
+		return 0
+	}
+	if !report.Declared {
+		if _, err := fmt.Fprintln(ui.Stdout, "No roles are declared in anti-slop.yaml, so role-based rules only report."); err != nil {
+			return ui.Fail(err, false)
+		}
+		return 0
+	}
+	if _, err := fmt.Fprintln(ui.Stdout, "Roles declared in anti-slop.yaml, by Go package directory:"); err != nil {
+		return ui.Fail(err, false)
+	}
+	for _, p := range report.Packages {
+		if _, err := fmt.Fprintln(ui.Stdout, packageLine(p)); err != nil {
+			return ui.Fail(err, false)
+		}
+	}
+	return 0
+}
+
+func packageLine(p domain.Package) string {
+	role := p.Role
+	if role == "" {
+		role = "none"
+	}
+	line := p.Dir + ": role " + role
+	if p.Slice != "" {
+		line += ", slice " + p.Slice
+	}
+	return line
 }
 
 func Classify(err error) ([]*cli.Problem, bool) {
@@ -44,6 +102,13 @@ func Classify(err error) ([]*cli.Problem, bool) {
 	case port.Unsupported:
 		return []*cli.Problem{cli.NewProblem(cli.CodeEnvironment, "init.unsupported",
 			"there are "+failure.Error(), "Run init in the project directory.")}, true
+	case port.Invalid:
+		problems := make([]*cli.Problem, 0, len(failure.Problems))
+		for _, detail := range failure.Problems {
+			problems = append(problems, cli.NewProblem(cli.CodeUsage, "init.roles", detail,
+				"Write each role as role=glob[,glob...], as anti-slop init --help describes."))
+		}
+		return problems, true
 	case port.Failed:
 		return []*cli.Problem{cli.NewProblem(cli.CodeEnvironment, "init.configuration",
 			failure.Detail, "Check the project files and any tool error, then run init again.")}, true
