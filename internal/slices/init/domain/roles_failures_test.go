@@ -10,7 +10,6 @@ import (
 	rolestest "github.com/donvargaxdev/anti-slop/internal/engine/roles/port/porttest"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port/porttest"
-	"github.com/donvargaxdev/anti-slop/internal/slices/init/project"
 )
 
 // refusingStore keeps what it holds and fails every Save with saveFailure.
@@ -30,11 +29,16 @@ func (noPackages) Packages(context.Context) ([]string, port.Failure) {
 	return nil, port.Failed{Detail: "cannot list"}
 }
 
+// renderGoOnly generates the one file a Go-only project is checked for.
+func renderGoOnly(port.Stacks) map[string][]byte {
+	return map[string][]byte{".golangci.yml": []byte("version: \"2\"\n")}
+}
+
 func goProject(store rolesport.Store) *porttest.Project {
 	return &porttest.Project{
 		Roles:  store,
 		Files:  map[string][]byte{"go.mod": []byte("module example.test/m\n"), "a/a.go": []byte("package a\n")},
-		Render: project.ConfigurationWithoutNPMLock,
+		Render: renderGoOnly,
 	}
 }
 

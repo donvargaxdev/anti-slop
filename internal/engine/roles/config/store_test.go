@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/donvargaxdev/anti-slop/internal/engine/roles/config"
@@ -136,10 +137,10 @@ func TestSaveStopsWhenInterruptedBeforePublishing(t *testing.T) {
 }
 
 // restrict sets the mode of path for the test, skipping it where a mode
-// restricts nobody.
+// restricts nobody: root, and Windows, whose access is not set by file modes.
 func restrict(t *testing.T, path string, mode os.FileMode) {
 	t.Helper()
-	if os.Geteuid() == 0 {
+	if os.Geteuid() == 0 || runtime.GOOS == "windows" {
 		t.Skip("the user is not restricted by file modes")
 	}
 	if err := os.Chmod(path, mode); err != nil {
