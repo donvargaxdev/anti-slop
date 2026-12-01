@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/donvargaxdev/anti-slop/internal/cli"
+	rolesconfig "github.com/donvargaxdev/anti-slop/internal/engine/roles/config"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/command"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/domain"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
@@ -107,6 +108,9 @@ func TestProjectContract(t *testing.T) {
 			t.Run("blocked npm lock directory", func(t *testing.T) { checkBlockedNPMLockDirectory(t, open) })
 			t.Run("blocked npm sidecar directory", func(t *testing.T) { checkBlockedNPMSidecarDirectory(t, open) })
 			t.Run("unselected npm lock directory", func(t *testing.T) { checkUnselectedNPMLockDirectory(t, open) })
+			t.Run("import policy follows the roles", func(t *testing.T) { checkPolicyFollowsRoles(t, open) })
+			t.Run("import policy without a go.mod", func(t *testing.T) { checkPolicyOfAProjectWithoutAGoMod(t, open) })
+			t.Run("import policy of someone else's", func(t *testing.T) { checkForeignPolicy(t, open) })
 		})
 	}
 }
@@ -419,7 +423,7 @@ func diskFixture(t *testing.T, sources map[string][]byte) fixture {
 		}
 	}
 	t.Chdir(root)
-	return fixture{project.Disk{}, func() projectState {
+	return fixture{project.Disk{Roles: rolesconfig.Store{}}, func() projectState {
 		files := make(map[string]string)
 		err := fs.WalkDir(os.DirFS(root), ".", func(name string, entry fs.DirEntry, err error) error {
 			if err != nil || name == "." {
@@ -485,5 +489,77 @@ func checkPackages(t *testing.T, open func(*testing.T, map[string][]byte) fixtur
 	cancel()
 	if _, failure := p.Packages(ctx); failure != (port.Cancelled{}) {
 		t.Errorf("Packages with a done context = %v, want Cancelled", failure)
+	}
+}
+
+const policyFile = ".anti-slop/go-arch-lint.yml"
+const policyHeader = "# Written by anti-slop init from the roles in anti-slop.yaml. Edit them there.\n"
+
+func initRoles(t *testing.T, p port.Project, roles ...string) port.Failure {
+	t.Helper()
+	_, failure := domain.Run(t.Context(), p, domain.Request{Roles: roles})
+	return failure
+}
+
+func checkPolicyFollowsRoles(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	p := open(t, map[string][]byte{"go.mod": []byte("module example.invalid/m\n"), "a/a.go": nil, "b/b.go": nil})
+	run := func(roles ...string) string {
+		t.Helper()
+		if failure := initRoles(t, p, roles...); failure != nil {
+			t.Fatal(failure)
+		}
+		return p.snapshot().files[policyFile]
+	}
+	if got := run(); got != "" {
+		t.Errorf("no roles wrote %q", got)
+	}
+	first := run("slices:a=a")
+	if !strings.HasPrefix(first, policyHeader) || !strings.Contains(first, "\"slice-a\":\n    in:\n      - \"a\"\n") {
+		t.Fatalf("the policy is %q, want init's header and slice-a over a", first)
+	}
+	if again := run("slices:a=a"); again != first {
+		t.Errorf("the same roles rewrote the policy as %q", again)
+	}
+	if second := run("slices:a=b"); !strings.Contains(second, "\"slice-a\":\n    in:\n      - \"b\"\n") || second == first {
+		t.Errorf("new roles left the policy as %q", second)
+	}
+	if got := run("slices:a=nothing"); got != "" {
+		t.Errorf("roles without a package left the policy as %q", got)
+	}
+	if _, present := p.snapshot().files[policyFile]; present {
+		t.Error("roles without a package left the policy file")
+	}
+	for name := range p.snapshot().files {
+		if strings.Contains(name, ".anti-slop-") {
+			t.Errorf("configuration left the staging file %s", name)
+		}
+	}
+}
+
+func checkPolicyOfAProjectWithoutAGoMod(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	ours := policyHeader + "version: 3\n"
+	p := open(t, map[string][]byte{"a/a.go": nil, policyFile: []byte(ours)})
+	if failure := initRoles(t, p, "cmd=a"); failure != nil {
+		t.Fatal(failure)
+	}
+	if got := p.snapshot().files[policyFile]; got != ours {
+		t.Errorf("a project without a go.mod changed the policy to %q", got)
+	}
+}
+
+func checkForeignPolicy(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	const owned = "version: 3\n"
+	p := open(t, map[string][]byte{"go.mod": []byte("module example.invalid/m\n"), "a/a.go": nil, policyFile: []byte(owned)})
+	before := p.snapshot()
+	assertConfigurationFailure(t, initRoles(t, p, "slices:a=a"), policyFile+" already exists")
+	assertSnapshot(t, p, before)
+	if failure := initRoles(t, p); failure != nil {
+		t.Fatalf("init without roles beside someone else's policy: %v", failure)
+	}
+	if got := p.snapshot().files[policyFile]; got != owned {
+		t.Errorf("init changed a policy it did not write to %q", got)
 	}
 }

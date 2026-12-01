@@ -56,6 +56,7 @@ type initResult struct {
 	OK     bool
 	Roles  *struct {
 		Declared bool
+		Imports  bool
 		Packages []struct{ Package, Role, Slice string }
 	}
 	Problems []struct{ Rule, Message string }
