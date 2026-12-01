@@ -375,6 +375,21 @@ func TestInitRolesRefusals(t *testing.T) {
 			t.Errorf("%s: init changed a configuration it refused", name)
 		}
 	}
+	for name, tc := range map[string]struct{ config, want string }{
+		"comment only":         {"# nothing here\n", "holds no document"},
+		"bare document marker": {"---\n", "the document: is not a mapping"},
+		"marker with comment":  {"--- # nothing\n", "the document: is not a mapping"},
+		"marker and end":       {"---\n...\n", "the document: is not a mapping"},
+	} {
+		project := rolesProject(t, map[string]string{"anti-slop.yaml": tc.config})
+		result, code := initRoles(t, bin, project)
+		if code != 82 || len(result.Problems) == 0 || !strings.Contains(result.Problems[0].Message, tc.want) {
+			t.Errorf("%s: init exited %d with %+v, want 82 saying %q", name, code, result.Problems, tc.want)
+		}
+		if got := readProjectFile(t, project, "anti-slop.yaml"); got != tc.config {
+			t.Errorf("%s: init changed a configuration it refused", name)
+		}
+	}
 	project := rolesProject(t, map[string]string{"anti-slop.yaml": "version: 1\nx: 1\ngo:\n  y: 2\n  module: 3\n"})
 	if result, _ := initRoles(t, bin, project); len(result.Problems) != 1 ||
 		strings.Count(result.Problems[0].Message, "is not a key of the format") != 2 ||
