@@ -85,7 +85,7 @@ Feature: Initialize lint configuration
     And its JSON output reports the roles flag "declared" as false
     And its JSON output reports the roles flag "imports" as false
 
-  @wip @init @ID-INIT-11
+  @init @ID-INIT-11
   Scenario: Write coverage floors for the declared roles of a Go module
     Given the file "go.mod" contains "module example.invalid/m"
     And the file "fixture.go" contains "package fixture"
@@ -93,7 +93,7 @@ Feature: Initialize lint configuration
     Then it exits with code 0
     And its standard output says "Coverage floors: .testcoverage.yml holds each package of a declared role to its own floor of 80%"
 
-  @wip @init @ID-INIT-12
+  @init @ID-INIT-12
   Scenario: Write no coverage floors for a Go project without a module
     Given the file "fixture.go" contains "package fixture"
     When anti-slop runs with "init --roles slices:main=."
@@ -103,7 +103,7 @@ Feature: Initialize lint configuration
     Then it exits with code 0
     And its JSON output reports the roles flag "floors" as false
 
-  @wip @init @ID-INIT-13
+  @init @ID-INIT-13
   Scenario: Keep the coverage floors report-only until roles are declared
     Given the file "go.mod" contains "module example.invalid/m"
     And the file "fixture.go" contains "package fixture"

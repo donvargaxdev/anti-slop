@@ -14,6 +14,14 @@ plugin under `.anti-slop/go/`. Init refuses to replace a generated file whose co
 so to take these, delete the generated files of the earlier init and run it again, then run
 `mise install --locked`. Read `docs/init.md` for the roles that turn the rules on.
 
+## Coverage floors for a Go module
+
+For a project with a `go.mod`, `anti-slop init` now also writes `.testcoverage.yml`, `.anti-slop/coverage.sh`,
+a `coverage` task and the pinned go-test-coverage in `mise.toml` and `mise.lock`. Init refuses to replace
+a generated file whose contents differ, so to take them, delete the generated `mise.toml` and `mise.lock`
+of the earlier init and run it again, then run `mise install --locked`. An existing `.testcoverage.yml` is
+merged, never replaced. Read `docs/init.md` for the roles that turn the floors on.
+
 ## Repository tools and releases
 
 Read the current branch's configuration and tool comments before moving a pin. Preserve verified

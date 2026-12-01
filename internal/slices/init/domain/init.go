@@ -28,7 +28,10 @@ type Report struct {
 	Declared bool
 	// Imports is whether init wrote the import rules of the declared roles:
 	// the project has a go.mod and a package with a role or an owner.
-	Imports  bool
+	Imports bool
+	// Floors is whether init wrote the coverage floors of the declared roles:
+	// the project has a go.mod and a package with a role or an owner.
+	Floors   bool
 	Packages []Package
 }
 
@@ -73,6 +76,8 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 	if gomod != nil {
 		layers = roles.Layering(merged, dirs)
 		stacks.Layers = &layers
+		floors := roles.Floors(merged)
+		stacks.Floors = &floors
 	}
 	if failure := project.Configure(ctx, stacks); failure != nil {
 		return Report{}, failure
@@ -84,6 +89,9 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 	for _, dir := range dirs {
 		a := roles.Assign(merged, dir)
 		report.Packages = append(report.Packages, Package{Dir: dir, Role: a.Role, Slice: a.Slice})
+		if gomod != nil && (a.Role != "" || a.Slice != "") {
+			report.Floors = true
+		}
 	}
 	return report, nil
 }
