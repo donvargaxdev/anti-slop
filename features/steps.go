@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/cucumber/godog"
@@ -168,6 +169,7 @@ func Initialize(sc *godog.ScenarioContext, d Driver) {
 	sc.Step(`^its JSON output gives the subject "([^"]*)" as "([^"]*)"$`, w.jsonGivesSubject)
 	sc.Step(`^its JSON output names the problem "([^"]*)"$`, w.jsonNamesProblem)
 	sc.Step(`^its JSON output gives the stamped version and commit$`, w.jsonGivesBuild)
+	sc.Step(`^its JSON output reports the roles flag "([^"]*)" as (true|false)$`, w.jsonReportsRolesFlag)
 	sc.Step(`^its standard output is one line$`, w.stdoutIsOneLine)
 
 	sc.Step(`^the file "([^"]*)" holds:$`, func(name string, doc *godog.DocString) error {
@@ -318,6 +320,22 @@ func (w *world) jsonGivesSubject(key, value string) error {
 		}
 	}
 	return fmt.Errorf("no problem of the JSON output has %s %q\n%s", key, value, w.report())
+}
+
+// jsonReportsRolesFlag is whether the roles object of the JSON output holds
+// the key, and holds it as the boolean the scenario names. A missing key is a
+// failure, so a flag the command does not report yet cannot pass as false.
+func (w *world) jsonReportsRolesFlag(key, want string) error {
+	object, err := w.json()
+	if err != nil {
+		return err
+	}
+	roles, _ := object["roles"].(map[string]any)
+	got, ok := roles[key].(bool)
+	if !ok || strconv.FormatBool(got) != want {
+		return fmt.Errorf("the roles object of the JSON output has %s %v, not %s\n%s", key, roles[key], want, w.report())
+	}
+	return nil
 }
 
 // jsonGivesBuild is whether the success object of version --json is schema

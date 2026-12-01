@@ -76,3 +76,25 @@ type Config struct {
 	Version int
 	Go      Go
 }
+
+// Component is a group of package directories that share an owner: the packages
+// of one slice, or the unowned packages of one role. A check that judges
+// imports reads the components, never the globs they came from.
+type Component struct {
+	// Name is "slice-<name>" for the packages a slice owns and "role-<name>"
+	// for the unowned packages of a role.
+	Name string
+	// Dirs are the package directories, from the project's root, sorted.
+	Dirs []string
+	// MayImport names the components these packages may import, itself
+	// included. Every project package of another component is forbidden,
+	// except where Any is set.
+	MayImport []string
+	// Any is whether the packages may import every package of the project.
+	Any bool
+}
+
+// Layers is the owner-scoped import policy of a project's declared roles.
+type Layers struct {
+	Components []Component
+}

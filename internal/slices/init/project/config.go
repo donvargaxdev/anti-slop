@@ -9,10 +9,12 @@ import (
 	"fmt"
 	"strings"
 
+	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
 	"github.com/donvargaxdev/anti-slop/internal/rules/comments"
 	"github.com/donvargaxdev/anti-slop/internal/rules/conditions"
 	"github.com/donvargaxdev/anti-slop/internal/rules/funclen"
 	"github.com/donvargaxdev/anti-slop/internal/rules/recursion"
+	"github.com/donvargaxdev/anti-slop/internal/rules/suppressions"
 	"github.com/donvargaxdev/anti-slop/internal/rules/unitslast"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
@@ -30,7 +32,7 @@ var pluginModule []byte
 var pluginChecksums []byte
 
 //go:embed templates/plugin.go.txt
-var pluginSource []byte
+var pluginSource string
 
 //go:embed templates/LICENSE
 var pluginLicense []byte
@@ -129,7 +131,10 @@ func render(generated files, stacks port.Stacks, lock string) {
 	runners := "runner:\n"
 	if stacks.Go {
 		runners += goRunner
-		addGo(generated)
+		addGo(generated, stacks.Layers)
+	}
+	if stacks.Layers != nil {
+		runners += layerRunner
 	}
 	if stacks.TypeScript {
 		manifest += typeScriptTools
@@ -146,12 +151,30 @@ func render(generated files, stacks port.Stacks, lock string) {
 	generated[".reviewdog.yml"] = []byte(runners)
 }
 
-func addGo(f files) {
+// plugin is the plugin's source. A line that ends in the marker registers a rule
+// only a project with import rules gets: it is kept, without the marker, when
+// layers is true and left out otherwise.
+func plugin(layers bool) []byte {
+	const marker = " // layers"
+	var out strings.Builder
+	for line := range strings.Lines(pluginSource) {
+		kept, marked := strings.CutSuffix(line, marker+"\n")
+		switch {
+		case !marked:
+			out.WriteString(line)
+		case layers:
+			out.WriteString(kept + "\n")
+		}
+	}
+	return []byte(out.String())
+}
+
+func addGo(f files, layers *rolesport.Layers) {
 	f[".golangci.yml"] = golangciConfig
 	f[".custom-gcl.yml"] = customGCLConfig
 	f[".anti-slop/go/go.mod"] = pluginModule
 	f[".anti-slop/go/go.sum"] = pluginChecksums
-	f[".anti-slop/go/plugin.go"] = pluginSource
+	f[".anti-slop/go/plugin.go"] = plugin(layers != nil)
 	f[".anti-slop/go/LICENSE"] = pluginLicense
 	f[".anti-slop/go/comments/comments.go"] = []byte(comments.Source)
 	f[".anti-slop/go/conditions/conditions.go"] = []byte(conditions.Source)
@@ -159,4 +182,11 @@ func addGo(f files) {
 	f[".anti-slop/go/funclen/cases.go"] = []byte(funclen.CasesSource)
 	f[".anti-slop/go/recursion/recursion.go"] = []byte(recursion.Source)
 	f[".anti-slop/go/unitslast/unitslast.go"] = []byte(unitslast.Source)
+	if layers == nil {
+		return
+	}
+	f[".anti-slop/go/suppressions/suppressions.go"] = []byte(suppressions.Source)
+	if len(layers.Components) > 0 {
+		f[port.LayerFile] = renderLayers(*layers)
+	}
 }

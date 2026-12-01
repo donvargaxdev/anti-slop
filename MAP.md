@@ -83,8 +83,17 @@ test command. Add an entry for each slice or domain; say where to look, not what
 - Roles: the declaration, globs and merge are `internal/engine/roles/domain`, `anti-slop.yaml` is read and
   written by `internal/engine/roles/config` behind the port in `roles/port` (fake and contract in
   `port/porttest`), and `features/init_roles_test.go` runs `TestInitDeclaredGoRoles` over the binary.
+- The import rules are `roles/domain/layers.go` (the policy), `init/project/layers.go` (go-arch-lint's
+  file) and `features/init_layers_test.go`, which runs `TestInitGoLayerRules` over the binary.
 - The CLI behavior is in `features/init.feature`. Use `sh tools/check-init-fixture.sh` for the
   executable fixture with locked tools and Git history.
+
+## Suppressions rule
+
+- Start with `internal/rules/suppressions/suppressions.go` and its catch and leave fixtures.
+- The command is `internal/slices/suppressions/command`, bound like `conditions`.
+- Scenarios are in `features/suppressions.feature`.
+- Run `go test ./internal/rules/suppressions/... ./cmd/anti-slop -run 'Suppressions'`.
 
 ## New tools rule
 

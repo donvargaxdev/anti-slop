@@ -144,7 +144,7 @@ func TestRunWithNoArgumentsPrintsTheHelpAndSucceeds(t *testing.T) {
 	if code := run(t.Context(), nil, &stdout, &stderr, diskAdapters()); code != 0 {
 		t.Fatalf("run with no arguments returned %d, want 0", code)
 	}
-	for _, want := range []string{"comments", "conditions", "funclen", "recursion", "version", "completion"} {
+	for _, want := range []string{"comments", "conditions", "funclen", "recursion", "suppressions", "version", "completion"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Errorf("the help does not name %q\n%s", want, stdout.String())
 		}
@@ -193,7 +193,7 @@ func TestRunOfCompleteAnswersFromTheModelWithoutRunningACommand(t *testing.T) {
 	if code := run(t.Context(), []string{"__complete", ""}, &stdout, &stderr, diskAdapters()); code != 0 {
 		t.Fatalf("run of __complete returned %d, want 0", code)
 	}
-	for _, want := range []string{"comments", "conditions", "funclen", "recursion", "version", "completion"} {
+	for _, want := range []string{"comments", "conditions", "funclen", "recursion", "suppressions", "version", "completion"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Errorf("__complete does not offer %q\n%s", want, stdout.String())
 		}

@@ -14,6 +14,7 @@ The analyzers print findings with source locations.
 | `conditions` | Long compound `if` and `for` conditions |
 | `funclen` | Go function bodies longer than 70 lines |
 | `recursion` | Direct recursion and short call cycles |
+| `suppressions` | `//nolint` comments that switch off the import rules |
 
 Scripts that used `anti-slop count` need a replacement for line and word counts.
 See the [count migration guide](docs/upgrading.md#removal-of-anti-slop-count).

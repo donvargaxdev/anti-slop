@@ -69,6 +69,10 @@ over `cases` with one assertion, the two literal brace lines and the three loop
 lines give five counted lines. Add 65 setup lines and the body passes at 70.
 Add one more setup line and the rule reports 71.
 
+`anti-slop suppressions` reports a `//nolint:depguard` comment, or a `//nolint` that names
+no linter or `all`, in the syntax adapter `comments` uses. It prints `path:line:col: suppressions: <reason>`
+and exits 0 on findings. The generated plugin registers it for a project with a `go.mod`.
+
 Around them:
 
 - `internal/cli` is the UI every slice shares. It imports nothing of the project's: it turns

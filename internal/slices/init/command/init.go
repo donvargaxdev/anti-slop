@@ -27,6 +27,7 @@ type assignment struct {
 
 type rolesReport struct {
 	Declared bool         `json:"declared"`
+	Imports  bool         `json:"imports"`
 	Packages []assignment `json:"packages"`
 }
 
@@ -51,7 +52,7 @@ func (c CLI) printJSON(ui *cli.UI, report domain.Report) int {
 		Roles  *rolesReport `json:"roles,omitempty"`
 	}{Schema: 1, OK: true}
 	if report.Go {
-		out.Roles = &rolesReport{Declared: report.Declared, Packages: []assignment{}}
+		out.Roles = &rolesReport{Declared: report.Declared, Imports: report.Imports, Packages: []assignment{}}
 		for _, p := range report.Packages {
 			out.Roles.Packages = append(out.Roles.Packages, assignment{p.Dir, p.Role, p.Slice})
 		}
@@ -75,6 +76,11 @@ func printRoles(ui *cli.UI, report domain.Report) int {
 	}
 	for _, p := range report.Packages {
 		if _, err := fmt.Fprintln(ui.Stdout, packageLine(p)); err != nil {
+			return ui.Fail(err, false)
+		}
+	}
+	if report.Imports {
+		if _, err := fmt.Fprintln(ui.Stdout, "Import rules: "+port.LayerFile+" keeps each slice's packages from importing another's."); err != nil {
 			return ui.Fail(err, false)
 		}
 	}

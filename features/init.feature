@@ -51,3 +51,36 @@ Feature: Initialize lint configuration
     When anti-slop runs with "init --json --roles cmd=app"
     Then it exits with code 80
     And its JSON output names the problem "init.roles"
+
+  @init @ID-INIT-08
+  Scenario: Write import rules for the declared roles of a Go module
+    Given the file "go.mod" contains "module example.invalid/m"
+    And the file "fixture.go" contains "package fixture"
+    When anti-slop runs with "init --roles slices:main=."
+    Then it exits with code 0
+    And its standard output says "Import rules: .anti-slop/go-arch-lint.yml"
+
+  @init @ID-INIT-09
+  Scenario: Write no import rules for a Go project without a module
+    Given the file "fixture.go" contains "package fixture"
+    When anti-slop runs with "init --roles slices:main=."
+    Then it exits with code 0
+    And its standard output lists ".: role slices, slice main"
+    And its standard output does not say "Import rules"
+    When anti-slop runs with "init --json --roles slices:main=."
+    Then it exits with code 0
+    And its JSON output reports the roles flag "declared" as true
+    And its JSON output reports the roles flag "imports" as false
+
+  @init @ID-INIT-10
+  Scenario: Keep the import rules report-only until roles are declared
+    Given the file "go.mod" contains "module example.invalid/m"
+    And the file "fixture.go" contains "package fixture"
+    When anti-slop runs with "init"
+    Then it exits with code 0
+    And its standard output says "No roles are declared in anti-slop.yaml, so role-based rules only report."
+    And its standard output does not say "Import rules"
+    When anti-slop runs with "init --json"
+    Then it exits with code 0
+    And its JSON output reports the roles flag "declared" as false
+    And its JSON output reports the roles flag "imports" as false

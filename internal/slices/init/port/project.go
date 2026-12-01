@@ -9,6 +9,26 @@ import (
 
 type Stacks struct {
 	Go, TypeScript, Prose bool
+	// Layers is set for a project with a go.mod and nil for any other, which
+	// gets no import rules. Its components are empty until the project
+	// declares a role or a slice.
+	Layers *rolesport.Layers
+}
+
+// LayerFile is the import policy init writes from the declared roles. It is
+// wholly init's: a later init replaces it when the roles change, and removes it
+// when they no longer give any rule, but only while it begins with LayerHeader,
+// so a file someone else wrote is refused when there are rules to write, and
+// left alone when there are none.
+const LayerFile = ".anti-slop/go-arch-lint.yml"
+
+// LayerHeader is the first line of a LayerFile that init wrote.
+const LayerHeader = "# Written by anti-slop init from the roles in anti-slop.yaml. Edit them there.\n"
+
+// Regenerable is whether init may replace the existing file called name,
+// holding existing, with a newer generated one.
+func Regenerable(name string, existing []byte) bool {
+	return name == LayerFile && strings.HasPrefix(string(existing), LayerHeader)
 }
 
 type Project interface {

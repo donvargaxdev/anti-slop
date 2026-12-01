@@ -70,7 +70,22 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if err != nil {
 		return classify(ctx, err)
 	}
-	return classify(ctx, save(ctx, root, generated))
+	owned := policy{data: take(generated, port.LayerFile), wanted: stacks.Layers != nil}
+	if _, err := plan(root, port.LayerFile, owned); err != nil {
+		return classify(ctx, err)
+	}
+	if err := save(ctx, root, generated); err != nil {
+		return classify(ctx, err)
+	}
+	return classify(ctx, refresh(ctx, root, port.LayerFile, owned))
+}
+
+// take removes the file called name from generated and returns its contents,
+// nil when generated has none.
+func take(generated files, name string) []byte {
+	data := generated[name]
+	delete(generated, name)
+	return data
 }
 
 func classify(ctx context.Context, err error) port.Failure {
@@ -90,6 +105,7 @@ type configurationRoot interface {
 	OpenFile(string, int, fs.FileMode) (*os.File, error)
 	Remove(string) error
 	Link(string, string) error
+	Rename(string, string) error
 }
 
 func save(ctx context.Context, root configurationRoot, generated files) error {
@@ -163,21 +179,107 @@ func identical(root configurationRoot, name string, data []byte) (bool, error) {
 	return false, fmt.Errorf("%s already exists and differs from the generated file", name)
 }
 
-func publish(root configurationRoot, name string, data []byte) error {
+// stage writes data to a new file beside name and returns its path. The file
+// is the caller's to move or remove.
+func stage(root configurationRoot, name string, data []byte) (string, error) {
 	dir := path.Dir(name)
 	if err := root.MkdirAll(dir, 0o750); err != nil {
-		return err
+		return "", err
 	}
 	temp := path.Join(dir, ".anti-slop-"+rand.Text())
 	f, err := root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
+		return "", err
+	}
+	_, writeErr := f.Write(data)
+	if err := errors.Join(writeErr, f.Close()); err != nil {
+		return "", errors.Join(err, root.Remove(temp))
+	}
+	return temp, nil
+}
+
+// change is what writing a generated file has to do.
+type change int
+
+const (
+	keep change = iota
+	create
+	replace
+	remove
+)
+
+// policy is what init holds for the file it owns: the generated contents, nil
+// when the roles give none, and whether the project has import rules at all.
+type policy struct {
+	data   []byte
+	wanted bool
+}
+
+// plan is what writing the policy file called name has to do. A file init
+// wrote earlier is replaced as a whole, or removed once the roles give no
+// rules. One it did not write is refused when there are rules to write, as
+// is any other that differs, and is left alone when there are none.
+func plan(root configurationRoot, name string, p policy) (change, error) {
+	if p.data == nil && !p.wanted {
+		return keep, nil
+	}
+	if err := checkParents(root, name); err != nil {
+		return keep, err
+	}
+	existing, err := root.ReadFile(name)
+	ours := port.Regenerable(name, existing)
+	switch {
+	case errors.Is(err, fs.ErrNotExist) && p.data != nil:
+		return create, nil
+	case errors.Is(err, fs.ErrNotExist):
+		return keep, nil
+	case err != nil:
+		return keep, err
+	case p.data == nil && ours:
+		return remove, nil
+	case p.data == nil, bytes.Equal(existing, p.data):
+		return keep, nil
+	case !ours:
+		return keep, fmt.Errorf("%s already exists and differs from the generated file", name)
+	}
+	return replace, nil
+}
+
+func refresh(ctx context.Context, root configurationRoot, name string, p policy) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	action, err := plan(root, name, p)
+	switch {
+	case err != nil || action == keep:
+		return err
+	case action == remove:
+		return root.Remove(name)
+	case action == create:
+		return publish(root, name, p.data)
+	}
+	return overwrite(root, name, p.data)
+}
+
+// overwrite replaces name with data by renaming a staged file over it, so an
+// interrupted write leaves the old file whole rather than a truncated one.
+func overwrite(root configurationRoot, name string, data []byte) error {
+	temp, err := stage(root, name, data)
+	if err != nil {
+		return err
+	}
+	if err := root.Rename(temp, name); err != nil {
+		return errors.Join(err, root.Remove(temp))
+	}
+	return nil
+}
+
+func publish(root configurationRoot, name string, data []byte) error {
+	temp, err := stage(root, name, data)
+	if err != nil {
 		return err
 	}
 	defer func() { _ = root.Remove(temp) }()
-	_, writeErr := f.Write(data)
-	if err := errors.Join(writeErr, f.Close()); err != nil {
-		return err
-	}
 	if err := root.Link(temp, name); errors.Is(err, fs.ErrExist) {
 		_, err := identical(root, name, data)
 		return err
