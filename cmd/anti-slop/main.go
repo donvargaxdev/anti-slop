@@ -20,6 +20,7 @@ import (
 	conditionsrule "github.com/donvargaxdev/anti-slop/internal/rules/conditions"
 	funclenrule "github.com/donvargaxdev/anti-slop/internal/rules/funclen"
 	recursionrule "github.com/donvargaxdev/anti-slop/internal/rules/recursion"
+	suppressionsrule "github.com/donvargaxdev/anti-slop/internal/rules/suppressions"
 	comments "github.com/donvargaxdev/anti-slop/internal/slices/comments/command"
 	commentsloader "github.com/donvargaxdev/anti-slop/internal/slices/comments/loader"
 	conditions "github.com/donvargaxdev/anti-slop/internal/slices/conditions/command"
@@ -31,6 +32,7 @@ import (
 	toolgit "github.com/donvargaxdev/anti-slop/internal/slices/new-tools/gitrepo"
 	toolport "github.com/donvargaxdev/anti-slop/internal/slices/new-tools/port"
 	recursion "github.com/donvargaxdev/anti-slop/internal/slices/recursion/command"
+	suppressions "github.com/donvargaxdev/anti-slop/internal/slices/suppressions/command"
 	unitslast "github.com/donvargaxdev/anti-slop/internal/slices/unitslast/command"
 	unitslastloader "github.com/donvargaxdev/anti-slop/internal/slices/unitslast/loader"
 	"github.com/donvargaxdev/anti-slop/internal/version"
@@ -47,16 +49,17 @@ type commandLine struct {
 	// and no environment variable.
 	ShowVersion kong.VersionFlag `name:"version" help:"Print the version and the commit it was built from, and exit."`
 
-	Comments   comments.CLI   `cmd:"" help:"Report the Go comments that no tool reads."`
-	Conditions conditions.CLI `cmd:"" help:"Report long compound if and for conditions."`
-	Recursion  recursion.CLI  `cmd:"" help:"Report direct and short Go recursion cycles."`
-	Funclen    funclen.CLI    `cmd:"" help:"Report Go function bodies longer than 70 lines."`
-	Init       initialize.CLI `cmd:"" help:"Write lint configuration for the stacks in the current directory."`
-	NewTools   newtools.CLI   `cmd:"" name:"new-tools" help:"Report added programs without an upstream-tools decision record."`
-	Unitslast  unitslast.CLI  `cmd:"" help:"Report Go declarations with a leading unit or qualifier."`
-	Version    cli.Version    `cmd:"" help:"Print the version and the commit it was built from."`
-	Completion cli.Completion `cmd:"" help:"Print a shell completion script."`
-	Complete   struct{}       `cmd:"" name:"__complete" hidden:""`
+	Comments     comments.CLI     `cmd:"" help:"Report the Go comments that no tool reads."`
+	Conditions   conditions.CLI   `cmd:"" help:"Report long compound if and for conditions."`
+	Recursion    recursion.CLI    `cmd:"" help:"Report direct and short Go recursion cycles."`
+	Suppressions suppressions.CLI `cmd:"" help:"Report //nolint comments that suppress the import rules."`
+	Funclen      funclen.CLI      `cmd:"" help:"Report Go function bodies longer than 70 lines."`
+	Init         initialize.CLI   `cmd:"" help:"Write lint configuration for the stacks in the current directory."`
+	NewTools     newtools.CLI     `cmd:"" name:"new-tools" help:"Report added programs without an upstream-tools decision record."`
+	Unitslast    unitslast.CLI    `cmd:"" help:"Report Go declarations with a leading unit or qualifier."`
+	Version      cli.Version      `cmd:"" help:"Print the version and the commit it was built from."`
+	Completion   cli.Completion   `cmd:"" help:"Print a shell completion script."`
+	Complete     struct{}         `cmd:"" name:"__complete" hidden:""`
 }
 
 // main makes the context every command's work runs under, and has
@@ -80,26 +83,28 @@ func main() {
 // porttest's fakes (scenarios_test.go), and TestEveryPortIsBoundOnDiskAndInProcess
 // holds both to every field, so a new port is bound in each before it passes.
 type adapters struct {
-	Comments    checking.Checker
-	Recursion   checking.Checker
-	Conditions  checking.Checker
-	Funclen     checking.Checker
-	Project     initport.Project
-	ToolChanges toolport.Changes
-	Unitslast   checking.Checker
+	Comments     checking.Checker
+	Recursion    checking.Checker
+	Conditions   checking.Checker
+	Funclen      checking.Checker
+	Project      initport.Project
+	ToolChanges  toolport.Changes
+	Unitslast    checking.Checker
+	Suppressions checking.Checker
 }
 
 // diskAdapters is every port bound to the real adapter.
 func diskAdapters() adapters {
 	typed := loader.Checker{}
 	return adapters{
-		Comments:    commentsloader.Checker{},
-		Recursion:   typed.WithAnalyzer(recursionrule.Analyzer),
-		Conditions:  commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
-		Funclen:     commentsloader.Checker{Report: commentsloader.ReportSources(funclenrule.Analyzer)},
-		Project:     initproject.Disk{Roles: rolesconfig.Store{}},
-		ToolChanges: toolgit.Repository{},
-		Unitslast:   unitslastloader.Checker{},
+		Comments:     commentsloader.Checker{},
+		Recursion:    typed.WithAnalyzer(recursionrule.Analyzer),
+		Conditions:   commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
+		Funclen:      commentsloader.Checker{Report: commentsloader.ReportSources(funclenrule.Analyzer)},
+		Project:      initproject.Disk{Roles: rolesconfig.Store{}},
+		ToolChanges:  toolgit.Repository{},
+		Unitslast:    unitslastloader.Checker{},
+		Suppressions: commentsloader.Checker{Report: commentsloader.ReportSources(suppressionsrule.Analyzer)},
 	}
 }
 
@@ -149,6 +154,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, a adapter
 		return c.Comments.Run(ctx, ui, comments.Handler{Checker: a.Comments})
 	case "conditions":
 		return c.Conditions.Run(ctx, ui, conditions.Handler{Checker: a.Conditions})
+	case "suppressions":
+		return c.Suppressions.Run(ctx, ui, suppressions.Handler{Checker: a.Suppressions})
 	case "recursion":
 		ui.Classifiers = []cli.Classifier{c.Recursion.Classify}
 		return c.Recursion.Run(ctx, ui, recursion.Handler{Checker: a.Recursion})

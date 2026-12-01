@@ -1,0 +1,58 @@
+package project
+
+import (
+	"encoding/json"
+	"strings"
+
+	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
+)
+
+// layerRunner is the Reviewdog runner of the import policy. Until a role is
+// declared there is no policy file and the runner only says so.
+const layerRunner = `  go-arch-lint:
+    cmd: >-
+      if test -f ` + port.LayerFile + `;
+      then go-arch-lint check --arch-file ` + port.LayerFile + ` --project-path . --output-color=false;
+      else echo "No roles are declared in anti-slop.yaml, so role-based rules only report." >&2;
+      fi
+    errorformat: ["Component %m in %f:%l"]
+`
+
+// renderLayers is the go-arch-lint configuration of layers: a component for
+// each owner and the components each may import. Imports of other modules are
+// allowed, and init's own folder is not a part of the project.
+func renderLayers(layers rolesport.Layers) []byte {
+	var b strings.Builder
+	b.WriteString(port.LayerHeader)
+	b.WriteString("version: 3\nworkdir: .\nallow:\n  depOnAnyVendor: true\n")
+	b.WriteString("exclude:\n  - " + quote(".anti-slop") + "\n")
+	b.WriteString("components:\n")
+	for _, c := range layers.Components {
+		b.WriteString("  " + quote(c.Name) + ":\n    in:\n")
+		writeList(&b, "      ", c.Dirs)
+	}
+	b.WriteString("deps:\n")
+	for _, c := range layers.Components {
+		b.WriteString("  " + quote(c.Name) + ":\n")
+		if c.Any {
+			b.WriteString("    anyProjectDeps: true\n")
+			continue
+		}
+		b.WriteString("    mayDependOn:\n")
+		writeList(&b, "      ", c.MayImport)
+	}
+	return []byte(b.String())
+}
+
+func writeList(b *strings.Builder, indent string, items []string) {
+	for _, item := range items {
+		b.WriteString(indent + "- " + quote(item) + "\n")
+	}
+}
+
+// quote is s as a YAML double-quoted string, which reads the escapes of JSON.
+func quote(s string) string {
+	out, _ := json.Marshal(s)
+	return string(out)
+}

@@ -8,6 +8,7 @@ import (
 	"github.com/donvargaxdev/anti-slop-lint/conditions"
 	"github.com/donvargaxdev/anti-slop-lint/funclen"
 	"github.com/donvargaxdev/anti-slop-lint/recursion"
+	"github.com/donvargaxdev/anti-slop-lint/suppressions" // layers
 	"github.com/donvargaxdev/anti-slop-lint/unitslast"
 )
 
@@ -25,6 +26,7 @@ func (lint) BuildAnalyzers() ([]*analysis.Analyzer, error) {
 		conditions.Analyzer,
 		funclen.Analyzer,
 		recursion.Analyzer,
+		suppressions.Analyzer, // layers
 		unitslast.Analyzer,
 	}, nil
 }

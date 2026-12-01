@@ -50,6 +50,15 @@ var vale = tool{"github:vale-cli/vale", "3.15.2", "vale-cli/vale", []release{
 	{"windows-x64", "vale_3.15.2_Windows_64-bit.zip", "062834458ab700ffb3a9fbb02099762efc9f48a62e1a88b835674d729af03ddc"},
 }}
 
+var goArchLint = tool{"github:fe3dback/go-arch-lint", "1.19.2", "fe3dback/go-arch-lint", []release{
+	{"linux-x64", "go-arch-lint_1.19.2_linux_amd64.tar.gz", "09bbdb8f2e8a578806e20e1dd28dba04b47026e21ae520cdb3157f95d9b2e23b"},
+	{"linux-arm64", "go-arch-lint_1.19.2_linux_arm64.tar.gz", "41f6dea32cfe0cc03ffe5fd1cf7cfb4137f1fe8f183ae0a9139bf96d1bd1a6bf"},
+	{"macos-x64", "go-arch-lint_1.19.2_darwin_amd64.tar.gz", "e2d8e398b41d2b4232bb58cf7d15379438b74a011e0fc51f7931aea2f9beb633"},
+	{"macos-arm64", "go-arch-lint_1.19.2_darwin_arm64.tar.gz", "b5a63ead2d0b04b2e70ea4ac51d4bdab65c47d1d7c0907009ff3741c590a4251"},
+	{"windows-x64", "go-arch-lint_1.19.2_windows_amd64.zip", "2e074e849b847c6700aff4d8f38a288d4cfa4809f36c50ccf6128691e21a819e"},
+	{"windows-arm64", "go-arch-lint_1.19.2_windows_arm64.zip", "3f2d7314eb7a4955a9c9978ee32a1875e032047f5d530e52f18ee0d6222aefd8"},
+}}
+
 const oxlintVersion = "1.92.0"
 const landminesVersion = "0.3.2"
 
@@ -67,6 +76,9 @@ func nativeTools(stacks port.Stacks) []tool {
 	tools := []tool{reviewdog}
 	if stacks.Go {
 		tools = append(tools, golangci)
+	}
+	if stacks.Layers != nil {
+		tools = append(tools, goArchLint)
 	}
 	if stacks.Prose {
 		styles := tool{key: stylesKey, version: "1.37.0"}

@@ -62,9 +62,13 @@ func (p *Project) Configure(ctx context.Context, stacks port.Stacks) port.Failur
 		}
 	}
 	for name, data := range generated {
-		if _, exists := p.Files[name]; !exists {
+		if existing, exists := p.Files[name]; !exists || port.Regenerable(name, existing) {
 			p.Files[name] = bytes.Clone(data)
 		}
+	}
+	if existing, exists := p.Files[port.LayerFile]; exists && stacks.Layers != nil && generated[port.LayerFile] == nil &&
+		port.Regenerable(port.LayerFile, existing) {
+		delete(p.Files, port.LayerFile)
 	}
 	p.Stacks = stacks
 	return nil
@@ -89,7 +93,7 @@ func (p *Project) checkTarget(name string, generated []byte, dirs map[string]boo
 		}
 	}
 	existing, exists := p.Files[name]
-	if dirs[name] || (exists && !bytes.Equal(existing, generated)) {
+	if dirs[name] || (exists && !bytes.Equal(existing, generated) && !port.Regenerable(name, existing)) {
 		return port.Failed{Detail: name + " already exists and differs from the generated file"}
 	}
 	return nil

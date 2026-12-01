@@ -6,6 +6,14 @@ Replace `anti-slop count` calls in scripts with a line and word counter. If you 
 `count --json`, update the script to read the replacement's output. Choose a counter that
 includes a final line without a newline if your inputs need that behavior.
 
+## Import rules for a Go module
+
+For a project with a `go.mod`, `anti-slop init` now writes more: the pinned go-arch-lint in
+`mise.toml` and `mise.lock`, its runner in `.reviewdog.yml`, and the `suppressions` rule in the
+plugin under `.anti-slop/go/`. Init refuses to replace a generated file whose contents differ,
+so to take these, delete the generated files of the earlier init and run it again, then run
+`mise install --locked`. Read `docs/init.md` for the roles that turn the rules on.
+
 ## Repository tools and releases
 
 Read the current branch's configuration and tool comments before moving a pin. Preserve verified

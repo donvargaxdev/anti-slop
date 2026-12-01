@@ -14,3 +14,4 @@ One line per decision record in `docs/decisions/`; a superseded record leaves th
 - [A release can publish a container image through ko, off by default](../decisions/0017-a-release-can-publish-a-container-image-through-goreleaser-s-ko-off-by-default-pinned-attested-and-verified.md)
 - [New tool decisions are checked against committed Git trees](../decisions/0018-new-tool-decisions-are-checked-against-committed-git-trees.md)
 - [Go package roles are declared in anti-slop.yaml or by init flags, never guessed](../decisions/0019-go-package-roles-are-declared-in-anti-slop-yaml-or-by-init-flags-never-guessed.md)
+- [Owner-scoped Go imports are checked by go-arch-lint from the declared roles](../decisions/0020-owner-scoped-go-imports-are-checked-by-go-arch-lint-from-the-declared-roles.md)

@@ -26,6 +26,9 @@ type Package struct {
 type Report struct {
 	Go       bool
 	Declared bool
+	// Imports is whether init wrote the import rules of the declared roles:
+	// the project has a go.mod and a package with a role or an owner.
+	Imports  bool
 	Packages []Package
 }
 
@@ -62,17 +65,22 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 	if problems := roles.Validate(merged); len(problems) > 0 {
 		return Report{}, port.Invalid{Problems: problems}
 	}
+	dirs, failure := project.Packages(ctx)
+	if failure != nil {
+		return Report{}, failure
+	}
+	var layers rolesport.Layers
+	if gomod != nil {
+		layers = roles.Layering(merged, dirs)
+		stacks.Layers = &layers
+	}
 	if failure := project.Configure(ctx, stacks); failure != nil {
 		return Report{}, failure
 	}
 	if failure := store.Save(ctx, merged); failure != nil {
 		return Report{}, roleFailure(failure)
 	}
-	dirs, failure := project.Packages(ctx)
-	if failure != nil {
-		return Report{}, failure
-	}
-	report := Report{Go: true, Declared: roles.Declared(merged)}
+	report := Report{Go: true, Declared: roles.Declared(merged), Imports: len(layers.Components) > 0}
 	for _, dir := range dirs {
 		a := roles.Assign(merged, dir)
 		report.Packages = append(report.Packages, Package{Dir: dir, Role: a.Role, Slice: a.Slice})

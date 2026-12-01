@@ -3,7 +3,7 @@ Feature: Suppressions of the import rules
   rule: one that names depguard and one that names no linter. Each finding occupies one line
   on stdout and the command exits 0.
 
-  @wip @ID-SUPPRESSIONS-01 @binary-only
+  @ID-SUPPRESSIONS-01 @binary-only
   Scenario: suppressions reports a depguard suppression and a blanket nolint
     Given the file "go.mod" holds:
       """
@@ -26,7 +26,7 @@ Feature: Suppressions of the import rules
     And its standard output lists "p.go:5:11: suppressions: a //nolint with no linter named suppresses every rule, the import rules included: name the linter"
     And its error output is empty
 
-  @wip @ID-SUPPRESSIONS-02 @binary-only
+  @ID-SUPPRESSIONS-02 @binary-only
   Scenario: suppressions leaves the suppressions of other linters alone
     Given the file "go.mod" holds:
       """
@@ -47,13 +47,13 @@ Feature: Suppressions of the import rules
     And its standard output is empty
     And its error output is empty
 
-  @wip @ID-SUPPRESSIONS-03
+  @ID-SUPPRESSIONS-03
   Scenario: suppressions refuses package patterns that look like flags
     When anti-slop runs with "suppressions -- -x"
     Then it exits with code 80
     And its error output says "-x"
 
-  @wip @ID-SUPPRESSIONS-04 @binary-only
+  @ID-SUPPRESSIONS-04 @binary-only
   Scenario: suppressions reports when no packages can be loaded
     Given the file "go.mod" holds:
       """

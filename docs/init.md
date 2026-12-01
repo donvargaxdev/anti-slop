@@ -7,7 +7,7 @@ refuses to replace a file with different content. Projects without a supported f
 
 | Stack | Native configuration |
 | --- | --- |
-| Go | `.golangci.yml`, `.custom-gcl.yml`, and the analyzer source and module checksums under `.anti-slop/go/` |
+| Go | `.golangci.yml`, `.custom-gcl.yml`, and the analyzer source and module checksums under `.anti-slop/go/`; with a `go.mod`, `.anti-slop/go-arch-lint.yml` |
 | TypeScript | `oxlintrc.json` extending the pinned landmines plugin |
 | Prose | `.vale.ini` using the pinned ai-tells styles |
 
@@ -33,6 +33,31 @@ are in its generated `go.sum`. [Reviewdog](https://github.com/reviewdog/reviewdo
 [Vale](https://github.com/vale-cli/vale/releases/tag/v3.15.2),
 [ai-tells](https://github.com/tbhb/vale-ai-tells/releases/tag/v1.37.0).
 
+## Import rules for declared roles
+
+A project with a `go.mod` also gets owner-scoped import rules (decision 20). Declare the roles with
+`--roles` or in `anti-slop.yaml` (decision 19). Init writes `.anti-slop/go-arch-lint.yml`, a
+[go-arch-lint](https://github.com/fe3dback/go-arch-lint) configuration with a component for each
+slice and each unowned role. A package a slice owns may import its own slice's packages and
+those no slice owns, and not another slice's. A `cmd` package may import any package, and a package
+no role names is not judged. Edit the roles, not the file: the next init rewrites it, removes it
+when the roles name no package, and refuses a file at that path it did not write.
+
+```sh
+anti-slop init --roles slices:billing=internal/billing/** --roles slices:shipping=internal/shipping
+```
+
+Until a role or a slice is declared there is no policy file. The lint task then prints that no
+roles are declared, finds nothing and succeeds, and no owner is guessed from a path. The
+task reports an import across owners on a changed line, naming both components, like the
+other findings, and still succeeds. A project without a `go.mod` gets none of this.
+
+go-arch-lint is pinned in `mise.toml` and `mise.lock` with the checksum of each archive from its
+[release](https://github.com/fe3dback/go-arch-lint/releases/tag/v1.19.2). The generated golangci-lint
+plugin also holds the `suppressions` rule, which reports a `//nolint:depguard` and a `//nolint`
+that names no linter, the two comments that would hide an import from the check. Run it alone with
+`anti-slop suppressions ./...`.
+
 ## Local lint and pre-commit
 
 Review the generated configuration and trust it in mise. Set the tracked default branch if
@@ -46,6 +71,10 @@ mise install --locked
 mise run lint
 mise generate git-pre-commit --write --task=lint
 ```
+
+To use Git's own configuration hooks (Git 2.54 or later) instead, name the task there:
+`git config set hook.anti-slop.event pre-commit` and
+`git config set hook.anti-slop.command 'mise run lint'`.
 
 The task compares the working tree against the merge base of HEAD and the tracked default
 branch. Reviewdog reports findings on changed lines and returns success for findings. Tool

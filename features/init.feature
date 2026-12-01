@@ -52,7 +52,7 @@ Feature: Initialize lint configuration
     Then it exits with code 80
     And its JSON output names the problem "init.roles"
 
-  @wip @init @ID-INIT-08
+  @init @ID-INIT-08
   Scenario: Write import rules for the declared roles of a Go module
     Given the file "go.mod" contains "module example.invalid/m"
     And the file "fixture.go" contains "package fixture"
@@ -60,7 +60,7 @@ Feature: Initialize lint configuration
     Then it exits with code 0
     And its standard output says "Import rules: .anti-slop/go-arch-lint.yml"
 
-  @wip @init @ID-INIT-09
+  @init @ID-INIT-09
   Scenario: Write no import rules for a Go project without a module
     Given the file "fixture.go" contains "package fixture"
     When anti-slop runs with "init --roles slices:main=."
@@ -72,7 +72,7 @@ Feature: Initialize lint configuration
     And its JSON output reports the roles flag "declared" as true
     And its JSON output reports the roles flag "imports" as false
 
-  @wip @init @ID-INIT-10
+  @init @ID-INIT-10
   Scenario: Keep the import rules report-only until roles are declared
     Given the file "go.mod" contains "module example.invalid/m"
     And the file "fixture.go" contains "package fixture"

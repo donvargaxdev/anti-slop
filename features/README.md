@@ -128,3 +128,4 @@ with the program named as the built binary is.
 | `its JSON output names the problem "…"`                                               | That the object lists a problem with that rule.                  |
 | `its JSON output gives the stamped version and commit`                                | version's object: schema 1, ok, the stamped version and commit.  |
 | `its standard output is one line`                                                     | Exactly one line, as `--json` prints its object.                 |
+| `its JSON output reports the roles flag "…" as true|false`                            | That init's roles object holds the flag, as that boolean.      |
