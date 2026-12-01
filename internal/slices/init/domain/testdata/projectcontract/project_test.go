@@ -97,6 +97,8 @@ func TestProjectContract(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Run("traversal", func(t *testing.T) { checkTraversal(t, open) })
 			t.Run("cancellation", func(t *testing.T) { checkCancellation(t, open) })
+			t.Run("go.mod", func(t *testing.T) { checkGoMod(t, open) })
+			t.Run("packages", func(t *testing.T) { checkPackages(t, open) })
 			t.Run("idempotence", func(t *testing.T) { checkIdempotence(t, open) })
 			t.Run("conflict", func(t *testing.T) { checkConflict(t, open) })
 			t.Run("lock conflict", func(t *testing.T) { checkLockConflict(t, open) })
@@ -450,4 +452,38 @@ func fakeFixture(_ *testing.T, sources map[string][]byte) fixture {
 		}
 		return projectState{files: files, configured: p.Stacks != (port.Stacks{})}
 	}}
+}
+
+func checkGoMod(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	none := open(t, map[string][]byte{"fixture.go": nil})
+	if data, failure := none.GoMod(t.Context()); data != nil || failure != nil {
+		t.Errorf("GoMod without a go.mod = %q, %v, want nil and no failure", data, failure)
+	}
+	p := open(t, map[string][]byte{"go.mod": []byte("module example.invalid/m\n"), "sub/go.mod": []byte("module other\n")})
+	if data, failure := p.GoMod(t.Context()); string(data) != "module example.invalid/m\n" || failure != nil {
+		t.Errorf("GoMod = %q, %v, want the root's go.mod", data, failure)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, failure := p.GoMod(ctx); failure != (port.Cancelled{}) {
+		t.Errorf("GoMod with a done context = %v, want Cancelled", failure)
+	}
+}
+
+func checkPackages(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	p := open(t, map[string][]byte{
+		"main.go": nil, "a/b/one.go": nil, "a/b/two_test.go": nil, "a/doc.md": nil, "z/z.go": nil,
+		"vendor/v/v.go": nil, "node_modules/n/n.go": nil, ".git/hook.go": nil, "c/readme.txt": nil,
+	})
+	got, failure := p.Packages(t.Context())
+	if want := []string{".", "a/b", "z"}; failure != nil || !slices.Equal(got, want) {
+		t.Errorf("Packages = %q, %v, want %q", got, failure, want)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, failure := p.Packages(ctx); failure != (port.Cancelled{}) {
+		t.Errorf("Packages with a done context = %v, want Cancelled", failure)
+	}
 }
