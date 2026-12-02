@@ -37,20 +37,58 @@ if [ -L "$out" ] || { [ -e "$out" ] && [ ! -f "$out" ]; }; then
 	echo "notices: $out is not a regular file" >&2
 	exit 2
 fi
+# The markers are found with any carriage return left out, so a file checked out with CRLF
+# line endings keeps its block and is not given another. Dropping them moves no line.
+count() { tr -d '\r' <"$out" | grep -cxF -- "$1" || true; }
+lineof() { tr -d '\r' <"$out" | grep -nxF -- "$1" | sed 's/:.*//'; }
+
 if [ -f "$out" ]; then
-	opening=$(grep -cxF -- "$begin" "$out" || true)
-	closing=$(grep -cxF -- "$end" "$out" || true)
+	opening=$(count "$begin")
+	closing=$(count "$end")
 	if [ "$opening" -ne "$closing" ] || [ "$opening" -gt 1 ]; then
 		echo "notices: $out holds $opening opening and $closing closing markers, so it is not changed" >&2
 		exit 2
 	fi
-	if [ "$opening" -eq 1 ] && [ "$(grep -nxF -- "$begin" "$out" | sed 's/:.*//')" -gt "$(grep -nxF -- "$end" "$out" | sed 's/:.*//')" ]; then
+	if [ "$opening" -eq 1 ] && [ "$(lineof "$begin")" -gt "$(lineof "$end")" ]; then
 		echo "notices: the closing marker of $out comes before the opening one, so it is not changed" >&2
 		exit 2
 	fi
 else
 	opening=0
 fi
+
+# is_notice tells whether a file is named like a licence or a notice.
+is_notice() {
+	case $(printf '%s' "$1" | tr 'a-z' 'A-Z') in
+	LICEN[CS]E | LICEN[CS]E[-_.\ ]* | COPYING | COPYING[-_.\ ]* | NOTICE | NOTICE[-_.\ ]* | PATENTS | PATENTS[-_.\ ]* | UNLICENSE | UNLICENSE[-_.\ ]* | COPYRIGHT | COPYRIGHT[-_.\ ]*) return 0 ;;
+	esac
+	return 1
+}
+
+# notice_files reads the paths go-licenses saved and writes those of its licence and notice
+# files. For a licence that requires it, go-licenses copies the dependency's whole source.
+# That stays in the saved folder, and only the files named like a licence or a notice are
+# copied into the notices. A file in a folder below one that holds anything else is part of
+# that copied source, so it is left out and the heading stays the dependency's own folder.
+notice_files() {
+	paths=$(cat)
+	sources=$(printf '%s\n' "$paths" | while IFS= read -r path; do
+		is_notice "${path##*/}" || printf '%s\n' "${path%/*}"
+	done)
+	printf '%s\n' "$paths" | while IFS= read -r path; do
+		is_notice "${path##*/}" || continue
+		dir=${path%/*}
+		inside=no
+		while :; do
+			case $dir in */*) dir=${dir%/*} ;; *) break ;; esac
+			if printf '%s\n' "$sources" | grep -qxF -- "$dir"; then
+				inside=yes
+				break
+			fi
+		done
+		[ "$inside" = yes ] || printf '%s\n' "$path"
+	done
+}
 
 work=.anti-slop/notices
 rm -rf "$work"
@@ -72,8 +110,7 @@ block="$work/block"
 {
 	printf '%s\n' "$begin"
 	if [ -d "$work/saved" ]; then
-		(cd "$work/saved" && find . -type f | LC_ALL=C sort) | while IFS= read -r file; do
-			file=${file#./}
+		(cd "$work/saved" && find . -type f | LC_ALL=C sort) | sed 's|^\./||' | notice_files | while IFS= read -r file; do
 			printf '\n## %s\n\n### %s\n\n~~~~text\n' "${file%/*}" "${file##*/}"
 			cat -- "$work/saved/$file"
 			printf '\n~~~~\n'
@@ -84,8 +121,8 @@ block="$work/block"
 
 result="$work/result"
 if [ "$opening" -eq 1 ]; then
-	before=$(($(grep -nxF -- "$begin" "$out" | sed 's/:.*//') - 1))
-	after=$(($(grep -nxF -- "$end" "$out" | sed 's/:.*//') + 1))
+	before=$(($(lineof "$begin") - 1))
+	after=$(($(lineof "$end") + 1))
 	{
 		head -n "$before" "$out"
 		cat "$block"

@@ -88,6 +88,23 @@ func main() {
 		if !found || module == ignore {
 			continue
 		}
+		if _, err := os.Stat(filepath.Join(dir, "COPYLEFT")); err == nil {
+			// A licence that requires it: the whole source of the module is saved.
+			filepath.WalkDir(dir, func(path string, entry os.DirEntry, err error) error {
+				if err != nil || entry.IsDir() {
+					return err
+				}
+				rel, _ := filepath.Rel(dir, path)
+				data, err := os.ReadFile(path)
+				if err == nil {
+					target := filepath.Join(dest, module, rel)
+					os.MkdirAll(filepath.Dir(target), 0o755)
+					err = os.WriteFile(target, data, 0o644)
+				}
+				return err
+			})
+			continue
+		}
 		for _, name := range []string{"LICENSE", "NOTICE"} {
 			data, err := os.ReadFile(filepath.Join(dir, name))
 			if err != nil {
@@ -255,12 +272,22 @@ type noticeWorld struct {
 
 func newNoticeWorld(t *testing.T) noticeWorld {
 	t.Helper()
+	return newNoticeWorldWith(t, nil)
+}
+
+// newNoticeWorldWith is the world with more modules in the proxy, each by its module path
+// and the files of its v1.0.0.
+func newNoticeWorldWith(t *testing.T, modules map[string]map[string]string) noticeWorld {
+	t.Helper()
 	if _, err := exec.LookPath("sh"); err != nil || runtime.GOOS == "windows" {
 		t.Skip("the generated command is a POSIX shell script")
 	}
 	bin, sum := noticeTools(t)
 	root := t.TempDir()
 	proxy := noticeProxy(t)
+	for module, files := range modules {
+		writeNoticeModule(t, proxy, module, "v1.0.0", files)
+	}
 	return noticeWorld{sum: sum, env: []string{
 		"GOPROXY=" + fileURL(proxy),
 		"GOSUMDB=off",
