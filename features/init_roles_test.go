@@ -274,6 +274,7 @@ type textRun struct {
 
 func runInit(t *testing.T, bin, project string, args ...string) textRun {
 	t.Helper()
+	useSecretScanTools(t)
 	cmd := exec.CommandContext(t.Context(), bin, append([]string{"init"}, args...)...)
 	cmd.Dir = project
 	cmd.Env = append(os.Environ(), "ANTI_SLOP_JSON=0")

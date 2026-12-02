@@ -12,8 +12,10 @@ import (
 const (
 	hooksBanner = "# Written by anti-slop init. Git runs the hooks named anti-slop-pre-commit and\n" +
 		"# anti-slop-pre-push (Git 2.54 or later); init rewrites those two and keeps the rest.\n"
+	// secretScan is the command every project registers before a commit.
+	secretScan = "mise exec -- gitleaks git --staged --redact --verbose --no-banner --no-color"
 	// noGoHooks are the two hooks of a project with no Go command.
-	noGoHooks = "[hook \"anti-slop-pre-commit\"]\n\tevent = pre-commit\n\tcommand = \": #\"\n" +
+	noGoHooks = "[hook \"anti-slop-pre-commit\"]\n\tevent = pre-commit\n\tcommand = \"" + secretScan + " #\"\n" +
 		"[hook \"anti-slop-pre-push\"]\n\tevent = pre-push\n\tcommand = \": #\"\n"
 	docsReadme = "# Docs\n\nProse only.\n"
 )
@@ -51,7 +53,7 @@ func TestInitHooksFileIsNewOrMerged(t *testing.T) {
 				"[Hook \"anti-slop-pre-commit\"] # stale\n\tevent = pre-push\n\tcommand = \"old \\\n[hook \\\"anti-slop-pre-push\\\"]\"\n" +
 				"[core]\n\tabbrev = 12\n[hook \"anti-slop-pre-commit\"]\n\tcommand = duplicate\n"),
 			"# mine\n[hook \"mine\"]\n\tevent = pre-commit\n\tcommand = true\n" +
-				"[hook \"anti-slop-pre-commit\"]\n\tevent = pre-commit\n\tcommand = \": #\"\n" +
+				"[hook \"anti-slop-pre-commit\"]\n\tevent = pre-commit\n\tcommand = \"" + secretScan + " #\"\n" +
 				"[core]\n\tabbrev = 12\n" +
 				"[hook \"anti-slop-pre-push\"]\n\tevent = pre-push\n\tcommand = \": #\"\n",
 		},
@@ -102,7 +104,7 @@ func TestInitHooksCommandsReachGitWhole(t *testing.T) {
 		t.Errorf("the pre-push command is %q", got)
 	}
 	requireAll(t, "the pre-commit command", read("anti-slop-pre-commit"),
-		`-- '*.go' | xargs -0 sh -c 'for f; do if git diff --quiet -- "$f"; then gofmt -w -- "$f"`, `out=$(git cat-file blob ":0:$f" | gofmt -l 2>&1) ||`, "' sh #")
+		`-- '*.go' | xargs -0 sh -c 'for f; do if git diff --quiet -- "$f"; then gofmt -w -- "$f"`, `out=$(git cat-file blob ":0:$f" | gofmt -l 2>&1) ||`, "' sh && "+secretScan+" #")
 }
 
 func TestInitHooksRegisterGoCommandsOnlyForAGoModuleWithGoFiles(t *testing.T) {

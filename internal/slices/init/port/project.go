@@ -57,6 +57,15 @@ const GoFormatCommand = `git diff --cached --name-only -z --diff-filter=ACMR -- 
 	`else out=$(git cat-file blob ":0:$f" | gofmt -l 2>&1) || { echo "$f has unstaged changes and gofmt failed on its staged version: $out" >&2; exit 1; }; ` +
 	`test -z "$out" || { echo "$f is not gofmt-formatted and has unstaged changes" >&2; exit 1; }; fi; done' sh`
 
+// SecretsScanCommand is what the secrets task runs: gitleaks over every commit, with each
+// finding redacted and named by its rule. Tasks run in mise's environment, which has the
+// pinned gitleaks on the PATH.
+const SecretsScanCommand = "gitleaks git --redact --verbose --no-banner --no-color" //nolint:gosec // G101: a gitleaks command line, not a credential
+
+// SecretsHookCommand scans the staged changes before a commit is made, redacted like the
+// task. A hook runs outside mise's environment, so mise puts the pinned gitleaks on the PATH.
+const SecretsHookCommand = "mise exec -- gitleaks git --staged --redact --verbose --no-banner --no-color" //nolint:gosec // G101: a gitleaks command line, not a credential
+
 // GoVetCommand vets every package of the module before a push.
 const GoVetCommand = "go vet ./..."
 
