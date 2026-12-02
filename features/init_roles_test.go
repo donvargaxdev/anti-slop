@@ -57,8 +57,9 @@ type initResult struct {
 	Roles  *struct {
 		Declared  bool
 		Imports   bool
-		Floors    bool
+		Coverage  bool
 		Vulncheck bool
+		Notices   bool
 		Packages  []struct{ Package, Role, Slice string }
 	}
 	Problems []struct{ Rule, Message string }
@@ -208,11 +209,11 @@ func TestMain(m *testing.M) {
 	if builtRoles.dir != "" {
 		_ = os.RemoveAll(builtRoles.dir)
 	}
+	if builtLicenses.root != "" {
+		_ = os.RemoveAll(builtLicenses.root)
+	}
 	if builtVulncheck.root != "" {
 		_ = os.RemoveAll(builtVulncheck.root)
-	}
-	if builtCoverageTool.root != "" {
-		_ = os.RemoveAll(builtCoverageTool.root)
 	}
 	os.Exit(code)
 }

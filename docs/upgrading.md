@@ -14,21 +14,23 @@ plugin under `.anti-slop/go/`. Init refuses to replace a generated file whose co
 so to take these, delete the generated files of the earlier init and run it again, then run
 `mise install --locked`. Read `docs/init.md` for the roles that turn the rules on.
 
-## Coverage floors for a Go module
+## Coverage floors and scripts removed
 
-For a project with a `go.mod`, `anti-slop init` now also writes `.testcoverage.yml`, `.anti-slop/coverage.sh`,
-a `coverage` task and the pinned go-test-coverage in `mise.toml` and `mise.lock`. Init refuses to replace
-a generated file whose contents differ, so to take them, delete the generated `mise.toml` and `mise.lock`
-of the earlier init and run it again, then run `mise install --locked`. An existing `.testcoverage.yml` is
-merged, never replaced. Read `docs/init.md` for the roles that turn the floors on.
+`anti-slop init` no longer writes `.anti-slop/coverage.sh`, `.anti-slop/govulncheck.sh`, `.testcoverage.yml`
+or `.anti-slop/coverage-floors.txt`, and no longer pins go-test-coverage. For a project with a `go.mod` it
+writes a one-line `coverage` task, `go test -cover ./...`, which prints each package's coverage and fails
+only when a test fails, and a `govulncheck` runner of `govulncheck ./...`. Delete the four files from the
+earlier init, and delete the generated `mise.toml`, `mise.lock` and `.reviewdog.yml` and run init again, then
+run `mise install --locked`. Init sets no `GOTOOLCHAIN`: Go's default switches up to the `toolchain` line of
+`go.mod`. The lint task still needs the network to read the vulnerability database. Read `docs/init.md`.
 
-## Vulnerability check for a Go module
+## Licence notices for a Go module
 
-For a project with a `go.mod`, `anti-slop init` now also writes `.anti-slop/govulncheck.sh`, a `govulncheck`
-runner in `.reviewdog.yml` and the pinned govulncheck in `mise.toml` and `mise.lock`. Init refuses to replace a
-generated file whose contents differ, so to take them, delete the generated `mise.toml`, `mise.lock` and
-`.reviewdog.yml` of the earlier init and run it again, then run `mise install --locked`. The lint task now needs
-the network to read the vulnerability database. Read `docs/init.md` for the toolchain it uses.
+For a project with a `go.mod`, `anti-slop init` now also writes a `notices` task and the pinned go-licenses in
+`mise.toml` and `mise.lock`. Init refuses to replace a generated file whose contents differ, so to take them,
+delete the generated `mise.toml` and `mise.lock` of the earlier init and run it again, then run
+`mise install --locked` and `mise run notices`. The task saves the dependencies' licences to
+`third_party/licenses` and changes no other file. Read `docs/init.md` for what it saves.
 
 ## Repository tools and releases
 

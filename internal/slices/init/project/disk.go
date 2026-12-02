@@ -70,17 +70,8 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if err != nil {
 		return classify(ctx, err)
 	}
-	owned := []ownedFile{
-		{port.LayerFile, policy{data: take(generated, port.LayerFile), wanted: stacks.Layers != nil}},
-		{port.FloorFile, policy{data: take(generated, port.FloorFile), wanted: stacks.Floors != nil}},
-	}
-	for _, file := range owned {
-		if _, err := plan(root, file.name, file.policy); err != nil {
-			return classify(ctx, err)
-		}
-	}
-	merged, err := planCoverage(root, generated, stacks)
-	if err != nil {
+	layers := policy{data: take(generated, port.LayerFile), wanted: stacks.Layers != nil}
+	if _, err := plan(root, port.LayerFile, layers); err != nil {
 		return classify(ctx, err)
 	}
 	hooks, err := planHooks(root, generated, stacks)
@@ -90,15 +81,11 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if err := save(ctx, root, generated); err != nil {
 		return classify(ctx, err)
 	}
-	for _, file := range owned {
-		if err := refresh(ctx, root, file.name, file.policy); err != nil {
-			return classify(ctx, err)
-		}
+	if err := refresh(ctx, root, port.LayerFile, layers); err != nil {
+		return classify(ctx, err)
 	}
-	for _, merge := range []fileMerge{merged, hooks} {
-		if err := merge.apply(root); err != nil {
-			return classify(ctx, err)
-		}
+	if err := hooks.apply(root); err != nil {
+		return classify(ctx, err)
 	}
 	if stacks.Hooks == nil {
 		return nil
@@ -106,43 +93,12 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	return classify(ctx, includeHooks(ctx, cmp.Or(d.dir, ".")))
 }
 
-// ownedFile is a file init owns whole, with what it holds for it.
-type ownedFile struct {
-	name string
-	policy
-}
-
 // fileMerge is what init has to do to a configuration file it merges into: the
-// coverage tool's or the Git hooks file.
+// Git hooks file.
 type fileMerge struct {
 	name   string
 	action change
 	data   []byte
-}
-
-// planCoverage reads the coverage tool's configuration the project has and merges
-// the floors into it, taking the fresh one out of generated. It writes nothing,
-// so a configuration it cannot merge leaves the project as it was.
-func planCoverage(root configurationRoot, generated files, stacks port.Stacks) (fileMerge, error) {
-	delete(generated, port.CoverageFile)
-	if stacks.Floors == nil {
-		return fileMerge{action: keep}, nil
-	}
-	existing, err := root.ReadFile(port.CoverageFile)
-	missing := errors.Is(err, fs.ErrNotExist)
-	if err != nil && !missing {
-		return fileMerge{}, err
-	}
-	data, err := MergeCoverageConfig(existing, *stacks.Floors)
-	switch {
-	case err != nil:
-		return fileMerge{}, err
-	case missing:
-		return fileMerge{name: port.CoverageFile, action: create, data: data}, nil
-	case bytes.Equal(data, existing):
-		return fileMerge{action: keep}, nil
-	}
-	return fileMerge{name: port.CoverageFile, action: replace, data: data}, nil
 }
 
 func (m fileMerge) apply(root configurationRoot) error {

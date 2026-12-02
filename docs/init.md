@@ -7,7 +7,7 @@ refuses to replace a file with different content. Projects without a supported f
 
 | Stack | Native configuration |
 | --- | --- |
-| Go | `.golangci.yml`, `.custom-gcl.yml`, and the analyzer source and module checksums under `.anti-slop/go/`; with a `go.mod`, `.anti-slop/go-arch-lint.yml`, `.testcoverage.yml`, `.anti-slop/coverage.sh` and `.anti-slop/govulncheck.sh` |
+| Go | `.golangci.yml`, `.custom-gcl.yml`, and the analyzer source and module checksums under `.anti-slop/go/`; with a `go.mod`, `.anti-slop/go-arch-lint.yml` and the `coverage` and `notices` tasks in `mise.toml` |
 | TypeScript | `oxlintrc.json` extending the pinned landmines plugin |
 | Prose | `.vale.ini` using the pinned ai-tells styles |
 
@@ -58,61 +58,65 @@ plugin also holds the `suppressions` rule, which reports a `//nolint:depguard` a
 that names no linter, the two comments that would hide an import from the check. Run it alone with
 `anti-slop suppressions ./...`.
 
-## Coverage floors for declared roles
+## Coverage report
 
-A project with a `go.mod` also gets a coverage floor for each package of a declared role (decision 21),
-from the same roles. Init merges the floors into `.testcoverage.yml`, the configuration of
-[go-test-coverage](https://github.com/vladopajic/go-test-coverage), and adds the `coverage` task, which
-runs `.anti-slop/coverage.sh`. A package with a role or a slice is held to 80% by itself, so a covered
-package never hides another below its floor. A package no role names has no floor. Init marks the
-overrides it writes with `# anti-slop init: <owner>`, keeps every other setting of an existing file, and
-replaces only its own overrides when the roles change. Edit the roles, not those overrides. Init refuses a
-file that is not one YAML mapping.
+A project with a `go.mod` also gets a `coverage` task in `mise.toml`, whatever roles it declares. It is one
+line, `go test -cover ./...`, so it prints each package's statement coverage and fails only when a test
+fails. It holds no floor and merges no scenario coverage: a package below 80% is printed and the task
+still passes. Per-package floors wait for a command in itos-cc
+(donvargax/itos-cc#92), which init will then call. The
+roles in `anti-slop.yaml` stay, since the import rules read them. A project without a `go.mod` gets no
+task.
 
 ```sh
-mise run coverage -- <scenario command>
+mise run coverage
 ```
-
-The task runs the unit tests of each package with their own profile, then builds the main packages with
-`go build -cover` into `$SCENARIO_BIN_DIR`, runs the scenario command with `GOCOVERDIR` set, and merges
-the counters with `go tool covdata merge`, so a line only a scenario reaches counts. With no command
-only the unit tests count. go-test-coverage rounds each figure to one decimal, so a package at 79.95%
-passes the floor of 80, and a package with no statements is skipped. When no package of a declared role has
-a statement the task passes and says there is no floor to hold. Each file of the root directory is a
-package of its own for go-test-coverage, and a `.` glob names those files.
-
-Until a role or a slice is declared the task only reports the figures. A project without a `go.mod`
-gets none of this. The tool is pinned in `mise.toml` and `mise.lock` with the checksum of each
-[release](https://github.com/vladopajic/go-test-coverage/releases/tag/v2.23.0) archive. The task is slow, so
-run it from Git's own configuration hooks (Git 2.54 or later) before a push:
-`git config set hook.anti-slop-coverage.event pre-push` and
-`git config set hook.anti-slop-coverage.command 'mise run coverage'`.
 
 ## Vulnerability check
 
 A project with a `go.mod` also gets a vulnerability check (decision 22), whatever roles it declares. Init
-writes `.anti-slop/govulncheck.sh` and a `govulncheck` runner in `.reviewdog.yml`, so `mise run lint`
-reports each known vulnerability the code reaches, at the call that reaches it, like the other findings:
+writes a `govulncheck` runner in `.reviewdog.yml`, so `mise run lint` reports each known vulnerability the
+code reaches, at the call that reaches it, like the other findings. The runner's command line is
+`govulncheck ./...`, and Reviewdog reads govulncheck's own report:
 
 ```text
-main.go:5:29: GO-2026-0001 Parse mishandles input in example.invalid/vuln (app.main calls vuln.Parse; found in example.invalid/vuln@v1.0.0, fixed in example.invalid/vuln@v1.0.1)
+      #1: main.go:5:29: app.main calls vuln.Parse
 ```
 
-The script runs [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) over every package and
-its tests with `GOTOOLCHAIN` set to the `toolchain` directive of `go.mod`, so the standard library it judges
-is the one the module ships and a machine's own Go hides nothing. It prints the toolchain it ran with on
-stderr (`govulncheck: Go toolchain go1.27.4`). A `go.mod` with no `toolchain` directive is judged with the
-Go on the PATH. A vulnerability found is a finding, not a failure: the script exits 0 for it, and nonzero
-when the scan could not run, such as with a toolchain that cannot be had. `GOVULNDB` names another
-vulnerability database, which is how the black-box test reads a fixture rather than the network.
+[govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) exits 3 when it finds a vulnerability,
+which is a finding and not a failure, so the runner accepts that exit and any other fails the task. Init sets
+no toolchain: Go's default `GOTOOLCHAIN=auto` switches up to the `toolchain` line of `go.mod` when the
+local Go is older, and a newer local Go is used as it is.
 
 govulncheck has no release binaries, so mise builds it from its module with the `go` backend. It is pinned in
-`mise.toml` and `mise.lock` to an exact version, and the checksum go.sum holds for that module is written
-beside it. The script refuses a govulncheck whose build information does not name the pinned version and
-checksum. A project without a `go.mod` gets none of this. The scan reads the vulnerability database over
-the network, so it needs `vuln.go.dev`. Run it at push time by Git's own configuration hooks (Git 2.54 or later):
+`mise.toml` and `mise.lock` to an exact version. Go's checksum database verifies the modules that backend
+builds with, so init adds no check of the installed binary. A project without a `go.mod` gets none of this.
+The scan reads the vulnerability database over the network, so it needs `vuln.go.dev`. Run it at push time by
+Git's own configuration hooks (Git 2.54 or later):
 `git config set hook.anti-slop-vulncheck.event pre-push` and
-`git config set hook.anti-slop-vulncheck.command 'mise exec -- sh .anti-slop/govulncheck.sh'`.
+`git config set hook.anti-slop-vulncheck.command 'mise exec -- govulncheck ./...'`.
+
+## Licence notices
+
+A project with a `go.mod` also gets a `notices` task in `mise.toml`, whatever roles it declares. It runs the
+pinned [go-licenses](https://github.com/google/go-licenses) directly, with the module path init read from
+`go.mod`:
+
+```text
+go-licenses save ./... --save_path third_party/licenses --force --ignore example.invalid/m
+```
+
+`mise run notices` saves the licence text, attribution and any source a licence requires of each dependency
+to `third_party/licenses`. That folder is the notices: go-licenses keeps the upstream text, and a second run
+gives the same folder. Init does not merge it into `THIRD_PARTY_NOTICES.md` or any other file the project
+writes, so existing attribution stays as it is, and it writes no script under `.anti-slop/`.
+
+go-licenses has no release binaries, so mise builds it from its module with the `go` backend. It is pinned in
+`mise.toml` and `mise.lock` to an exact version, and the checksum go.sum holds for that module is written
+beside it. Go's checksum database verifies the module mise builds, so init adds no check of its own. A
+`go.mod` whose module path holds a character a module path may not, such as a space or a quote, gets no task,
+because the path goes into a shell command. A project without a `go.mod` gets none of this, and init still
+succeeds.
 
 ## Git hooks
 
