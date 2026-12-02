@@ -118,23 +118,70 @@ beside it. Go's checksum database verifies the module mise builds, so init adds 
 because the path goes into a shell command. A project without a `go.mod` gets none of this, and init still
 succeeds.
 
+## Secret scanning
+
+Every project gets secret scanning with [gitleaks](https://github.com/gitleaks/gitleaks) (MIT), whether or not
+it has a `go.mod`. It guards credentials a person or a coding agent can commit by accident: API keys, model
+subscription tokens and cloud keys. A token that is pushed is copied within minutes, so the check fails before
+the merge, in CI, and before the commit, in the hook.
+
+Init writes a `secrets` task in `mise.toml`, one line, which scans every commit with the pinned gitleaks and
+redacts what it finds:
+
+```text
+gitleaks git --redact --verbose --no-banner --no-color
+```
+
+A finding names its rule, file and line, and never prints the secret. gitleaks is pinned in `mise.toml` and
+`mise.lock` to an exact version with the checksum of each release archive, which `mise install --locked`
+verifies. Init also adds the scan of the staged changes to the `anti-slop-pre-commit` hook (see Git hooks),
+after the Go formatter, so the scan reads what the commit will hold. Staging a secret refuses the commit.
+`git commit --no-verify` skips the hook, so the task in CI is the check that stays.
+
+Init writes no gitleaks configuration. gitleaks reads a `.gitleaks.toml` in the project's root, so one you have
+is used as it is and a later init leaves it alone. To keep gitleaks's own rules beside yours, put
+`[extend]` with `useDefault = true` in it. Init writes no script under `.anti-slop/`.
+
+Run the scan in CI on each pull request and push by calling the task. The checkout needs the whole history,
+since the task scans every commit, and a pull request can scan the commits it brings with a range:
+`mise exec -- gitleaks git --redact --verbose --log-opts="origin/main..HEAD"`.
+
+```yaml
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  with:
+    fetch-depth: 0
+- run: mise install --locked
+- run: mise run secrets
+```
+
+The first run reports secrets committed before the project adopted the scan. Init rewrites no history: revoke
+each credential it finds, which is the response to a leak, and then record the finding in a
+`.gitleaksignore` file or an allowlist in `.gitleaks.toml`. gitleaks does not know every format, and the scan
+finds nothing it has no rule for.
+
+GitHub push protection, where it is available, complements the check but does not replace it. It covers only
+public repositories, unless the organization pays for Advanced Security, and only the token formats of GitHub's
+partners, at the time of the push to GitHub. gitleaks also covers private repositories, other hosts and custom
+patterns.
+
 ## Git hooks
 
 Every project gets Git's own configuration hooks (Git 2.54 or later), written to
 `.anti-slop/hooks.gitconfig`, a file you track, and included once by the local Git configuration
 (`git config --local --get-all include.path`). The hooks are named `anti-slop-pre-commit` and
 `anti-slop-pre-push`, and the file and the two events are the same whether or not the project has a
-`go.mod`. Each detected language adds its own commands to them; a project that adds none has hooks
-that run `:` and pass. Check them with `git hook list pre-commit`.
+`go.mod`. Each detected language adds its own commands to them, and every project gets the secret scan
+before a commit; an event that has no command runs `:` and passes. Check them with `git hook list pre-commit`.
 
 | Language | Event | Command |
 | --- | --- | --- |
 | Go, with a `go.mod` | pre-commit | gofmt on each staged Go file, which is staged again once formatted |
+| Every project | pre-commit | `mise exec -- gitleaks git --staged --redact`, after gofmt; a finding refuses the commit |
 | Go, with a `go.mod` | pre-push | `go vet ./...`; a diagnostic stops the push |
 
 A staged Go file that also has changes you have not staged is not staged whole: the commit is refused
 while that file is not formatted, so run `gofmt -w` on it. A file you have not staged is never read or
-changed. Init adds no script and no tool, so there is nothing to pin: gofmt and `go vet` come with Go.
+changed. Init adds no script. gofmt and `go vet` come with Go; gitleaks is pinned in `mise.toml` (see Secret scanning).
 
 Init rewrites only the two hooks it names, in place, and keeps every other hook, setting and comment in the file,
 and the other hooks and `include.path` entries of your Git configuration. It adds the include only in the

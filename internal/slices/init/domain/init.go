@@ -163,13 +163,14 @@ func Initialize(ctx context.Context, project port.Project) port.Failure {
 }
 
 // hooks are the commands for the Git events init owns. Every project gets the
-// events; only a Go module adds the Go commands.
+// events and the secret scan before a commit; only a Go module adds the Go commands.
+// The scan comes last, so it reads what the formatter staged.
 func hooks(goModule bool) *port.Hooks {
 	if !goModule {
-		return &port.Hooks{}
+		return &port.Hooks{PreCommit: []string{port.SecretsHookCommand}}
 	}
 	return &port.Hooks{
-		PreCommit: []string{port.GoFormatCommand},
+		PreCommit: []string{port.GoFormatCommand, port.SecretsHookCommand},
 		PrePush:   []string{port.GoVetCommand},
 	}
 }
