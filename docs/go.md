@@ -193,9 +193,13 @@ with each platform's paths, shell and line endings.
   `tools/bin/nightly-fuzz`, each `Fuzz` target for a minute; `tools/bin/nightly-properties`, the
   packages whose tests import rapid at a thousand checks under a seed drawn and printed;
   `tools/bin/e2e-coverage`, which holds each package outside the domain, the ports and test
-  support to 80% of its statements, unit tests and scenarios together, the domain read from `architecture-check --domains`; and
-  `itos-cc mutation run --all-tests --report-only cmd internal`, the whole tree, `--all-tests`
-  because `cmd` is reached only through the scenarios; survivors are reported, not failed.
+  support to 80% of its statements, unit tests and scenarios together, the domain read from `architecture-check --domains`.
+- `mutation`, on Linux, sharded: one job per path group (`cmd` with `internal/cli`, `engine`,
+  `release` and `version`; `internal/rules`; `internal/slices`), each running
+  `itos-cc mutation run --all-tests --report-only <paths>` with its own 360-minute limit and its
+  own artifact. The whole of `cmd` and `internal` does not fit one job. A first step fails if the
+  groups leave a package out. `--all-tests` because `cmd` is reached only through the scenarios;
+  survivors are reported, not failed.
 - `report` keeps one open issue per branch, "Nightly red on <branch>", under the label
   `nightly-red`: the first red night opens it, each red night after comments on it, naming each
   red job, its failed steps and its failing tests from `go test -json`
