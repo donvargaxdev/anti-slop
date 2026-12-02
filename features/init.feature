@@ -133,7 +133,7 @@ Feature: Initialize lint configuration
     Then it exits with code 0
     And its JSON output reports the roles flag "vulncheck" as false
 
-  @wip @init @ID-INIT-16
+  @init @ID-INIT-16
   Scenario: Wire the pinned licence notices task into a Go module
     Given the file "go.mod" contains "module example.invalid/m"
     And the file "fixture.go" contains "package fixture"
@@ -144,7 +144,7 @@ Feature: Initialize lint configuration
     Then it exits with code 0
     And its JSON output reports the roles flag "notices" as true
 
-  @wip @init @ID-INIT-17
+  @init @ID-INIT-17
   Scenario: Write no licence notices task for a Go project without a module
     Given the file "fixture.go" contains "package fixture"
     When anti-slop runs with "init"

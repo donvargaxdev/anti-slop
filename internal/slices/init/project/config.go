@@ -161,6 +161,9 @@ func render(generated files, stacks port.Stacks, lock string) error {
 			return err
 		}
 	}
+	if stacks.Notices != "" {
+		tasks += noticesTask(stacks.Notices)
+	}
 	generated["mise.toml"] = []byte("min_version = \"" + minimumMise + "\"\n\n[tools]\n" + manifest + settings + tasks)
 	generated["mise.lock"] = []byte(lock + "\n" + nativeLock)
 	generated[".reviewdog.yml"] = []byte(runners)

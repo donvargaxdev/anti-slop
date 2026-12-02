@@ -35,7 +35,10 @@ type Report struct {
 	// Vulncheck is whether init wrote the vulnerability check: the project has
 	// a go.mod, whatever roles it declares.
 	Vulncheck bool
-	Packages  []Package
+	// Notices is whether init wrote the notices task: the project has a go.mod
+	// that names a module path.
+	Notices  bool
+	Packages []Package
 }
 
 // Run writes the project's lint configuration and, for Go, its role
@@ -82,6 +85,7 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 		floors := roles.Floors(merged)
 		stacks.Floors = &floors
 		stacks.Vulncheck = true
+		stacks.Notices = noticesModule(modulePath(gomod))
 	}
 	if failure := project.Configure(ctx, stacks); failure != nil {
 		return Report{}, failure
@@ -89,7 +93,7 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 	if failure := store.Save(ctx, merged); failure != nil {
 		return Report{}, roleFailure(failure)
 	}
-	report := Report{Go: true, Declared: roles.Declared(merged), Imports: len(layers.Components) > 0, Vulncheck: stacks.Vulncheck}
+	report := Report{Go: true, Declared: roles.Declared(merged), Imports: len(layers.Components) > 0, Vulncheck: stacks.Vulncheck, Notices: stacks.Notices != ""}
 	for _, dir := range dirs {
 		a := roles.Assign(merged, dir)
 		report.Packages = append(report.Packages, Package{Dir: dir, Role: a.Role, Slice: a.Slice})
@@ -128,6 +132,23 @@ func modulePath(gomod []byte) string {
 		return strings.Trim(fields[1], "\"`")
 	}
 	return ""
+}
+
+// noticesModule is path when the notices task can name it safely and "" otherwise.
+// The task runs in a shell and go.mod is input, so only the characters of a valid
+// module path are let through.
+func noticesModule(path string) string {
+	if path == "" || strings.HasPrefix(path, "-") {
+		return ""
+	}
+	for _, r := range path {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', strings.ContainsRune("-._~/", r):
+		default:
+			return ""
+		}
+	}
+	return path
 }
 
 func Initialize(ctx context.Context, project port.Project) port.Failure {

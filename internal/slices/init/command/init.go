@@ -32,6 +32,7 @@ type rolesReport struct {
 	Imports   bool         `json:"imports"`
 	Floors    bool         `json:"floors"`
 	Vulncheck bool         `json:"vulncheck"`
+	Notices   bool         `json:"notices"`
 	Packages  []assignment `json:"packages"`
 }
 
@@ -55,6 +56,11 @@ func printText(ui *cli.UI, report domain.Report) int {
 			return ui.Fail(err, false)
 		}
 	}
+	if report.Notices {
+		if _, err := fmt.Fprintln(ui.Stdout, "Licence notices: mise run notices saves the licences of the dependencies to third_party/licenses."); err != nil {
+			return ui.Fail(err, false)
+		}
+	}
 	return printRoles(ui, report)
 }
 
@@ -65,7 +71,7 @@ func (c CLI) printJSON(ui *cli.UI, report domain.Report) int {
 		Roles  *rolesReport `json:"roles,omitempty"`
 	}{Schema: 1, OK: true}
 	if report.Go {
-		out.Roles = &rolesReport{Declared: report.Declared, Imports: report.Imports, Floors: report.Floors, Vulncheck: report.Vulncheck, Packages: []assignment{}}
+		out.Roles = &rolesReport{Declared: report.Declared, Imports: report.Imports, Floors: report.Floors, Vulncheck: report.Vulncheck, Notices: report.Notices, Packages: []assignment{}}
 		for _, p := range report.Packages {
 			out.Roles.Packages = append(out.Roles.Packages, assignment{p.Dir, p.Role, p.Slice})
 		}
