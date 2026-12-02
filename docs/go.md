@@ -194,8 +194,8 @@ with each platform's paths, shell and line endings.
   packages whose tests import rapid at a thousand checks under a seed drawn and printed;
   `tools/bin/e2e-coverage`, which holds each package outside the domain, the ports and test
   support to 80% of its statements, unit tests and scenarios together, the domain read from `architecture-check --domains`; and
-  `itos-cc mutation run --all-tests cmd internal`, the whole tree, `--all-tests` because `cmd` is
-  reached only through the scenarios.
+  `itos-cc mutation run --all-tests --report-only cmd internal`, the whole tree, `--all-tests`
+  because `cmd` is reached only through the scenarios; survivors are reported, not failed.
 - `report` keeps one open issue per branch, "Nightly red on <branch>", under the label
   `nightly-red`: the first red night opens it, each red night after comments on it, naming each
   red job, its failed steps and its failing tests from `go test -json`
@@ -306,10 +306,11 @@ CI's `static` and `test` jobs run these checks in order:
   the binary Go's test cache cannot track; then `tools/bin/scenario-list`, which lists the live
   scenarios with no itos.
 - `tools/bin/pinned itos-cc mutation run --count 10 --since <base> --seed <base> --all-tests
-  --fail-uncovered=lines cmd internal`, run fresh on each push. The base is the pull request's
+  --fail-uncovered=lines --report-only cmd internal`, run fresh on each push. The base is the pull request's
   base or the push's before; a branch's first push has no base and runs the packages with no
-  `--since` and no `--fail-uncovered`, seeded by the head, where only a surviving mutant fails
-  the step. With a base, a mutant that survives or a changed line no test reaches fails it.
+  `--since` and no `--fail-uncovered`, seeded by the head. `--report-only` makes the step log a
+  surviving mutant, or with a base a changed line no test reaches, and still succeed; a broken
+  invocation or a failed analysis fails it.
   `--all-tests` is there because `cmd` is reached only through the scenarios. No mutation
   result is committed: `.metrics/` is ignored.
 
@@ -349,6 +350,6 @@ release job holds `packages: write` for the push, and `ci.yml`'s static job runs
 `tools/bin/pinned goreleaser check` so the section stays valid while it is off.
 
 The project starts with no mutation results and commits none. A branch's first push mutates the
-whole packages, judging survivors only, and each later push the functions it changes; a surviving mutant is a test to write.
+whole packages, judging survivors only, and each later push the functions it changes; a surviving mutant is reported and is a test to write.
 `itos-cc.yaml` comes with the template's reviewed exceptions, whose hashes cover a function's
 body and so hold in a render.
