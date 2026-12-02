@@ -57,6 +57,7 @@ type initResult struct {
 	Roles  *struct {
 		Declared bool
 		Imports  bool
+		Floors   bool
 		Packages []struct{ Package, Role, Slice string }
 	}
 	Problems []struct{ Rule, Message string }
@@ -205,6 +206,9 @@ func TestMain(m *testing.M) {
 	code := m.Run()
 	if builtRoles.dir != "" {
 		_ = os.RemoveAll(builtRoles.dir)
+	}
+	if builtCoverageTool.root != "" {
+		_ = os.RemoveAll(builtCoverageTool.root)
 	}
 	os.Exit(code)
 }

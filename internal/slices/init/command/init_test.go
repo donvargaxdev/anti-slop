@@ -80,3 +80,69 @@ func TestPrintRolesReportsImportRulesFailureAsText(t *testing.T) {
 		t.Errorf("stderr %q, want one problem with its fix", errs.String())
 	}
 }
+
+// TestPrintRolesReportsUndeclaredRolesFailureAsText holds the failure of the
+// line about undeclared roles to the text form on stderr, as the import rules
+// line is held: a failing stdout cannot carry the JSON form.
+func TestPrintRolesReportsUndeclaredRolesFailureAsText(t *testing.T) {
+	var errs bytes.Buffer
+	ui := &cli.UI{Stdout: &failingAfter{n: 0}, Stderr: &errs}
+	printRoles(ui, domain.Report{Go: true})
+	if strings.Count(errs.String(), "\n") != 1 || strings.TrimSpace(errs.String()) == "anti-slop: closed" {
+		t.Errorf("stderr %q, want one problem with its fix", errs.String())
+	}
+}
+
+// reportWithFloors sets Floors by name, as the import rules tests do.
+func reportWithFloors(t *testing.T, floors bool) domain.Report {
+	t.Helper()
+	report := domain.Report{Go: true, Declared: true, Packages: []domain.Package{{Dir: "a", Role: "cmd"}}}
+	field := reflect.ValueOf(&report).Elem().FieldByName("Floors")
+	if !field.IsValid() {
+		t.Fatal("domain.Report has no Floors field for the coverage floors init wrote")
+	}
+	field.SetBool(floors)
+	return report
+}
+
+func TestPrintRolesSaysWhereTheCoverageFloorsAre(t *testing.T) {
+	var out, errs bytes.Buffer
+	ui := &cli.UI{Stdout: &out, Stderr: &errs}
+	if code := printRoles(ui, reportWithFloors(t, true)); code != 0 || errs.Len() != 0 {
+		t.Fatalf("printRoles = %d, stderr %q", code, errs.String())
+	}
+	want := "Coverage floors: .testcoverage.yml holds each package of a declared role to its own floor of 80%; run mise run coverage.\n"
+	if !strings.HasSuffix(out.String(), "\n"+want) {
+		t.Errorf("printRoles printed\n%s\nwant it to end with\n%s", out.String(), want)
+	}
+	out.Reset()
+	printRoles(ui, reportWithFloors(t, false))
+	if strings.Contains(out.String(), "Coverage floors") {
+		t.Errorf("printRoles named floors that init did not write:\n%s", out.String())
+	}
+}
+
+func TestPrintRolesFailsWhenTheCoverageFloorsLineFails(t *testing.T) {
+	var errs bytes.Buffer
+	ui := &cli.UI{Stdout: &failingAfter{n: 2}, Stderr: &errs}
+	if code := printRoles(ui, reportWithFloors(t, true)); code == 0 || !strings.Contains(errs.String(), "closed") {
+		t.Errorf("printRoles = %d, stderr %q, want a failure naming the write error", code, errs.String())
+	}
+}
+
+func TestPrintJSONReportsTheCoverageFloors(t *testing.T) {
+	for _, floors := range []bool{true, false} {
+		var out bytes.Buffer
+		ui := &cli.UI{Stdout: &out, Stderr: &bytes.Buffer{}}
+		if code := (CLI{JSON: true}).printJSON(ui, reportWithFloors(t, floors)); code != 0 {
+			t.Fatalf("printJSON = %d", code)
+		}
+		want := `"floors":false`
+		if floors {
+			want = `"floors":true`
+		}
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("printJSON printed %s, want it to hold %s", out.String(), want)
+		}
+	}
+}

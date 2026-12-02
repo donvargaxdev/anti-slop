@@ -70,14 +70,75 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if err != nil {
 		return classify(ctx, err)
 	}
-	owned := policy{data: take(generated, port.LayerFile), wanted: stacks.Layers != nil}
-	if _, err := plan(root, port.LayerFile, owned); err != nil {
+	owned := []ownedFile{
+		{port.LayerFile, policy{data: take(generated, port.LayerFile), wanted: stacks.Layers != nil}},
+		{port.FloorFile, policy{data: take(generated, port.FloorFile), wanted: stacks.Floors != nil}},
+	}
+	for _, file := range owned {
+		if _, err := plan(root, file.name, file.policy); err != nil {
+			return classify(ctx, err)
+		}
+	}
+	merged, err := planCoverage(root, generated, stacks)
+	if err != nil {
 		return classify(ctx, err)
 	}
 	if err := save(ctx, root, generated); err != nil {
 		return classify(ctx, err)
 	}
-	return classify(ctx, refresh(ctx, root, port.LayerFile, owned))
+	for _, file := range owned {
+		if err := refresh(ctx, root, file.name, file.policy); err != nil {
+			return classify(ctx, err)
+		}
+	}
+	return classify(ctx, merged.apply(root))
+}
+
+// ownedFile is a file init owns whole, with what it holds for it.
+type ownedFile struct {
+	name string
+	policy
+}
+
+// coverageMerge is what init has to do to the coverage tool's configuration.
+type coverageMerge struct {
+	action change
+	data   []byte
+}
+
+// planCoverage reads the coverage tool's configuration the project has and merges
+// the floors into it, taking the fresh one out of generated. It writes nothing,
+// so a configuration it cannot merge leaves the project as it was.
+func planCoverage(root configurationRoot, generated files, stacks port.Stacks) (coverageMerge, error) {
+	delete(generated, port.CoverageFile)
+	if stacks.Floors == nil {
+		return coverageMerge{action: keep}, nil
+	}
+	existing, err := root.ReadFile(port.CoverageFile)
+	missing := errors.Is(err, fs.ErrNotExist)
+	if err != nil && !missing {
+		return coverageMerge{}, err
+	}
+	data, err := MergeCoverageConfig(existing, *stacks.Floors)
+	switch {
+	case err != nil:
+		return coverageMerge{}, err
+	case missing:
+		return coverageMerge{action: create, data: data}, nil
+	case bytes.Equal(data, existing):
+		return coverageMerge{action: keep}, nil
+	}
+	return coverageMerge{action: replace, data: data}, nil
+}
+
+func (m coverageMerge) apply(root configurationRoot) error {
+	switch m.action {
+	case create:
+		return publish(root, port.CoverageFile, m.data)
+	case replace:
+		return overwrite(root, port.CoverageFile, m.data)
+	}
+	return nil
 }
 
 // take removes the file called name from generated and returns its contents,

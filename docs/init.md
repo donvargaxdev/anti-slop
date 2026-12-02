@@ -7,7 +7,7 @@ refuses to replace a file with different content. Projects without a supported f
 
 | Stack | Native configuration |
 | --- | --- |
-| Go | `.golangci.yml`, `.custom-gcl.yml`, and the analyzer source and module checksums under `.anti-slop/go/`; with a `go.mod`, `.anti-slop/go-arch-lint.yml` |
+| Go | `.golangci.yml`, `.custom-gcl.yml`, and the analyzer source and module checksums under `.anti-slop/go/`; with a `go.mod`, `.anti-slop/go-arch-lint.yml`, `.testcoverage.yml` and `.anti-slop/coverage.sh` |
 | TypeScript | `oxlintrc.json` extending the pinned landmines plugin |
 | Prose | `.vale.ini` using the pinned ai-tells styles |
 
@@ -57,6 +57,36 @@ go-arch-lint is pinned in `mise.toml` and `mise.lock` with the checksum of each 
 plugin also holds the `suppressions` rule, which reports a `//nolint:depguard` and a `//nolint`
 that names no linter, the two comments that would hide an import from the check. Run it alone with
 `anti-slop suppressions ./...`.
+
+## Coverage floors for declared roles
+
+A project with a `go.mod` also gets a coverage floor for each package of a declared role (decision 21),
+from the same roles. Init merges the floors into `.testcoverage.yml`, the configuration of
+[go-test-coverage](https://github.com/vladopajic/go-test-coverage), and adds the `coverage` task, which
+runs `.anti-slop/coverage.sh`. A package with a role or a slice is held to 80% by itself, so a covered
+package never hides another below its floor. A package no role names has no floor. Init marks the
+overrides it writes with `# anti-slop init: <owner>`, keeps every other setting of an existing file, and
+replaces only its own overrides when the roles change. Edit the roles, not those overrides. Init refuses a
+file that is not one YAML mapping.
+
+```sh
+mise run coverage -- <scenario command>
+```
+
+The task runs the unit tests of each package with their own profile, then builds the main packages with
+`go build -cover` into `$SCENARIO_BIN_DIR`, runs the scenario command with `GOCOVERDIR` set, and merges
+the counters with `go tool covdata merge`, so a line only a scenario reaches counts. With no command
+only the unit tests count. go-test-coverage rounds each figure to one decimal, so a package at 79.95%
+passes the floor of 80, and a package with no statements is skipped. When no package of a declared role has
+a statement the task passes and says there is no floor to hold. Each file of the root directory is a
+package of its own for go-test-coverage, and a `.` glob names those files.
+
+Until a role or a slice is declared the task only reports the figures. A project without a `go.mod`
+gets none of this. The tool is pinned in `mise.toml` and `mise.lock` with the checksum of each
+[release](https://github.com/vladopajic/go-test-coverage/releases/tag/v2.23.0) archive. The task is slow, so
+run it from Git's own configuration hooks (Git 2.54 or later) before a push:
+`git config set hook.anti-slop-coverage.event pre-push` and
+`git config set hook.anti-slop-coverage.command 'mise run coverage'`.
 
 ## Local lint and pre-commit
 

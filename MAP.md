@@ -85,6 +85,9 @@ test command. Add an entry for each slice or domain; say where to look, not what
   `port/porttest`), and `features/init_roles_test.go` runs `TestInitDeclaredGoRoles` over the binary.
 - The import rules are `roles/domain/layers.go` (the policy), `init/project/layers.go` (go-arch-lint's
   file) and `features/init_layers_test.go`, which runs `TestInitGoLayerRules` over the binary.
+- The coverage floors are `roles/domain/coverage.go` (the policy), `init/project/coverage.go` (the
+  `.testcoverage.yml` merge), `init/project/templates/coverage.sh` (the check) and
+  `features/init_coverage_test.go`, which runs `TestInitGoCoverageFloors` over the binary.
 - The CLI behavior is in `features/init.feature`. Use `sh tools/check-init-fixture.sh` for the
   executable fixture with locked tools and Git history.
 
