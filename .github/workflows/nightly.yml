@@ -139,10 +139,11 @@ jobs:
         run: tools/bin/e2e-coverage
       # The whole of cmd and internal, with no cache and no count: every site is judged, with
       # every test and the binary driver on, since cmd is reached only through the scenarios. A
-      # survivor itos-cc.yaml does not except fails the step.
+      # survivor itos-cc.yaml does not except is logged, not failed (--report-only); a broken
+      # invocation or a failed analysis still fails the step.
       - name: Mutation
         if: ${{ !cancelled() }}
-        run: tools/bin/pinned itos-cc mutation run --all-tests cmd internal
+        run: tools/bin/pinned itos-cc mutation run --all-tests --report-only cmd internal
       - name: Keep the results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

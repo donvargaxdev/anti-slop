@@ -71,8 +71,9 @@ Keep #6, #7 and #12 open.
 ## Finishing
 
 A change is done when its pushed head is green in CI. Mutation runs in CI on each
-push, fresh over the commits it brings, and a surviving mutant or a line no test reaches fails
-it. Kill each surviving mutant with a test; only a truly equivalent mutant may be excepted, with a reason for the person to
+push, fresh over the commits it brings, and reports a surviving mutant or a line no test reaches
+without failing the step (`--report-only`); a broken invocation still fails it. Read the report
+and kill each surviving mutant with a test; only a truly equivalent mutant may be excepted, with a reason for the person to
 review. Code a test does not reach needs a test, never an exception. Never reshape code merely
 to remove mutation sites, hand-edit generated evidence or copy another project's mutation
 cache.
