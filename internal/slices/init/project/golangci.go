@@ -3,6 +3,9 @@ package project
 import (
 	"errors"
 	"io/fs"
+	"path"
+	"regexp"
+	"strings"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -73,7 +76,29 @@ func planYAML(root configurationRoot, generated files, name string, merge *yamlM
 	case err != nil:
 		return fileMerge{}, err
 	case !changed:
-		return fileMerge{action: keep, notes: merge.notes}, nil
+		return fileMerge{action: keep, data: merged, notes: merge.notes}, nil
 	}
 	return fileMerge{name: name, action: replace, data: merged, notes: merge.notes}, nil
+}
+
+var plainPath = regexp.MustCompile(`^[A-Za-z0-9._/+=:@%-]+$`)
+
+// customBinary is the command path of the binary golangci-lint custom builds from
+// the .custom-gcl.yml in data: its destination joined with its name.
+func customBinary(data []byte) (string, error) {
+	build := struct {
+		Name        string `yaml:"name"`
+		Destination string `yaml:"destination"`
+	}{Name: "custom-gcl", Destination: "."}
+	if err := yaml.Unmarshal(data, &build); err != nil {
+		return "", err
+	}
+	binary := path.Join(build.Destination, build.Name)
+	if !path.IsAbs(binary) {
+		binary = "./" + binary
+	}
+	if !plainPath.MatchString(binary) {
+		binary = "'" + strings.ReplaceAll(binary, "'", `'\''`) + "'"
+	}
+	return binary, nil
 }

@@ -215,3 +215,26 @@ func TestConfigureRefusesAMergeTargetThatIsNotAFile(t *testing.T) {
 		}
 	}
 }
+
+func TestRunnerBuildsWhereTheProjectsCustomGCLPuts(t *testing.T) {
+	for name, tc := range map[string]struct{ custom, want string }{
+		"destination and name": {"name: mylint\ndestination: ./bin\n", "&& ./bin/mylint run "},
+		"a name only":          {"name: mylint\n", "&& ./.anti-slop/mylint run "},
+		"an odd path":          {"destination: \"my tools\"\n", "&& './my tools/custom-gcl' run "},
+		"the default":          {"version: v2.9.0\n", "&& ./.anti-slop/custom-gcl run "},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir, failure := configureGolangci(t, map[string]string{".custom-gcl.yml": tc.custom})
+			if failure != nil {
+				t.Fatal(failure)
+			}
+			if got := readFile(t, dir, ".reviewdog.yml"); !strings.Contains(got, tc.want) {
+				t.Errorf(".reviewdog.yml lacks %q:\n%s", tc.want, got)
+			}
+			configureAgain(t, dir)
+			if got := readFile(t, dir, ".reviewdog.yml"); !strings.Contains(got, tc.want) {
+				t.Errorf("a second configure left\n%s", got)
+			}
+		})
+	}
+}

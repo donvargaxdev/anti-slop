@@ -94,6 +94,9 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if err != nil {
 		return classify(ctx, err)
 	}
+	if err := useCustomBinary(generated, custom); err != nil {
+		return classify(ctx, err)
+	}
 	if err := save(ctx, root, generated); err != nil {
 		return classify(ctx, err)
 	}
@@ -110,6 +113,21 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 		return nil
 	}
 	return classify(ctx, includeHooks(ctx, cmp.Or(d.dir, ".")))
+}
+
+// useCustomBinary points the generated runner at the binary the project's own
+// .custom-gcl.yml has golangci-lint build, when it names another place.
+func useCustomBinary(generated files, custom fileMerge) error {
+	runner, ok := generated[".reviewdog.yml"]
+	if !ok || custom.data == nil {
+		return nil
+	}
+	binary, err := customBinary(custom.data)
+	if err != nil {
+		return err
+	}
+	generated[".reviewdog.yml"] = bytes.ReplaceAll(runner, []byte(defaultBinary+" run"), []byte(binary+" run"))
+	return nil
 }
 
 // say tells the user what init left as the project had it, one line each.

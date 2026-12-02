@@ -53,8 +53,12 @@ var preCommitHook []byte
 var projectIgnore []byte
 
 const lockHeader = "lockfile_version = 3\n"
+
+// defaultBinary is where the generated .custom-gcl.yml has golangci-lint build the
+// custom binary. A project's own .custom-gcl.yml may name another place.
+const defaultBinary = "./.anti-slop/custom-gcl"
 const goRunner = `  golangci-lint:
-    cmd: GOWORK=off golangci-lint custom >&2 && ./.anti-slop/custom-gcl run --config .golangci.yml --issues-exit-code=0 --output.text.colors=false ./...
+    cmd: GOWORK=off golangci-lint custom >&2 && ` + defaultBinary + ` run --config .golangci.yml --issues-exit-code=0 --output.text.colors=false ./...
     errorformat: ["%f:%l:%c: %m"]
 `
 const typeScriptRunner = `  oxlint:
