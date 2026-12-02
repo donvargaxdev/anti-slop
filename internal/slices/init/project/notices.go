@@ -1,5 +1,7 @@
 package project
 
+import "github.com/donvargaxdev/anti-slop/internal/slices/init/port"
+
 // goLicensesKey is the mise backend that builds go-licenses from its module. Go's
 // checksum database verifies that module as the project's own Go builds it, so init
 // writes the pin and the checksum go.sum holds, and adds no check of its own.
@@ -21,4 +23,17 @@ func noticesTask(module string) string {
 	return "\n[tasks.notices]\n" +
 		"description = \"Save the licences of the dependencies to " + noticesDirectory + "\"\n" +
 		"run = \"go-licenses save ./... --save_path " + noticesDirectory + " --force --ignore " + module + "\"\n"
+}
+
+func init() {
+	register(check{name: "licence-notices", plan: func(stacks port.Stacks) *contribution {
+		if stacks.Notices == "" {
+			return nil
+		}
+		return &contribution{
+			tools: []tool{{key: goLicensesKey, version: goLicensesVersion,
+				built: &builtFrom{"github.com/google/go-licenses/v2", goLicensesSum}}},
+			tasks: noticesTask(stacks.Notices),
+		}
+	}})
 }

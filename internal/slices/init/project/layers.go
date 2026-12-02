@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
+	"github.com/donvargaxdev/anti-slop/internal/rules/suppressions"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
 
@@ -55,4 +56,17 @@ func writeList(b *strings.Builder, indent string, items []string) {
 func quote(s string) string {
 	out, _ := json.Marshal(s)
 	return string(out)
+}
+
+func init() {
+	register(check{name: "import-rules", plan: func(stacks port.Stacks) *contribution {
+		if stacks.Layers == nil {
+			return nil
+		}
+		files := map[string][]byte{".anti-slop/go/suppressions/suppressions.go": []byte(suppressions.Source)}
+		if len(stacks.Layers.Components) > 0 {
+			files[port.LayerFile] = renderLayers(*stacks.Layers)
+		}
+		return &contribution{files: files, tools: []tool{goArchLint}, runner: layerRunner}
+	}})
 }

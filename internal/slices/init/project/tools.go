@@ -18,6 +18,9 @@ type release struct {
 type tool struct {
 	key, version, repository string
 	releases                 []release
+	// built is set for a tool mise builds from its module with the go backend, which Go's
+	// checksum database verifies.
+	built *builtFrom
 }
 
 const stylesURL = "https://github.com/tbhb/vale-ai-tells/releases/download/v1.37.0/ai-tells.zip"
@@ -31,7 +34,7 @@ var reviewdog = tool{"github:reviewdog/reviewdog", "0.21.0", "reviewdog/reviewdo
 	{"macos-arm64", "reviewdog_0.21.0_Darwin_arm64.tar.gz", "c28def83af6c5aa8728d6d18160546afd3e5a219117715a2c6c023bd16f14d10"},
 	{"windows-x64", "reviewdog_0.21.0_Windows_x86_64.tar.gz", "97c733e492dec1fd83b9342c25a384d5ab6ebfa72b6978346e9a436cad1853f6"},
 	{"windows-arm64", "reviewdog_0.21.0_Windows_arm64.tar.gz", "72abe9907454c5697777cfff1d0d03db8f5a9fd6950c609ca397a90d41ab65d7"},
-}}
+}, nil}
 
 var golangci = tool{"github:golangci/golangci-lint", "2.14.0", "golangci/golangci-lint", []release{
 	{"linux-x64", "golangci-lint-2.14.0-linux-amd64.tar.gz", "ab90aeb7b066f92a33415b638a50fe5344bbb75a0d32ad30cc248d88f81032ab"},
@@ -40,7 +43,7 @@ var golangci = tool{"github:golangci/golangci-lint", "2.14.0", "golangci/golangc
 	{"macos-arm64", "golangci-lint-2.14.0-darwin-arm64.tar.gz", "5ef5f36a7147e91dc58ef9ef4d11bb7bad5ead0c76eb6c01327a73c641d1dcc3"},
 	{"windows-x64", "golangci-lint-2.14.0-windows-amd64.zip", "b15f903d1649283a2ab6e8d2f0c317eaf1f9f6b3763950e7e8b7e72a43dd724f"},
 	{"windows-arm64", "golangci-lint-2.14.0-windows-arm64.zip", "6399496aef883e5d2f77ea93e6e54fdd05bc2695f64071d8de0b0579cad92274"},
-}}
+}, nil}
 
 var vale = tool{"github:vale-cli/vale", "3.15.2", "vale-cli/vale", []release{
 	{"linux-x64", "vale_3.15.2_Linux_64-bit.tar.gz", "fc72e64454d6bd7af91905d4faebbf411bae3eec17bb572f4101311212bc0d9e"},
@@ -48,7 +51,7 @@ var vale = tool{"github:vale-cli/vale", "3.15.2", "vale-cli/vale", []release{
 	{"macos-x64", "vale_3.15.2_macOS_64-bit.tar.gz", "5d56b292f1612758f6d9e8d735dd739aec4e475830d0ba8c1e0ef7d8f08fa198"},
 	{"macos-arm64", "vale_3.15.2_macOS_arm64.tar.gz", "d3f613ff9226935ace08895fc8557206f309cdbd3a81881d86b6ab5b8b408757"},
 	{"windows-x64", "vale_3.15.2_Windows_64-bit.zip", "062834458ab700ffb3a9fbb02099762efc9f48a62e1a88b835674d729af03ddc"},
-}}
+}, nil}
 
 var goArchLint = tool{"github:fe3dback/go-arch-lint", "1.19.2", "fe3dback/go-arch-lint", []release{
 	{"linux-x64", "go-arch-lint_1.19.2_linux_amd64.tar.gz", "09bbdb8f2e8a578806e20e1dd28dba04b47026e21ae520cdb3157f95d9b2e23b"},
@@ -57,13 +60,7 @@ var goArchLint = tool{"github:fe3dback/go-arch-lint", "1.19.2", "fe3dback/go-arc
 	{"macos-arm64", "go-arch-lint_1.19.2_darwin_arm64.tar.gz", "b5a63ead2d0b04b2e70ea4ac51d4bdab65c47d1d7c0907009ff3741c590a4251"},
 	{"windows-x64", "go-arch-lint_1.19.2_windows_amd64.zip", "2e074e849b847c6700aff4d8f38a288d4cfa4809f36c50ccf6128691e21a819e"},
 	{"windows-arm64", "go-arch-lint_1.19.2_windows_arm64.zip", "3f2d7314eb7a4955a9c9978ee32a1875e032047f5d530e52f18ee0d6222aefd8"},
-}}
-
-// builtFromModule are the tools mise builds from their module with the go backend, with
-// the module and the checksum go.sum holds for the pinned version.
-var builtFromModule = map[string]struct{ module, sum string }{
-	goLicensesKey: {"github.com/google/go-licenses/v2", goLicensesSum},
-}
+}, nil}
 
 const oxlintVersion = "1.92.0"
 const landminesVersion = "0.3.2"
@@ -78,20 +75,14 @@ const npmSettings = `
 package_manager = "aube"
 `
 
-func nativeTools(stacks port.Stacks) []tool {
+// nativeTools are the tools the project's languages and its checks pin, the checks' after
+// the Go ones.
+func nativeTools(stacks port.Stacks, checks []tool) []tool {
 	tools := []tool{reviewdog}
 	if stacks.Go {
 		tools = append(tools, golangci)
 	}
-	if stacks.Layers != nil {
-		tools = append(tools, goArchLint)
-	}
-	if stacks.Vulncheck {
-		tools = append(tools, tool{key: govulncheckKey, version: govulncheckVersion})
-	}
-	if stacks.Notices != "" {
-		tools = append(tools, tool{key: goLicensesKey, version: goLicensesVersion})
-	}
+	tools = append(tools, checks...)
 	if stacks.Prose {
 		styles := tool{key: stylesKey, version: "1.37.0"}
 		for _, platform := range []string{"linux-x64", "linux-arm64", "macos-x64", "macos-arm64", "windows-x64"} {
@@ -105,8 +96,8 @@ func nativeTools(stacks port.Stacks) []tool {
 func nativePins(tools []tool) (string, string) {
 	var config, lock strings.Builder
 	for _, tool := range tools {
-		if built, ok := builtFromModule[tool.key]; ok {
-			fmt.Fprintf(&config, "# %s is built from %s, whose go.sum checksum is %s\n", tool.key, built.module, built.sum)
+		if tool.built != nil {
+			fmt.Fprintf(&config, "# %s is built from %s, whose go.sum checksum is %s\n", tool.key, tool.built.module, tool.built.sum)
 		}
 		if tool.key == stylesKey {
 			fmt.Fprintf(&config, "%q = { version = %q, url = %q, strip_components = 0 }\n", tool.key, tool.version, stylesURL)
@@ -129,3 +120,7 @@ func nativePins(tools []tool) (string, string) {
 	}
 	return config.String(), lock.String()
 }
+
+// builtFrom is the module mise builds a tool from with the go backend and the checksum
+// go.sum holds for the pinned version.
+type builtFrom struct{ module, sum string }

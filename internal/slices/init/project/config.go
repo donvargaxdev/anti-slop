@@ -7,15 +7,14 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"fmt"
+	"maps"
 	"strings"
 
-	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
 	"github.com/donvargaxdev/anti-slop/internal/rules/clockpoll"
 	"github.com/donvargaxdev/anti-slop/internal/rules/comments"
 	"github.com/donvargaxdev/anti-slop/internal/rules/conditions"
 	"github.com/donvargaxdev/anti-slop/internal/rules/funclen"
 	"github.com/donvargaxdev/anti-slop/internal/rules/recursion"
-	"github.com/donvargaxdev/anti-slop/internal/rules/suppressions"
 	"github.com/donvargaxdev/anti-slop/internal/rules/unitslast"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
@@ -43,9 +42,6 @@ var oxlintConfig []byte
 
 //go:embed templates/vale.ini
 var valeConfig []byte
-
-//go:embed templates/coverage.toml
-var coverageTask string
 
 //go:embed templates/lint.toml
 var lintTask string
@@ -133,15 +129,18 @@ func render(generated files, stacks port.Stacks, lock string) {
 	if stacks.Hooks != nil {
 		generated[port.HooksFile] = mergeHooks(nil, *stacks.Hooks)
 	}
-	manifest, nativeLock := nativePins(nativeTools(stacks))
+	contributed := contributions(stacks)
+	var checkTools []tool
+	for _, c := range contributed {
+		checkTools = append(checkTools, c.tools...)
+		maps.Copy(generated, c.files)
+	}
+	manifest, nativeLock := nativePins(nativeTools(stacks, checkTools))
 	settings := "\n[settings]\nlockfile = true\nlocked = true\n"
 	runners := "runner:\n"
 	if stacks.Go {
 		runners += goRunner
-		addGo(generated, stacks.Layers)
-	}
-	if stacks.Layers != nil {
-		runners += layerRunner
+		addGo(generated, stacks.Layers != nil)
 	}
 	if stacks.TypeScript {
 		manifest += typeScriptTools
@@ -153,15 +152,10 @@ func render(generated files, stacks port.Stacks, lock string) {
 		runners += proseRunner
 		generated[".vale.ini"] = valeConfig
 	}
-	if stacks.Vulncheck {
-		runners += vulncheckRunner
-	}
 	tasks := lintTask
-	if stacks.Coverage {
-		tasks += coverageTask
-	}
-	if stacks.Notices != "" {
-		tasks += noticesTask(stacks.Notices)
+	for _, c := range contributed {
+		runners += c.runner
+		tasks += c.tasks
 	}
 	generated["mise.toml"] = []byte("min_version = \"" + minimumMise + "\"\n\n[tools]\n" + manifest + settings + tasks)
 	generated["mise.lock"] = []byte(lock + "\n" + nativeLock)
@@ -186,12 +180,12 @@ func plugin(layers bool) []byte {
 	return []byte(out.String())
 }
 
-func addGo(f files, layers *rolesport.Layers) {
+func addGo(f files, layers bool) {
 	f[".golangci.yml"] = golangciConfig
 	f[".custom-gcl.yml"] = customGCLConfig
 	f[".anti-slop/go/go.mod"] = pluginModule
 	f[".anti-slop/go/go.sum"] = pluginChecksums
-	f[".anti-slop/go/plugin.go"] = plugin(layers != nil)
+	f[".anti-slop/go/plugin.go"] = plugin(layers)
 	f[".anti-slop/go/LICENSE"] = pluginLicense
 	f[".anti-slop/go/comments/comments.go"] = []byte(comments.Source)
 	f[".anti-slop/go/clockpoll/clockpoll.go"] = []byte(clockpoll.Source)
@@ -200,11 +194,4 @@ func addGo(f files, layers *rolesport.Layers) {
 	f[".anti-slop/go/funclen/cases.go"] = []byte(funclen.CasesSource)
 	f[".anti-slop/go/recursion/recursion.go"] = []byte(recursion.Source)
 	f[".anti-slop/go/unitslast/unitslast.go"] = []byte(unitslast.Source)
-	if layers == nil {
-		return
-	}
-	f[".anti-slop/go/suppressions/suppressions.go"] = []byte(suppressions.Source)
-	if len(layers.Components) > 0 {
-		f[port.LayerFile] = renderLayers(*layers)
-	}
 }
