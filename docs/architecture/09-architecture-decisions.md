@@ -16,3 +16,4 @@ One line per decision record in `docs/decisions/`; a superseded record leaves th
 - [Go package roles are declared in anti-slop.yaml or by init flags, never guessed](../decisions/0019-go-package-roles-are-declared-in-anti-slop-yaml-or-by-init-flags-never-guessed.md)
 - [Owner-scoped Go imports are checked by go-arch-lint from the declared roles](../decisions/0020-owner-scoped-go-imports-are-checked-by-go-arch-lint-from-the-declared-roles.md)
 - [Per-package Go coverage floors are held by go-test-coverage over merged unit and scenario counters](../decisions/0021-per-package-go-coverage-floors-are-held-by-go-test-coverage-over-merged-unit-and-scenario-counters.md)
+- [Known vulnerabilities are found by a pinned govulncheck run with the module's own toolchain](../decisions/0022-known-vulnerabilities-are-found-by-a-pinned-govulncheck-run-with-the-module-s-own-toolchain.md)

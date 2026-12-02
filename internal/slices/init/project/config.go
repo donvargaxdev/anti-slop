@@ -150,6 +150,10 @@ func render(generated files, stacks port.Stacks, lock string) error {
 		runners += proseRunner
 		generated[".vale.ini"] = valeConfig
 	}
+	if stacks.Vulncheck {
+		runners += vulncheckRunner
+		generated[vulncheckScriptFile] = vulncheckScript()
+	}
 	tasks := lintTask
 	if stacks.Floors != nil {
 		tasks += coverageTask

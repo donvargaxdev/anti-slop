@@ -28,10 +28,11 @@ type assignment struct {
 }
 
 type rolesReport struct {
-	Declared bool         `json:"declared"`
-	Imports  bool         `json:"imports"`
-	Floors   bool         `json:"floors"`
-	Packages []assignment `json:"packages"`
+	Declared  bool         `json:"declared"`
+	Imports   bool         `json:"imports"`
+	Floors    bool         `json:"floors"`
+	Vulncheck bool         `json:"vulncheck"`
+	Packages  []assignment `json:"packages"`
 }
 
 func (c CLI) Run(ctx context.Context, ui *cli.UI, project port.Project) int {
@@ -42,8 +43,17 @@ func (c CLI) Run(ctx context.Context, ui *cli.UI, project port.Project) int {
 	if c.JSON {
 		return c.printJSON(ui, report)
 	}
+	return printText(ui, report)
+}
+
+func printText(ui *cli.UI, report domain.Report) int {
 	if _, err := fmt.Fprintln(ui.Stdout, "Lint configuration is ready. Review and trust mise.toml, then run mise install --locked."); err != nil {
 		return ui.Fail(err, false)
+	}
+	if report.Vulncheck {
+		if _, err := fmt.Fprintln(ui.Stdout, "Vulnerability check: the lint task runs the pinned govulncheck with the Go toolchain go.mod names."); err != nil {
+			return ui.Fail(err, false)
+		}
 	}
 	return printRoles(ui, report)
 }
@@ -55,7 +65,7 @@ func (c CLI) printJSON(ui *cli.UI, report domain.Report) int {
 		Roles  *rolesReport `json:"roles,omitempty"`
 	}{Schema: 1, OK: true}
 	if report.Go {
-		out.Roles = &rolesReport{Declared: report.Declared, Imports: report.Imports, Floors: report.Floors, Packages: []assignment{}}
+		out.Roles = &rolesReport{Declared: report.Declared, Imports: report.Imports, Floors: report.Floors, Vulncheck: report.Vulncheck, Packages: []assignment{}}
 		for _, p := range report.Packages {
 			out.Roles.Packages = append(out.Roles.Packages, assignment{p.Dir, p.Role, p.Slice})
 		}

@@ -92,6 +92,9 @@ func nativeTools(stacks port.Stacks) []tool {
 	if stacks.Floors != nil {
 		tools = append(tools, goTestCoverage)
 	}
+	if stacks.Vulncheck {
+		tools = append(tools, tool{key: govulncheckKey, version: govulncheckVersion})
+	}
 	if stacks.Prose {
 		styles := tool{key: stylesKey, version: "1.37.0"}
 		for _, platform := range []string{"linux-x64", "linux-arm64", "macos-x64", "macos-arm64", "windows-x64"} {
@@ -105,6 +108,9 @@ func nativeTools(stacks port.Stacks) []tool {
 func nativePins(tools []tool) (string, string) {
 	var config, lock strings.Builder
 	for _, tool := range tools {
+		if tool.key == govulncheckKey {
+			fmt.Fprintf(&config, "# %s is built from golang.org/x/vuln, whose go.sum checksum is %s\n", tool.key, govulncheckSum)
+		}
 		if tool.key == stylesKey {
 			fmt.Fprintf(&config, "%q = { version = %q, url = %q, strip_components = 0 }\n", tool.key, tool.version, stylesURL)
 		} else {

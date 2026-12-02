@@ -112,7 +112,7 @@ Feature: Initialize lint configuration
     And its JSON output reports the roles flag "declared" as false
     And its JSON output reports the roles flag "floors" as false
 
-  @wip @init @ID-INIT-14
+  @init @ID-INIT-14
   Scenario: Wire the pinned vulnerability check into a Go module
     Given the file "go.mod" contains "module example.invalid/m"
     And the file "fixture.go" contains "package fixture"
@@ -123,7 +123,7 @@ Feature: Initialize lint configuration
     Then it exits with code 0
     And its JSON output reports the roles flag "vulncheck" as true
 
-  @wip @init @ID-INIT-15
+  @init @ID-INIT-15
   Scenario: Write no vulnerability check for a Go project without a module
     Given the file "fixture.go" contains "package fixture"
     When anti-slop runs with "init"
