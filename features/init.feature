@@ -85,44 +85,43 @@ Feature: Initialize lint configuration
     And its JSON output reports the roles flag "declared" as false
     And its JSON output reports the roles flag "imports" as false
 
-  @init @ID-INIT-11
-  Scenario: Write coverage floors for the declared roles of a Go module
+  @wip @init @ID-INIT-11
+  Scenario: Write the report-only coverage task for a Go module
     Given the file "go.mod" contains "module example.invalid/m"
     And the file "fixture.go" contains "package fixture"
     When anti-slop runs with "init --roles slices:main=."
     Then it exits with code 0
-    And its standard output says "Coverage floors: .testcoverage.yml holds each package of a declared role to its own floor of 80%"
+    And its standard output says "Coverage: mise run coverage prints each package's coverage and fails only when a test fails."
 
-  @init @ID-INIT-12
-  Scenario: Write no coverage floors for a Go project without a module
+  @wip @init @ID-INIT-12
+  Scenario: Write no coverage task for a Go project without a module
     Given the file "fixture.go" contains "package fixture"
     When anti-slop runs with "init --roles slices:main=."
     Then it exits with code 0
-    And its standard output does not say "Coverage floors"
+    And its standard output does not say "Coverage:"
     When anti-slop runs with "init --json --roles slices:main=."
     Then it exits with code 0
-    And its JSON output reports the roles flag "floors" as false
+    And its JSON output reports the roles flag "coverage" as false
 
-  @init @ID-INIT-13
-  Scenario: Keep the coverage floors report-only until roles are declared
+  @wip @init @ID-INIT-13
+  Scenario: Write the coverage task whatever roles are declared
     Given the file "go.mod" contains "module example.invalid/m"
     And the file "fixture.go" contains "package fixture"
     When anti-slop runs with "init --json"
     Then it exits with code 0
     And its JSON output reports the roles flag "declared" as false
-    And its JSON output reports the roles flag "floors" as false
+    And its JSON output reports the roles flag "coverage" as true
 
-  @init @ID-INIT-14
+  @wip @init @ID-INIT-14
   Scenario: Wire the pinned vulnerability check into a Go module
     Given the file "go.mod" contains "module example.invalid/m"
     And the file "fixture.go" contains "package fixture"
     When anti-slop runs with "init"
     Then it exits with code 0
-    And its standard output says "Vulnerability check: the lint task runs the pinned govulncheck with the Go toolchain go.mod names."
+    And its standard output says "Vulnerability check: the lint task runs the pinned govulncheck over every package."
     When anti-slop runs with "init --json"
     Then it exits with code 0
     And its JSON output reports the roles flag "vulncheck" as true
-
   @init @ID-INIT-15
   Scenario: Write no vulnerability check for a Go project without a module
     Given the file "fixture.go" contains "package fixture"

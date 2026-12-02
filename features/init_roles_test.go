@@ -57,7 +57,7 @@ type initResult struct {
 	Roles  *struct {
 		Declared  bool
 		Imports   bool
-		Floors    bool
+		Coverage  bool
 		Vulncheck bool
 		Notices   bool
 		Packages  []struct{ Package, Role, Slice string }
@@ -214,9 +214,6 @@ func TestMain(m *testing.M) {
 	}
 	if builtVulncheck.root != "" {
 		_ = os.RemoveAll(builtVulncheck.root)
-	}
-	if builtCoverageTool.root != "" {
-		_ = os.RemoveAll(builtCoverageTool.root)
 	}
 	os.Exit(code)
 }

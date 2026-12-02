@@ -9,27 +9,25 @@ import (
 )
 
 func TestConfigurationOfAGoModuleHoldsTheVulnerabilityCheckAndOnlyThen(t *testing.T) {
-	with := ConfigurationWithoutNPMLock(vulncheckStacks(t))
+	with := ConfigurationWithoutNPMLock(port.Stacks{Go: true, Vulncheck: true})
 	without := ConfigurationWithoutNPMLock(port.Stacks{Go: true})
 	manifest, lock, runners := string(with["mise.toml"]), string(with["mise.lock"]), string(with[".reviewdog.yml"])
-	for _, want := range []string{`"go:golang.org/x/vuln/cmd/govulncheck" = "1.9.0"`, "h1:12VaqnI9kJfqwRoPptxoqsUhQtdfrSbdksT7X/KY/sc="} {
-		if !strings.Contains(manifest, want) {
-			t.Errorf("mise.toml lacks %s:\n%s", want, manifest)
-		}
+	if want := `"go:golang.org/x/vuln/cmd/govulncheck" = "1.9.0"`; !strings.Contains(manifest, want) {
+		t.Errorf("mise.toml lacks %s:\n%s", want, manifest)
+	}
+	if strings.Contains(manifest, "h1:") {
+		t.Errorf("mise.toml holds a checksum init checks nothing with:\n%s", manifest)
 	}
 	if want := "[[tools.\"go:golang.org/x/vuln/cmd/govulncheck\"]]\nversion = \"1.9.0\"\n"; !strings.Contains(lock, want) {
 		t.Errorf("mise.lock lacks %q:\n%s", want, lock)
 	}
-	if want := "  govulncheck:\n    cmd: sh .anti-slop/govulncheck.sh\n    errorformat: [\"%f:%l:%c: %m\"]\n"; !strings.Contains(runners, want) {
+	if want := "  govulncheck:\n    cmd: govulncheck ./... || [ $? -eq 3 ]\n    errorformat: [\"%.%#: %f:%l:%c: %m\"]\n"; !strings.Contains(runners, want) {
 		t.Errorf(".reviewdog.yml lacks %q:\n%s", want, runners)
 	}
-	script := string(with[".anti-slop/govulncheck.sh"])
-	if !strings.HasPrefix(script, "#!/bin/sh\n") || !strings.Contains(script, `"v1.9.0 h1:12VaqnI9kJfqwRoPptxoqsUhQtdfrSbdksT7X/KY/sc="`) ||
-		strings.Contains(script, "@") {
-		t.Errorf("the check's script is not the pinned one:\n%s", script)
-	}
-	if _, has := without[".anti-slop/govulncheck.sh"]; has {
-		t.Error("a project without the check got its script")
+	for name := range with {
+		if strings.HasSuffix(name, ".sh") {
+			t.Errorf("the configuration holds the script %s", name)
+		}
 	}
 	for _, name := range []string{"mise.toml", "mise.lock", ".reviewdog.yml"} {
 		if strings.Contains(string(without[name]), "govulncheck") {
@@ -38,29 +36,40 @@ func TestConfigurationOfAGoModuleHoldsTheVulnerabilityCheckAndOnlyThen(t *testin
 	}
 }
 
-func TestConfigureWritesTheVulnerabilityCheckAndRefusesAnotherOneInItsPlace(t *testing.T) {
-	dir := t.TempDir()
-	stacks := vulncheckStacks(t)
-	if failure := (Disk{dir: dir}).Configure(t.Context(), stacks); failure != nil {
-		t.Fatalf("Configure: %v", failure)
+func TestConfigurationOfAGoModuleHoldsTheReportOnlyCoverageTaskAndOnlyThen(t *testing.T) {
+	with := ConfigurationWithoutNPMLock(coverageStacks(t))
+	without := ConfigurationWithoutNPMLock(port.Stacks{Go: true})
+	want := "\n[tasks.coverage]\ndescription = \"Print each package's test coverage\"\nrun = \"go test -cover ./...\"\n"
+	if manifest := string(with["mise.toml"]); !strings.Contains(manifest, want) {
+		t.Errorf("mise.toml lacks %q:\n%s", want, manifest)
 	}
-	if got := readFile(t, dir, ".anti-slop/govulncheck.sh"); !strings.Contains(got, "golang.org/x/vuln v1.9.0") {
-		t.Errorf("Configure wrote the script %q", got)
+	if manifest := string(without["mise.toml"]); strings.Contains(manifest, "coverage") {
+		t.Errorf("a project without the task names coverage:\n%s", manifest)
 	}
-	writeFile(t, dir, ".anti-slop/govulncheck.sh", "#!/bin/sh\nexit 0\n")
-	failure := (Disk{dir: dir}).Configure(t.Context(), stacks)
-	if failure == nil || !strings.Contains(failure.Error(), ".anti-slop/govulncheck.sh already exists and differs") {
-		t.Errorf("Configure over another script = %v, want a refusal", failure)
+	for _, name := range []string{".testcoverage.yml", ".anti-slop/coverage.sh", ".anti-slop/coverage-floors.txt"} {
+		if _, has := with[name]; has {
+			t.Errorf("the configuration holds %s", name)
+		}
+	}
+	for _, name := range []string{"mise.toml", "mise.lock"} {
+		if strings.Contains(string(with[name]), "go-test-coverage") {
+			t.Errorf("%s pins the coverage tool of the floors", name)
+		}
+	}
+	for name := range with {
+		if strings.HasSuffix(name, ".sh") {
+			t.Errorf("the configuration holds the script %s", name)
+		}
 	}
 }
 
-// vulncheckStacks is a Go module's stacks with the vulnerability check set by field name.
-func vulncheckStacks(t *testing.T) port.Stacks {
+// coverageStacks is a Go module's stacks with the coverage task set by field name.
+func coverageStacks(t *testing.T) port.Stacks {
 	t.Helper()
 	stacks := port.Stacks{Go: true}
-	field := reflect.ValueOf(&stacks).Elem().FieldByName("Vulncheck")
+	field := reflect.ValueOf(&stacks).Elem().FieldByName("Coverage")
 	if !field.IsValid() {
-		t.Fatal("port.Stacks has no Vulncheck field for the vulnerability check")
+		t.Fatal("port.Stacks has no Coverage field for the coverage task")
 	}
 	field.SetBool(true)
 	return stacks

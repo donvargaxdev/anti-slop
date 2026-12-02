@@ -19,10 +19,8 @@ const (
 	// vulnDependency is the module the advisory names: v1.0.0 has the flaw, v1.0.1 fixes it.
 	vulnDependency = "example.invalid/vuln"
 	vulnAdvisory   = "GO-2026-0001"
-	// vulnVersion and vulnSum are what init pins: the module of govulncheck, and the
-	// checksum go.sum holds for it.
+	// vulnVersion is what init pins: the module of govulncheck.
 	vulnVersion = "1.9.0"
-	vulnSum     = "h1:12VaqnI9kJfqwRoPptxoqsUhQtdfrSbdksT7X/KY/sc="
 )
 
 // vulnBase is the commit the change is judged against: a module that calls no dependency.
@@ -97,6 +95,9 @@ func buildVulncheck(ctx context.Context) (string, string, error) {
 // module proxy, both folders of files, and the environment that points the tools at them.
 type vulnWorld struct {
 	env []string
+	// db is where the advisories are. The generated command reads govulncheck's default
+	// database, so the one change a fixture makes to it is the -db flag.
+	db string
 }
 
 func newVulnWorld(t *testing.T) vulnWorld {
@@ -104,13 +105,13 @@ func newVulnWorld(t *testing.T) vulnWorld {
 	root := t.TempDir()
 	writeVulnDatabase(t, filepath.Join(root, "db"))
 	writeVulnProxy(t, filepath.Join(root, "proxy"))
-	return vulnWorld{env: []string{
-		"GOVULNDB=" + fileURL(filepath.Join(root, "db")),
+	return vulnWorld{db: fileURL(filepath.Join(root, "db")), env: []string{
 		"GOPROXY=" + fileURL(filepath.Join(root, "proxy")),
 		"GOSUMDB=off",
 		"GOFLAGS=-modcacherw",
 		"GOMODCACHE=" + filepath.Join(root, "modcache"),
 		"GOWORK=off",
+		"GOTOOLCHAIN=auto",
 		"PATH=" + vulncheckToolDir(t) + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}}
 }
@@ -187,7 +188,7 @@ func goVersion(t *testing.T) string {
 func vulnProject(t *testing.T, toolchain string) (string, string) {
 	t.Helper()
 	if _, err := exec.LookPath("sh"); err != nil || runtime.GOOS == "windows" {
-		t.Skip("the generated check is a POSIX shell script")
+		t.Skip("the generated runner is a POSIX shell command line")
 	}
 	gomod := "module " + vulnModule + "\n\ngo 1.27\n"
 	if toolchain != "" {
@@ -216,10 +217,22 @@ func requireDependency(t *testing.T, world vulnWorld, project, version string) {
 	gitIn(t, project, "commit", "-q", "-m", "change")
 }
 
-// runnerCommand is the command line the generated .reviewdog.yml gives the runner.
-func runnerCommand(t *testing.T, project, runner string) string {
+// withDatabase is the generated .reviewdog.yml with the fixture's database named in the
+// govulncheck command.
+func withDatabase(t *testing.T, world vulnWorld, project string) string {
 	t.Helper()
-	_, rest, found := strings.Cut(readProjectFile(t, project, ".reviewdog.yml"), "  "+runner+":\n")
+	config := readProjectFile(t, project, ".reviewdog.yml")
+	changed := strings.Replace(config, "cmd: govulncheck ./...", "cmd: govulncheck -db "+world.db+" ./...", 1)
+	if changed == config {
+		t.Fatalf(".reviewdog.yml does not run govulncheck over ./...:\n%s", config)
+	}
+	return changed
+}
+
+// runnerCommand is the command line the configuration gives the runner.
+func runnerCommand(t *testing.T, config, runner string) string {
+	t.Helper()
+	_, rest, found := strings.Cut(config, "  "+runner+":\n")
 	if !found {
 		t.Fatalf(".reviewdog.yml has no runner %q", runner)
 	}
@@ -241,17 +254,22 @@ type lintRun struct {
 // through Reviewdog over the changes since base when it is installed. Without Reviewdog it
 // runs the runner's command line itself, which is all the task adds a filter of changed
 // lines to.
-func lintGovulncheck(t *testing.T, world vulnWorld, project, base string, extra ...string) lintRun {
+func lintGovulncheck(t *testing.T, world vulnWorld, project, base string) lintRun {
 	t.Helper()
 	var cmd *exec.Cmd
+	config := withDatabase(t, world, project)
 	if _, err := exec.LookPath("reviewdog"); err == nil {
-		cmd = exec.CommandContext(t.Context(), "reviewdog", "-conf", ".reviewdog.yml", "-runners=govulncheck",
+		path := filepath.Join(t.TempDir(), "reviewdog.yml")
+		if err := os.WriteFile(path, []byte(config), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cmd = exec.CommandContext(t.Context(), "reviewdog", "-conf", path, "-runners=govulncheck",
 			"-diff=git diff "+base, "-reporter=local")
 	} else {
-		cmd = exec.CommandContext(t.Context(), "sh", "-c", runnerCommand(t, project, "govulncheck"))
+		cmd = exec.CommandContext(t.Context(), "sh", "-c", runnerCommand(t, config, "govulncheck"))
 	}
 	cmd.Dir = project
-	cmd.Env = append(append(os.Environ(), world.env...), extra...)
+	cmd.Env = append(os.Environ(), world.env...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	run := lintRun{}
@@ -277,23 +295,20 @@ func TestInitGoVulnerabilityCheck(t *testing.T) {
 			t.Fatalf("init exited %d with roles %+v, want 0 and the vulnerability check", code, result.Roles)
 		}
 		requireAll(t, "mise.toml", readProjectFile(t, project, "mise.toml"),
-			`"go:golang.org/x/vuln/cmd/govulncheck" = "`+vulnVersion+`"`, vulnSum)
+			`"go:golang.org/x/vuln/cmd/govulncheck" = "`+vulnVersion+`"`)
 		requireAll(t, "mise.lock", readProjectFile(t, project, "mise.lock"),
 			`[[tools."go:golang.org/x/vuln/cmd/govulncheck"]]`, `version = "`+vulnVersion+`"`)
 		requireAll(t, ".reviewdog.yml", readProjectFile(t, project, ".reviewdog.yml"),
-			"  govulncheck:\n", "sh .anti-slop/govulncheck.sh", `"%f:%l:%c: %m"`)
-		requireAll(t, "the check", readProjectFile(t, project, ".anti-slop/govulncheck.sh"),
-			"v"+vulnVersion, vulnSum, "toolchain")
+			"  govulncheck:\n", "    cmd: govulncheck ./...", `"%.%#: %f:%l:%c: %m"`)
+		requireNoFile(t, project, ".anti-slop/govulncheck.sh")
 	})
-	t.Run("a reachable vulnerable dependency is reported with the module's toolchain", func(t *testing.T) {
+	t.Run("a reachable vulnerable dependency is reported", func(t *testing.T) {
 		project, base := vulnProject(t, local)
 		initRoles(t, bin, project)
 		requireDependency(t, world, project, "v1.0.0")
-		// The environment names a toolchain that does not exist: the check takes go.mod's.
-		run := lintGovulncheck(t, world, project, base, "GOTOOLCHAIN=go1.99.98")
+		run := lintGovulncheck(t, world, project, base)
 		requireAll(t, "the lint task's findings", run.stdout, "main.go:5:", vulnAdvisory,
-			"Parse mishandles input in "+vulnDependency, "found in "+vulnDependency+"@v1.0.0", "fixed in "+vulnDependency+"@v1.0.1")
-		requireAll(t, "the lint task's log", run.stderr, "Go toolchain "+local)
+			"Parse mishandles input in "+vulnDependency, "Found in: "+vulnDependency+"@v1.0.0", "Fixed in: "+vulnDependency+"@v1.0.1")
 		if run.code != 0 {
 			t.Errorf("the lint task exited %d for a finding, want 0\n%s%s", run.code, run.stdout, run.stderr)
 		}
@@ -302,21 +317,23 @@ func TestInitGoVulnerabilityCheck(t *testing.T) {
 		project, base := vulnProject(t, local)
 		initRoles(t, bin, project)
 		requireDependency(t, world, project, "v1.0.1")
-		run := lintGovulncheck(t, world, project, base, "GOTOOLCHAIN=go1.99.98")
-		if run.code != 0 || strings.TrimSpace(run.stdout) != "" {
+		run := lintGovulncheck(t, world, project, base)
+		if run.code != 0 || strings.Contains(run.stdout, vulnAdvisory) || strings.Contains(run.stdout, "main.go:5:") {
 			t.Errorf("the control exited %d and reported:\n%s%s", run.code, run.stdout, run.stderr)
 		}
-		requireAll(t, "the lint task's log", run.stderr, "Go toolchain "+local)
 	})
 	t.Run("a toolchain that cannot be had stops the scan", func(t *testing.T) {
-		project, base := vulnProject(t, "go1.99.99")
+		project, base := vulnProject(t, local)
 		initRoles(t, bin, project)
 		requireDependency(t, world, project, "v1.0.0")
+		gomod := strings.Replace(readProjectFile(t, project, "go.mod"), "toolchain "+local, "toolchain go1.99.99", 1)
+		writeProjectFile(t, project, "go.mod", gomod)
+		gitIn(t, project, "commit", "-q", "-a", "-m", "toolchain")
 		run := lintGovulncheck(t, world, project, base)
 		if run.code == 0 || strings.Contains(run.stdout, vulnAdvisory) {
 			t.Errorf("the scan exited %d and reported:\n%s%s", run.code, run.stdout, run.stderr)
 		}
-		requireAll(t, "the lint task's log", run.stderr, "go1.99.99", "the scan did not run")
+		requireAll(t, "the lint task's log", run.stderr, "go1.99.99")
 	})
 	t.Run("a project without a go.mod gets none of it", func(t *testing.T) {
 		project := t.TempDir()
@@ -325,7 +342,6 @@ func TestInitGoVulnerabilityCheck(t *testing.T) {
 		if code != 0 || result.Roles == nil || result.Roles.Vulncheck {
 			t.Fatalf("init exited %d with roles %+v, want 0 and no vulnerability check", code, result.Roles)
 		}
-		requireNoFile(t, project, ".anti-slop/govulncheck.sh")
 		for _, name := range []string{".reviewdog.yml", "mise.toml", "mise.lock"} {
 			if got := readProjectFile(t, project, name); strings.Contains(got, "govulncheck") {
 				t.Errorf("%s names the vulnerability check of a project without a go.mod:\n%s", name, got)
