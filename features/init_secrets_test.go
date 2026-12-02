@@ -79,7 +79,7 @@ func miseShim(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	script := "#!/bin/sh\n[ \"$1\" = exec ] && [ \"$2\" = -- ] || { echo \"mise shim: unsupported: $*\" >&2; exit 64; }\nshift 2\nexec \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(dir, "mise"), []byte(script), 0o700); err != nil { //nolint:gosec // the shim must be executable
+	if err := os.WriteFile(filepath.Join(dir, "mise"), []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	return dir
