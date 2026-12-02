@@ -162,7 +162,7 @@ func gitEnvironment() []string {
 
 // git runs Git in dir and returns its standard output.
 func git(ctx context.Context, dir string, args ...string) (string, error) {
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
+	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...) //nolint:gosec // the command is Git, and every argument is one init names or a path Git reads as a single value
 	cmd.Env = gitEnvironment()
 	out, err := cmd.Output()
 	return string(out), err
@@ -176,11 +176,12 @@ func includeHooks(ctx context.Context, dir string) error {
 	if err != nil {
 		return nil
 	}
-	top = strings.TrimSpace(top)
-	same, err := sameDirectory(dir, top)
-	if err != nil || !same {
-		return err
+	// Git says where dir stands in its work tree, which is nowhere at the top.
+	prefix, err := git(ctx, dir, "rev-parse", "--show-prefix")
+	if err != nil || strings.TrimSpace(prefix) != "" {
+		return nil
 	}
+	top = strings.TrimSpace(top)
 	// It exits 1 when there is no include.path, which is not a failure.
 	included, _ := git(ctx, dir, "config", "--local", "--get-all", "include.path")
 	target := path.Join(filepath.ToSlash(top), port.HooksFile)
@@ -192,20 +193,4 @@ func includeHooks(ctx context.Context, dir string) error {
 	}
 	_, err = git(ctx, dir, "config", "--local", "--add", "include.path", target)
 	return err
-}
-
-func sameDirectory(a, b string) (bool, error) {
-	a, err := filepath.Abs(a)
-	if err != nil {
-		return false, err
-	}
-	first, err := filepath.EvalSymlinks(a)
-	if err != nil {
-		return false, err
-	}
-	second, err := filepath.EvalSymlinks(b)
-	if err != nil {
-		return false, err
-	}
-	return filepath.Clean(first) == filepath.Clean(second), nil
 }
