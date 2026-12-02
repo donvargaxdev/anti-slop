@@ -7,7 +7,7 @@ refuses to replace a file with different content. Projects without a supported f
 
 | Stack | Native configuration |
 | --- | --- |
-| Go | `.golangci.yml`, `.custom-gcl.yml`, and the analyzer source and module checksums under `.anti-slop/go/`; with a `go.mod`, `.anti-slop/go-arch-lint.yml`, `.testcoverage.yml`, `.anti-slop/coverage.sh` and `.anti-slop/govulncheck.sh` |
+| Go | `.golangci.yml`, `.custom-gcl.yml`, and the analyzer source and module checksums under `.anti-slop/go/`; with a `go.mod`, `.anti-slop/go-arch-lint.yml`, `.testcoverage.yml`, `.anti-slop/coverage.sh`, `.anti-slop/govulncheck.sh` and `.anti-slop/notices.sh` |
 | TypeScript | `oxlintrc.json` extending the pinned landmines plugin |
 | Prose | `.vale.ini` using the pinned ai-tells styles |
 
@@ -113,6 +113,35 @@ checksum. A project without a `go.mod` gets none of this. The scan reads the vul
 the network, so it needs `vuln.go.dev`. Run it at push time by Git's own configuration hooks (Git 2.54 or later):
 `git config set hook.anti-slop-vulncheck.event pre-push` and
 `git config set hook.anti-slop-vulncheck.command 'mise exec -- sh .anti-slop/govulncheck.sh'`.
+
+## Licence notices
+
+A project with a `go.mod` also gets licence notices (decision 23), whatever roles it declares. Init writes
+`.anti-slop/notices.sh` and a `notices` task in `mise.toml`. `mise run notices` asks the pinned
+[go-licenses](https://github.com/google/go-licenses) to save the licence and notice files of every
+dependency the module builds, and writes them to `THIRD_PARTY_NOTICES.md` (`NOTICES_FILE` names another
+file) between two marker lines:
+
+```text
+<!-- anti-slop notices: begin. Written by anti-slop init; edit outside these markers. -->
+...
+<!-- anti-slop notices: end -->
+```
+
+Each dependency is a `##` heading with its module path, and each file go-licenses saved for it follows
+verbatim, so the upstream licence text and its attribution are the upstream's own. Finding a licence is
+go-licenses' work and the script adds none of its own. The module itself is left out. Everything outside the
+markers stays as it is: a notices file that already holds attribution keeps all of it and gets the block after
+it, and running the task again writes the same block. A file with an opening marker and no closing one, or
+the reverse, is refused unchanged. go-licenses stops on a dependency whose licence it cannot place, so the
+file is not written then. The script runs `go mod download` first, so it needs the module proxy.
+
+go-licenses has no release binaries, so mise builds it from its module with the `go` backend. It is pinned in
+`mise.toml` and `mise.lock` to an exact version, and the checksum go.sum holds for that module is written
+beside it. The script refuses a go-licenses whose build information does not name the pinned version and
+checksum. A project without a `go.mod` gets none of this. Run it before a push by Git's own configuration
+hooks (Git 2.54 or later): `git config set hook.anti-slop-notices.event pre-push` and
+`git config set hook.anti-slop-notices.command 'mise run notices'`.
 
 ## Local lint and pre-commit
 

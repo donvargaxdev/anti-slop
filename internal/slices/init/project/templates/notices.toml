@@ -1,0 +1,4 @@
+
+[tasks.notices]
+description = "Write the licences of the Go dependencies to THIRD_PARTY_NOTICES.md"
+run = "sh .anti-slop/notices.sh"

@@ -155,6 +155,10 @@ func render(generated files, stacks port.Stacks, lock string) error {
 		generated[vulncheckScriptFile] = vulncheckScript()
 	}
 	tasks := lintTask
+	if stacks.Notices {
+		tasks += noticesTask
+		generated[noticesScriptFile] = noticesScript()
+	}
 	if stacks.Floors != nil {
 		tasks += coverageTask
 		if err := addFloors(generated, *stacks.Floors); err != nil {

@@ -20,6 +20,9 @@ type Stacks struct {
 	// Vulncheck is set for a project with a go.mod and false for any other,
 	// which gets no vulnerability check.
 	Vulncheck bool
+	// Notices is set for a project with a go.mod and false for any other,
+	// which gets no licence notices.
+	Notices bool
 }
 
 // LayerFile is the import policy init writes from the declared roles. It is
