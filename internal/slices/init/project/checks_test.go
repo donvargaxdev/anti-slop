@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"testing"
 )
 
@@ -95,4 +96,23 @@ func docNames(t *testing.T) []string {
 		names = append(names, field.String())
 	}
 	return names
+}
+
+// docs are the files of docs/init-checks the registered checks name, in the order of the
+// checks' names. Only the tests read them, the stand-in's among them. It reads the fields by
+// name, like docNames, and sorts the checks itself, so it needs nothing of the registry but
+// its checks.
+func docs() []string {
+	type named struct{ name, doc string }
+	var checks []named
+	for _, c := range registry {
+		v := reflect.ValueOf(c)
+		checks = append(checks, named{v.FieldByName("name").String(), v.FieldByName("doc").String()})
+	}
+	sort.Slice(checks, func(i, j int) bool { return checks[i].name < checks[j].name })
+	out := make([]string, 0, len(checks))
+	for _, c := range checks {
+		out = append(out, c.doc)
+	}
+	return out
 }

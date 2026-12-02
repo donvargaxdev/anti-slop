@@ -85,16 +85,6 @@ func contributions(stacks port.Stacks) []contribution {
 	return out
 }
 
-// docs are the files of docs/init-checks the registered checks name, in the order of the
-// checks' names.
-func docs() []string {
-	var out []string
-	for _, c := range sorted() {
-		out = append(out, c.doc)
-	}
-	return out
-}
-
 // hooksOf are the hooks of a project whose stacks ask for them, with the commands the
 // applicable checks contribute, and nil for a project that has none.
 func hooksOf(stacks port.Stacks) *port.Hooks {
