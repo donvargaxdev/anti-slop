@@ -13,10 +13,9 @@ type Stacks struct {
 	// gets no import rules. Its components are empty until the project
 	// declares a role or a slice.
 	Layers *rolesport.Layers
-	// Floors is set for a project with a go.mod and nil for any other, which
-	// gets no coverage floors. Its groups are empty until the project
-	// declares a role or a slice, and the floors then only report.
-	Floors *rolesport.Floors
+	// Coverage is set for a project with a go.mod and false for any other,
+	// which gets no coverage task.
+	Coverage bool
 	// Vulncheck is set for a project with a go.mod and false for any other,
 	// which gets no vulnerability check.
 	Vulncheck bool
@@ -32,34 +31,13 @@ type Stacks struct {
 // left alone when there are none.
 const LayerFile = ".anti-slop/go-arch-lint.yml"
 
-// FloorFile lists the packages the coverage floors hold, one pattern a line,
-// for the check to say which of them it found. It is init's in the way LayerFile
-// is: replaced or removed as the roles change while it begins with LayerHeader.
-const FloorFile = ".anti-slop/coverage-floors.txt"
-
-// CoverageFile is the configuration of the coverage tool. It is the project's
-// own: on disk init merges its floors into the settings the file already has
-// and never replaces it.
-const CoverageFile = ".testcoverage.yml"
-
-// CoverageHeader begins a CoverageFile that init created. An in-memory project
-// replaces such a file as a whole; a project on disk merges into it like any other.
-const CoverageHeader = "# Written by anti-slop init. The floors of the roles in anti-slop.yaml are its overrides,\n" +
-	"# marked as its own; the rest is yours and init keeps it.\n"
-
-// LayerHeader is the first line of a LayerFile or a FloorFile that init wrote.
+// LayerHeader is the first line of a LayerFile that init wrote.
 const LayerHeader = "# Written by anti-slop init from the roles in anti-slop.yaml. Edit them there.\n"
 
 // Regenerable is whether init may replace the existing file called name,
 // holding existing, with a newer generated one.
 func Regenerable(name string, existing []byte) bool {
-	switch name {
-	case LayerFile, FloorFile:
-		return strings.HasPrefix(string(existing), LayerHeader)
-	case CoverageFile:
-		return strings.HasPrefix(string(existing), CoverageHeader)
-	}
-	return false
+	return name == LayerFile && strings.HasPrefix(string(existing), LayerHeader)
 }
 
 type Project interface {

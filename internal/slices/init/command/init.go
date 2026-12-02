@@ -4,10 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 
 	"github.com/donvargaxdev/anti-slop/internal/cli"
-	roles "github.com/donvargaxdev/anti-slop/internal/engine/roles/domain"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/domain"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
@@ -30,7 +28,7 @@ type assignment struct {
 type rolesReport struct {
 	Declared  bool         `json:"declared"`
 	Imports   bool         `json:"imports"`
-	Floors    bool         `json:"floors"`
+	Coverage  bool         `json:"coverage"`
 	Vulncheck bool         `json:"vulncheck"`
 	Notices   bool         `json:"notices"`
 	Packages  []assignment `json:"packages"`
@@ -51,8 +49,13 @@ func printText(ui *cli.UI, report domain.Report) int {
 	if _, err := fmt.Fprintln(ui.Stdout, "Lint configuration is ready. Review and trust mise.toml, then run mise install --locked."); err != nil {
 		return ui.Fail(err, false)
 	}
+	if report.Coverage {
+		if _, err := fmt.Fprintln(ui.Stdout, "Coverage: mise run coverage prints each package's coverage and fails only when a test fails."); err != nil {
+			return ui.Fail(err, false)
+		}
+	}
 	if report.Vulncheck {
-		if _, err := fmt.Fprintln(ui.Stdout, "Vulnerability check: the lint task runs the pinned govulncheck with the Go toolchain go.mod names."); err != nil {
+		if _, err := fmt.Fprintln(ui.Stdout, "Vulnerability check: the lint task runs the pinned govulncheck over every package."); err != nil {
 			return ui.Fail(err, false)
 		}
 	}
@@ -71,7 +74,7 @@ func (c CLI) printJSON(ui *cli.UI, report domain.Report) int {
 		Roles  *rolesReport `json:"roles,omitempty"`
 	}{Schema: 1, OK: true}
 	if report.Go {
-		out.Roles = &rolesReport{Declared: report.Declared, Imports: report.Imports, Floors: report.Floors, Vulncheck: report.Vulncheck, Notices: report.Notices, Packages: []assignment{}}
+		out.Roles = &rolesReport{Declared: report.Declared, Imports: report.Imports, Coverage: report.Coverage, Vulncheck: report.Vulncheck, Notices: report.Notices, Packages: []assignment{}}
 		for _, p := range report.Packages {
 			out.Roles.Packages = append(out.Roles.Packages, assignment{p.Dir, p.Role, p.Slice})
 		}
@@ -100,12 +103,6 @@ func printRoles(ui *cli.UI, report domain.Report) int {
 	}
 	if report.Imports {
 		if _, err := fmt.Fprintln(ui.Stdout, "Import rules: "+port.LayerFile+" keeps each slice's packages from importing another's."); err != nil {
-			return ui.Fail(err, false)
-		}
-	}
-	if report.Floors {
-		if _, err := fmt.Fprintln(ui.Stdout, "Coverage floors: "+port.CoverageFile+" holds each package of a declared role to its own floor of "+
-			strconv.Itoa(roles.FloorPercent)+"%; run mise run coverage."); err != nil {
 			return ui.Fail(err, false)
 		}
 	}

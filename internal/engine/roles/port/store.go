@@ -98,24 +98,3 @@ type Component struct {
 type Layers struct {
 	Components []Component
 }
-
-// Group is the packages of one owner that a coverage floor holds, named by
-// patterns over the directory of each package.
-type Group struct {
-	// Name is "slice-<name>" for a slice and "role-<name>" for a role.
-	Name string
-	// Patterns are regular expressions, each written to match a whole package
-	// directory, from the project's root, written with "/". A pattern holds
-	// no more than a group, a class, the quantifiers ?, * and +, a character
-	// escaped by a backslash, and the anchors ^ and $, so Go's regexp package
-	// and POSIX's extended grammar read it alike.
-	Patterns []string
-}
-
-// Floors is the coverage floor of a project's declared roles: each package of a
-// group is held to Percent by itself, never pooled with another package's.
-type Floors struct {
-	Percent int
-	// Groups are empty until the project declares a role or a slice.
-	Groups []Group
-}

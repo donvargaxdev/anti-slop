@@ -111,10 +111,7 @@ func TestProjectContract(t *testing.T) {
 			t.Run("import policy follows the roles", func(t *testing.T) { checkPolicyFollowsRoles(t, open) })
 			t.Run("import policy without a go.mod", func(t *testing.T) { checkPolicyOfAProjectWithoutAGoMod(t, open) })
 			t.Run("import policy of someone else's", func(t *testing.T) { checkForeignPolicy(t, open) })
-			t.Run("coverage floors follow the roles", func(t *testing.T) { checkFloorsFollowRoles(t, open) })
-			t.Run("coverage floors of someone else's", func(t *testing.T) { checkForeignFloors(t, open) })
-			t.Run("coverage configuration follows the roles", func(t *testing.T) { checkCoverageConfigOfAnInitRun(t, open) })
-			t.Run("coverage floors without a go.mod", func(t *testing.T) { checkFloorsOfAProjectWithoutAGoMod(t, open) })
+			t.Run("coverage task follows the go.mod", func(t *testing.T) { checkCoverageFollowsTheGoMod(t, open) })
 			t.Run("vulnerability check follows the go.mod", func(t *testing.T) { checkVulncheckFollowsTheGoMod(t, open) })
 		})
 	}

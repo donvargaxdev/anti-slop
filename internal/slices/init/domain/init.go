@@ -29,9 +29,9 @@ type Report struct {
 	// Imports is whether init wrote the import rules of the declared roles:
 	// the project has a go.mod and a package with a role or an owner.
 	Imports bool
-	// Floors is whether init wrote the coverage floors of the declared roles:
-	// the project has a go.mod and a package with a role or an owner.
-	Floors bool
+	// Coverage is whether init wrote the coverage task: the project has a go.mod,
+	// whatever roles it declares.
+	Coverage bool
 	// Vulncheck is whether init wrote the vulnerability check: the project has
 	// a go.mod, whatever roles it declares.
 	Vulncheck bool
@@ -82,8 +82,7 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 	if gomod != nil {
 		layers = roles.Layering(merged, dirs)
 		stacks.Layers = &layers
-		floors := roles.Floors(merged)
-		stacks.Floors = &floors
+		stacks.Coverage = true
 		stacks.Vulncheck = true
 		stacks.Notices = noticesModule(modulePath(gomod))
 	}
@@ -93,13 +92,10 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 	if failure := store.Save(ctx, merged); failure != nil {
 		return Report{}, roleFailure(failure)
 	}
-	report := Report{Go: true, Declared: roles.Declared(merged), Imports: len(layers.Components) > 0, Vulncheck: stacks.Vulncheck, Notices: stacks.Notices != ""}
+	report := Report{Go: true, Declared: roles.Declared(merged), Imports: len(layers.Components) > 0, Coverage: stacks.Coverage, Vulncheck: stacks.Vulncheck, Notices: stacks.Notices != ""}
 	for _, dir := range dirs {
 		a := roles.Assign(merged, dir)
 		report.Packages = append(report.Packages, Package{Dir: dir, Role: a.Role, Slice: a.Slice})
-		if gomod != nil && (a.Role != "" || a.Slice != "") {
-			report.Floors = true
-		}
 	}
 	return report, nil
 }
