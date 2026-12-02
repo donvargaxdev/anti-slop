@@ -62,7 +62,11 @@ func gitleaksDir(ctx context.Context) (string, error) {
 		return "", err
 	}
 	launcher := filepath.Join(root, "tools", "bin", "pinned")
-	out, launchErr := exec.CommandContext(ctx, "sh", launcher, "--path", "gitleaks").Output()
+	// The launcher prints a path in the shell's own form. Under Git for Windows that is a
+	// POSIX one (/d/a/…), which Go cannot split or put on a Windows PATH, so cygpath, where
+	// the shell has it, turns it into the native form.
+	const nativePath = `p=$(sh "$1" --path gitleaks) || exit; if command -v cygpath >/dev/null 2>&1; then cygpath -w "$p"; else printf '%s\n' "$p"; fi`
+	out, launchErr := exec.CommandContext(ctx, "sh", "-c", nativePath, "sh", launcher).Output()
 	if launchErr == nil {
 		return filepath.Dir(strings.TrimSpace(string(out))), nil
 	}
