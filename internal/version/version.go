@@ -21,10 +21,9 @@
 package version
 
 import (
+	"regexp"
 	"runtime/debug"
 	"strings"
-
-	"golang.org/x/mod/module"
 )
 
 // stamp is the version, and commit the full id of the commit the binary was
@@ -47,11 +46,18 @@ func Version() string {
 	return Dev
 }
 
+// pseudoVersion matches the pseudo-version forms the Go modules reference
+// documents (vX.0.0-<time>-<rev>, vX.Y.Z-pre.0.<time>-<rev> and
+// vX.Y.(Z+1)-0.<time>-<rev>), with any build metadata such as +dirty or
+// +incompatible.
+var pseudoVersion = regexp.MustCompile(
+	`^v[0-9]+\.(0\.0-|[0-9]+\.[0-9]+-([^+]*\.)?0\.)[0-9]{14}-[A-Za-z0-9]+(\+[0-9A-Za-z.-]+)?$`)
+
 // fromModule reads a module version as Go records it ("v0.6.0", or "(devel)"
 // when it knows none). A pseudo-version, which a go build in a checkout
 // records, names no release and reads as Dev.
 func fromModule(v string) string {
-	if v == "" || v == Dev || module.IsPseudoVersion(v) {
+	if v == "" || v == Dev || pseudoVersion.MatchString(v) {
 		return Dev
 	}
 	return strings.TrimPrefix(v, "v")
