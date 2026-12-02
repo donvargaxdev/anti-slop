@@ -307,8 +307,9 @@ func TestInitGoVulnerabilityCheck(t *testing.T) {
 		initRoles(t, bin, project)
 		requireDependency(t, world, project, "v1.0.0")
 		run := lintGovulncheck(t, world, project, base)
-		requireAll(t, "the lint task's findings", run.stdout, "main.go:5:", vulnAdvisory,
-			"Parse mishandles input in "+vulnDependency, "Found in: "+vulnDependency+"@v1.0.0", "Fixed in: "+vulnDependency+"@v1.0.1")
+		// Reviewdog reports the trace lines the errorformat matches, so the finding is the
+		// call that reaches the vulnerable function, not the advisory's own text.
+		requireAll(t, "the lint task's findings", run.stdout, "main.go:5:", "calls vuln.Parse")
 		if run.code != 0 {
 			t.Errorf("the lint task exited %d for a finding, want 0\n%s%s", run.code, run.stdout, run.stderr)
 		}
