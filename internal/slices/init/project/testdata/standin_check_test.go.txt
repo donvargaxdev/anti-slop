@@ -15,21 +15,57 @@ import (
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
 
-// standIn is a check written only here, in a file of its own: it declares the tool it needs
-// and the file, runner and task it writes, and registers itself. Nothing else in the package
-// names it.
-var standIn = check{name: "stand-in", plan: func(stacks port.Stacks) *contribution {
+// standIn is a check written only here, in a file of its own: it declares every extension
+// point a real check uses (the tool it pins, the file, runner and task it writes, its commands
+// in the Git hooks and its file in docs/init-checks) and registers itself. Nothing else in the
+// package names it.
+var standIn = check{name: "stand-in", doc: "stand-in.md", plan: func(stacks port.Stacks) *contribution {
 	if !stacks.Go {
 		return nil
 	}
 	return &contribution{
-		files:  map[string][]byte{"stand-in.cfg": []byte("stand-in = true\n")},
-		tools:  []tool{{key: "go:example.test/stand-in", version: "1.2.3"}},
-		runner: "  stand-in:\n    cmd: stand-in ./...\n    errorformat: [\"%f:%l:%c: %m\"]\n",
-		tasks:  "\n[tasks.stand-in]\nrun = \"stand-in ./...\"\n",
+		files:     map[string][]byte{"stand-in.cfg": []byte("stand-in = true\n")},
+		tools:     []tool{{key: "go:example.test/stand-in", version: "1.2.3"}},
+		runner:    "  stand-in:\n    cmd: stand-in ./...\n    errorformat: [\"%f:%l:%c: %m\"]\n",
+		tasks:     "\n[tasks.stand-in]\nrun = \"stand-in ./...\"\n",
+		preCommit: []hookCommand{{hookRewrite, "stand-in-fix"}, {hookInspect, "stand-in-check"}},
+		prePush:   []hookCommand{{hookInspect, "stand-in-push"}},
 	}
 }}
 
+// TestStandInHooksAndDocsComeFromTheCheck holds the two extension points outside the files a
+// check writes: its commands come out of the hooks file, ordered by stage and not by where the
+// check is listed, after the commands of the checks init has, and its file in docs/init-checks
+// comes out of the registry.
+func TestStandInHooksAndDocsComeFromTheCheck(t *testing.T) {
+	saved := slices.Clone(registry)
+	t.Cleanup(func() { registry = saved })
+	register(standIn)
+
+	stacks := port.Stacks{Go: true, GoModule: true, Hooks: &port.Hooks{}}
+	text := string(ConfigurationWithoutNPMLock(stacks)[port.HooksFile])
+	commit, push, found := strings.Cut(text, `[hook "anti-slop-pre-push"]`)
+	if !found {
+		t.Fatalf("the hooks file has no pre-push hook:\n%s", text)
+	}
+	last := -1
+	for _, command := range []string{"gofmt -w", "stand-in-fix", "gitleaks git --staged", "stand-in-check"} {
+		at := strings.Index(commit, command)
+		if at < 0 {
+			t.Fatalf("the pre-commit hook lacks %s:\n%s", command, commit)
+		}
+		if at < last {
+			t.Errorf("%s is out of order in the pre-commit hook:\n%s", command, commit)
+		}
+		last = at
+	}
+	if !strings.Contains(push, "go vet ./... && stand-in-push") {
+		t.Errorf("the pre-push hook lacks the stand-in check's command after go vet:\n%s", push)
+	}
+	if !slices.Contains(docs(), "stand-in.md") {
+		t.Errorf("the registry does not name the stand-in check's file in docs/init-checks: %v", docs())
+	}
+}
 func TestStandInCheckIsConfigured(t *testing.T) {
 	saved := slices.Clone(registry)
 	t.Cleanup(func() { registry = saved })

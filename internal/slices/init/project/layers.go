@@ -59,7 +59,7 @@ func quote(s string) string {
 }
 
 func init() {
-	register(check{name: "import-rules", plan: func(stacks port.Stacks) *contribution {
+	register(check{name: "import-rules", doc: "import-rules.md", plan: func(stacks port.Stacks) *contribution {
 		if stacks.Layers == nil {
 			return nil
 		}

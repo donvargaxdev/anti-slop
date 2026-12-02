@@ -286,6 +286,8 @@ CI's `static` and `test` jobs run these checks in order:
 - golangci-lint: the standard linters plus depguard, forbidigo, nolintlint, gosec on non-test
   code, revive's file-length limit and gochecksumtype, which refuses a type switch over a sealed set that
   leaves a kind out, a default arm not counting.
+- `tools/bin/shared-files`, which warns when a change adds an init check and edits a file every check
+  shares (decision 61); its tests run with `go test ./tools/bin/shared-files`.
 - `tools/bin/architecture-check`, which inspects the packages against the rules above and runs
   the fixtures that prove the rules refuse what they should.
 - `go tool actionlint`, which checks the workflows.

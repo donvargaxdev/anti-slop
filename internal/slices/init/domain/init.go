@@ -60,7 +60,7 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 		if len(request.Roles) > 0 {
 			return Report{}, port.Invalid{Problems: []string{"--roles needs Go source files in the project"}}
 		}
-		stacks.Hooks = hooks(false)
+		stacks.Hooks = &port.Hooks{}
 		return Report{}, project.Configure(ctx, stacks)
 	}
 	base, _, failure := loadRoles(ctx, store)
@@ -79,7 +79,8 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 	if failure != nil {
 		return Report{}, failure
 	}
-	stacks.Hooks = hooks(gomod != nil)
+	stacks.Hooks = &port.Hooks{}
+	stacks.GoModule = gomod != nil
 	var layers rolesport.Layers
 	if gomod != nil {
 		layers = roles.Layering(merged, dirs)
@@ -158,21 +159,9 @@ func Initialize(ctx context.Context, project port.Project) port.Failure {
 	if failure != nil {
 		return failure
 	}
-	stacks.Hooks = hooks(stacks.Go && gomod != nil)
+	stacks.Hooks = &port.Hooks{}
+	stacks.GoModule = stacks.Go && gomod != nil
 	return project.Configure(ctx, stacks)
-}
-
-// hooks are the commands for the Git events init owns. Every project gets the
-// events and the secret scan before a commit; only a Go module adds the Go commands.
-// The scan comes last, so it reads what the formatter staged.
-func hooks(goModule bool) *port.Hooks {
-	if !goModule {
-		return &port.Hooks{PreCommit: []string{port.SecretsHookCommand}}
-	}
-	return &port.Hooks{
-		PreCommit: []string{port.GoFormatCommand, port.SecretsHookCommand},
-		PrePush:   []string{port.GoVetCommand},
-	}
 }
 
 func detect(ctx context.Context, project port.Project) (port.Stacks, port.Failure) {

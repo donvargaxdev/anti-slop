@@ -80,8 +80,8 @@ test command. Add an entry for each slice or domain; say where to look, not what
 - Start with `internal/slices/init/domain/init.go` and the project port in `port/project.go`.
 - The disk adapter and native configuration templates are in `internal/slices/init/project`.
   The in-process driver binds the project fake in `internal/slices/init/port/porttest`.
-- Each check init configures (import rules, coverage, vulnerabilities, notices, secret scanning, Git hooks) has its
-  map lines in its own file in `docs/init-checks/`; start with its `README.md`.
+- Each check init configures has its map lines in its own file in `docs/init-checks/`; start with
+  its `README.md`.
 - The CLI behavior is in `features/init.feature`. Use `sh tools/check-init-fixture.sh` for the
   executable fixture with locked tools and Git history.
 
