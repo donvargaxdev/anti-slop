@@ -124,6 +124,7 @@ func stubNPMLock(generated files) string {
 }
 
 func render(generated files, stacks port.Stacks, lock string) {
+	stacks.Hooks = hooksOf(stacks)
 	generated[".anti-slop/pre-commit"] = preCommitHook
 	generated[".anti-slop/.gitignore"] = projectIgnore
 	if stacks.Hooks != nil {

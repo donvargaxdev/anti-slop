@@ -12,7 +12,7 @@ import (
 var coverageTask string
 
 func init() {
-	register(check{name: "coverage", plan: func(stacks port.Stacks) *contribution {
+	register(check{name: "coverage", doc: "coverage.md", plan: func(stacks port.Stacks) *contribution {
 		if !stacks.Coverage {
 			return nil
 		}

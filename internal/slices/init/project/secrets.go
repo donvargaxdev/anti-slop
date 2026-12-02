@@ -14,6 +14,15 @@ var gitleaks = tool{"github:gitleaks/gitleaks", "8.30.1", "gitleaks/gitleaks", [
 	{"windows-arm64", "gitleaks_8.30.1_windows_arm64.zip", "b95f5e4f5c425cedca7ee203d9afd29597e692c4924a12ed42f970537c72cc0f"},
 }, nil}
 
+// secretsScanCommand is what the secrets task runs: gitleaks over every commit, with each
+// finding redacted and named by its rule. Tasks run in mise's environment, which has the
+// pinned gitleaks on the PATH.
+const secretsScanCommand = "gitleaks git --redact --verbose --no-banner --no-color" //nolint:gosec // G101: a gitleaks command line, not a credential
+
+// secretsHookCommand scans the staged changes before a commit is made, redacted like the
+// task. A hook runs outside mise's environment, so mise puts the pinned gitleaks on the PATH.
+const secretsHookCommand = "mise exec -- gitleaks git --staged --redact --verbose --no-banner --no-color" //nolint:gosec // G101: a gitleaks command line, not a credential
+
 // secretsTask is the one-line mise task that scans every commit with the pinned gitleaks.
 // It redacts what it finds and names the rule, so a leak is reported without being
 // printed again. gitleaks reads a .gitleaks.toml in the project's root, so a configuration
@@ -21,11 +30,17 @@ var gitleaks = tool{"github:gitleaks/gitleaks", "8.30.1", "gitleaks/gitleaks", [
 func secretsTask() string {
 	return "\n[tasks.secrets]\n" +
 		"description = \"Scan the commits for credentials with gitleaks\"\n" +
-		"run = \"" + port.SecretsScanCommand + "\"\n"
+		"run = \"" + secretsScanCommand + "\"\n"
 }
 
+// The scan is an inspection, so it runs after every command that rewrites the staged files
+// and reads what the commit will hold.
 func init() {
-	register(check{name: "secret-scanning", plan: func(port.Stacks) *contribution {
-		return &contribution{tools: []tool{gitleaks}, tasks: secretsTask()}
+	register(check{name: "secret-scanning", doc: "secret-scanning.md", plan: func(port.Stacks) *contribution {
+		return &contribution{
+			tools:     []tool{gitleaks},
+			tasks:     secretsTask(),
+			preCommit: []hookCommand{{hookInspect, secretsHookCommand}},
+		}
 	}})
 }

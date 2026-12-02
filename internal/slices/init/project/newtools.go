@@ -18,7 +18,7 @@ const newToolsRunner = `  new-tools:
 `
 
 func init() {
-	register(check{name: "new-tools", plan: func(stacks port.Stacks) *contribution {
+	register(check{name: "new-tools", doc: "new-tools.md", plan: func(stacks port.Stacks) *contribution {
 		if stacks.Self == "" {
 			return nil
 		}
