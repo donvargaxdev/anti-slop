@@ -7,10 +7,10 @@
 // "-X github.com/donvargaxdev/anti-slop/internal/version.stamp=<v>", as
 // the scenario harness stamps the binary it builds. A binary built without
 // the stamp says the module version Go records: the release's for
-// `go install github.com/donvargaxdev/anti-slop/cmd/anti-slop@<x>`,
-// a pseudo-version from git (0.0.0-<time>-<commit>, +dirty with changes) for
-// a go build in a checkout. One that records none (go run, go test, a build
-// with -buildvcs=false) says Dev.
+// `go install github.com/donvargaxdev/anti-slop/cmd/anti-slop@<x>`. A go build
+// in a checkout records a pseudo-version from git (v0.0.0-<time>-<commit>,
+// +dirty with changes), which names no release, so it says Dev too, as does
+// a build that records none (go run, go test, -buildvcs=false).
 //
 // The commit is stamped beside the version: a release's build sets it with
 // "-X github.com/donvargaxdev/anti-slop/internal/version.commit=<id>",
@@ -23,6 +23,8 @@ package version
 import (
 	"runtime/debug"
 	"strings"
+
+	"golang.org/x/mod/module"
 )
 
 // stamp is the version, and commit the full id of the commit the binary was
@@ -46,9 +48,10 @@ func Version() string {
 }
 
 // fromModule reads a module version as Go records it ("v0.6.0", or "(devel)"
-// when it knows none).
+// when it knows none). A pseudo-version, which a go build in a checkout
+// records, names no release and reads as Dev.
 func fromModule(v string) string {
-	if v == "" || v == Dev {
+	if v == "" || v == Dev || module.IsPseudoVersion(v) {
 		return Dev
 	}
 	return strings.TrimPrefix(v, "v")
