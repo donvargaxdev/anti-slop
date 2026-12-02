@@ -108,3 +108,10 @@ test command. Add an entry for each slice or domain; say where to look, not what
   `port/porttest`.
 - The tests in `features/new_tools_test.go` build the CLI and compare commits in temporary
   Git repositories.
+
+## Clock polling rule
+
+- Start with `internal/rules/clockpoll/clockpoll.go` and its catch and leave fixtures.
+- The command is `internal/slices/clockpoll/command`, using the shared typed analyzer adapter.
+- Scenarios are in `features/clockpoll.feature`.
+- Run `go test ./internal/rules/clockpoll/...` and `go test ./cmd/anti-slop -run Clockpoll`.

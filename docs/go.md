@@ -35,6 +35,11 @@ The `recursion` slice uses the checker port through the typed analyzer adapter a
 The `internal/rules/recursion` analyzer reports named functions and methods in cycles of up to
 three statically resolved calls within a package.
 
+The `clockpoll` analyzer, bound through the same typed adapter, reports in `_test.go` files a `for`
+loop whose condition calls `time.Now`, `time.Since` or `time.Until`, and a loop without an
+initializer or post statement that selects on `time.After`, directly or through a variable set
+from it. It reports each loop once.
+
 The `conditions` analyzer reports an `if` or `for` condition with more than two `&&` or `||`
 operators. The CLI assembly binds it to the checker port using the same syntax adapter as
 `comments`. Its must-catch and must-leave fixtures run through the CLI.

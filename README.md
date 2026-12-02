@@ -10,6 +10,7 @@ The analyzers print findings with source locations.
 
 | Command | Reports |
 | --- | --- |
+| `clockpoll` | Test loops that poll the wall clock |
 | `comments` | Go comments that no tool reads |
 | `conditions` | Long compound `if` and `for` conditions |
 | `funclen` | Go function bodies longer than 70 lines |
