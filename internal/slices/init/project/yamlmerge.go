@@ -34,6 +34,8 @@ type yamlMerge struct {
 	// with the identity of an entry.
 	lists map[string]func(*yaml.Node) string
 	notes []string
+	// doc is the project's document, whose aliases a merge may have to expand.
+	doc *yaml.Node
 }
 
 // merge returns existing with generated's entries added, the notes on what it left
@@ -52,6 +54,7 @@ func (m *yamlMerge) merge(existing, generated []byte) ([]byte, bool, error) {
 	if err != nil {
 		return nil, false, err
 	}
+	m.doc = root
 	m.mapping("", root.Content[0], want.Content[0])
 	after, err := encodeYAML(root)
 	if err != nil {
@@ -106,8 +109,14 @@ func claim(n *yaml.Node) *yaml.Node {
 	return n
 }
 
+// clone copies n without its comments or anchors: an alias is copied as what it refers
+// to, so the copy shares nothing with the node it came from.
 func clone(n *yaml.Node) *yaml.Node {
+	if n.Kind == yaml.AliasNode && n.Alias != nil {
+		return clone(n.Alias)
+	}
 	c := *n
+	c.Anchor = ""
 	c.HeadComment, c.LineComment, c.FootComment = "", "", ""
 	c.Content = make([]*yaml.Node, len(n.Content))
 	for i, child := range n.Content {
@@ -162,7 +171,9 @@ func (m *yamlMerge) entry(path string, target, key, value *yaml.Node) {
 		m.add(path, target, key, value)
 		return
 	}
-	held, current := target.Content[at], target.Content[at+1]
+	held := target.Content[at]
+	m.detach(target.Content[at+1])
+	current := target.Content[at+1]
 	if owned(held) {
 		*current = *clone(value)
 		return
@@ -178,6 +189,35 @@ func (m *yamlMerge) entry(path string, target, key, value *yaml.Node) {
 	default:
 		m.differs(path, current, value)
 	}
+}
+
+// detach makes the node a merge is about to change its own: a node that is an alias
+// becomes a copy of what it refers to, and each alias to a node that holds an anchor
+// becomes a copy of it, so the merge changes no other entry of the project's. The
+// node keeps its comments and its anchor.
+func (m *yamlMerge) detach(n *yaml.Node) {
+	if n.Kind == yaml.AliasNode && n.Alias != nil {
+		head, line, foot := n.HeadComment, n.LineComment, n.FootComment
+		*n = *clone(n.Alias)
+		n.HeadComment, n.LineComment, n.FootComment = head, line, foot
+		return
+	}
+	if n.Anchor == "" {
+		return
+	}
+	var expand func(parent *yaml.Node)
+	expand = func(parent *yaml.Node) {
+		for i, child := range parent.Content {
+			if child.Kind == yaml.AliasNode && child.Alias == n {
+				fresh := clone(n)
+				fresh.HeadComment, fresh.LineComment, fresh.FootComment = child.HeadComment, child.LineComment, child.FootComment
+				parent.Content[i] = fresh
+				continue
+			}
+			expand(child)
+		}
+	}
+	expand(m.doc)
 }
 
 // add puts an entry the project lacks into target. One that holds a path init

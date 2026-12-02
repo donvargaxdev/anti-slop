@@ -283,3 +283,48 @@ func TestCreatedConfigurationEntriesAreInitsToUpgrade(t *testing.T) {
 		t.Errorf("a second init left\n%s\nwant\n%s", got, created)
 	}
 }
+
+func TestGolangciMergeResolvesAliasesBeforeChangingThem(t *testing.T) {
+	for name, existing := range map[string]string{
+		"enable is an alias": "version: \"2\"\nlinters:\n  exclusions:\n    rules:\n      - path: _test\\.go$\n        linters: &shared [forbidigo]\n  enable: *shared\n",
+		"enable is anchored": "version: \"2\"\nlinters:\n  enable: &shared [forbidigo]\n  exclusions:\n    rules:\n      - path: _test\\.go$\n        linters: *shared\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir, failure := configureGolangci(t, map[string]string{".golangci.yml": existing})
+			if failure != nil {
+				t.Fatal(failure)
+			}
+			var cfg struct {
+				Linters struct {
+					Enable     []string `yaml:"enable"`
+					Exclusions struct {
+						Rules []struct {
+							Path    string   `yaml:"path"`
+							Linters []string `yaml:"linters"`
+						} `yaml:"rules"`
+					} `yaml:"exclusions"`
+				} `yaml:"linters"`
+			}
+			if err := yaml.Unmarshal([]byte(readFile(t, dir, ".golangci.yml")), &cfg); err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range []string{"forbidigo", "anti-slop", "funlen", "nolintlint", "usetesting"} {
+				if !strings.Contains(strings.Join(cfg.Linters.Enable, " "), want) {
+					t.Errorf("enable lacks %q: %v", want, cfg.Linters.Enable)
+				}
+			}
+			kept := false
+			for _, rule := range cfg.Linters.Exclusions.Rules {
+				kept = kept || (rule.Path == `_test\.go$` && strings.Join(rule.Linters, " ") == "forbidigo")
+			}
+			if !kept {
+				t.Errorf("the project's exclusion of forbidigo changed: %+v", cfg.Linters.Exclusions.Rules)
+			}
+			before := readFile(t, dir, ".golangci.yml")
+			configureAgain(t, dir)
+			if again := readFile(t, dir, ".golangci.yml"); again != before {
+				t.Errorf("the second init changed the file:\n%s\nwas\n%s", again, before)
+			}
+		})
+	}
+}
