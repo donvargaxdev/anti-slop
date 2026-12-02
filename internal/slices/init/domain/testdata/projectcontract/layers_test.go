@@ -192,7 +192,7 @@ func TestRunPlugsEveryOtherAnalyzerInWithAndWithoutTheRules(t *testing.T) {
 	for _, goMod := range []bool{true, false} {
 		p := initialized(t, []string{"a/a.go"}, goMod)
 		plugin := string(p.Files[".anti-slop/go/plugin.go"])
-		for _, want := range []string{"comments.Analyzer,", "conditions.Analyzer,", "funclen.Analyzer,", "recursion.Analyzer,", "unitslast.Analyzer,"} {
+		for _, want := range []string{"comments.Analyzer,", "conditions.Analyzer,", "flakemask.Analyzer,", "funclen.Analyzer,", "recursion.Analyzer,", "unitslast.Analyzer,"} {
 			if !strings.Contains(plugin, want) {
 				t.Errorf("go.mod %v: plugin lacks %s", goMod, want)
 			}
