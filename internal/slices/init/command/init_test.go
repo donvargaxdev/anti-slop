@@ -209,3 +209,38 @@ func TestRunReportsTheVulnerabilityCheckAsJSON(t *testing.T) {
 		}
 	}
 }
+
+func TestRunSaysHowToWriteTheNoticesOnlyWhenTheyWereWritten(t *testing.T) {
+	for _, goMod := range []bool{true, false} {
+		var out, errs bytes.Buffer
+		ui := &cli.UI{Stdout: &out, Stderr: &errs}
+		if code := (CLI{}).Run(t.Context(), ui, goModule(goMod)); code != 0 || errs.Len() != 0 {
+			t.Fatalf("Run = %d, stderr %q", code, errs.String())
+		}
+		line := "Licence notices: mise run notices writes the licences of the dependencies with the pinned go-licenses.\n"
+		if got := strings.Contains(out.String(), line); got != goMod {
+			t.Errorf("with a go.mod = %v, the output holds the line = %v:\n%s", goMod, got, out.String())
+		}
+	}
+}
+
+func TestRunFailsWhenTheNoticesLineFails(t *testing.T) {
+	var errs bytes.Buffer
+	ui := &cli.UI{Stdout: &failingOn{marker: "Licence notices"}, Stderr: &errs}
+	if code := (CLI{}).Run(t.Context(), ui, goModule(true)); code == 0 || !strings.Contains(errs.String(), "closed") {
+		t.Errorf("Run = %d, stderr %q, want a failure naming the write error", code, errs.String())
+	}
+}
+
+func TestRunReportsTheNoticesAsJSON(t *testing.T) {
+	for _, goMod := range []bool{true, false} {
+		var out bytes.Buffer
+		ui := &cli.UI{Stdout: &out, Stderr: &bytes.Buffer{}}
+		if code := (CLI{JSON: true}).Run(t.Context(), ui, goModule(goMod)); code != 0 {
+			t.Fatalf("Run = %d", code)
+		}
+		if want := fmt.Sprintf(`"notices":%t`, goMod); !strings.Contains(out.String(), want) {
+			t.Errorf("Run printed %s, want it to hold %s", out.String(), want)
+		}
+	}
+}

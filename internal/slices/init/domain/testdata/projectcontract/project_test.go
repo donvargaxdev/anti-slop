@@ -116,6 +116,7 @@ func TestProjectContract(t *testing.T) {
 			t.Run("coverage configuration follows the roles", func(t *testing.T) { checkCoverageConfigOfAnInitRun(t, open) })
 			t.Run("coverage floors without a go.mod", func(t *testing.T) { checkFloorsOfAProjectWithoutAGoMod(t, open) })
 			t.Run("vulnerability check follows the go.mod", func(t *testing.T) { checkVulncheckFollowsTheGoMod(t, open) })
+			t.Run("licence notices follow the go.mod", func(t *testing.T) { checkNoticesFollowTheGoMod(t, open) })
 		})
 	}
 }

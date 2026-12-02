@@ -59,6 +59,7 @@ type initResult struct {
 		Imports   bool
 		Floors    bool
 		Vulncheck bool
+		Notices   bool
 		Packages  []struct{ Package, Role, Slice string }
 	}
 	Problems []struct{ Rule, Message string }
@@ -207,6 +208,9 @@ func TestMain(m *testing.M) {
 	code := m.Run()
 	if builtRoles.dir != "" {
 		_ = os.RemoveAll(builtRoles.dir)
+	}
+	if builtNoticeTool.root != "" {
+		_ = os.RemoveAll(builtNoticeTool.root)
 	}
 	if builtVulncheck.root != "" {
 		_ = os.RemoveAll(builtVulncheck.root)
