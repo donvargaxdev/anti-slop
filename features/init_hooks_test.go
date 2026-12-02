@@ -71,6 +71,7 @@ func TestInitNativeGoHooks(t *testing.T) {
 		{"pre-commit formats the staged Go file and leaves an unstaged one alone", hooksFormatStaged},
 		{"pre-commit refuses an unformatted file that also has unstaged changes", hooksRefusePartial},
 		{"pre-commit refuses an unformatted staged blob whose worktree file is formatted", hooksRefuseStagedBlob},
+		{"pre-commit refuses an unparseable staged blob whose worktree file parses", hooksRefuseUnparseableBlob},
 		{"pre-push stops on a vet diagnostic and passes once it is fixed", hooksVetStopsPush},
 		{"a project without a go.mod gets the events and no Go command", hooksWithoutGoMod},
 		{"other hooks and settings survive init", hooksKeepOthers},
@@ -149,6 +150,17 @@ func hooksRefuseStagedBlob(t *testing.T, bin string) {
 	out, ok := gitOutcome(t, project, "commit", "-q", "-m", "partial")
 	if ok || !strings.Contains(out, "main.go is not gofmt-formatted and has unstaged changes") {
 		t.Errorf("the commit recorded the unformatted staged file or was refused for another reason: %v\n%s", ok, out)
+	}
+}
+
+func hooksRefuseUnparseableBlob(t *testing.T, bin string) {
+	project := hookProject(t, bin, map[string]string{"go.mod": hooksMod, "main.go": hooksMain})
+	writeProjectFile(t, project, "main.go", "package main\nfunc main( {\n")
+	gitIn(t, project, "add", "main.go")
+	writeProjectFile(t, project, "main.go", "package main\n\nfunc main() {}\n// more\n")
+	out, ok := gitOutcome(t, project, "commit", "-q", "-m", "broken")
+	if ok || !strings.Contains(out, "gofmt failed on its staged version") {
+		t.Errorf("the commit recorded the unparseable staged file or was refused for another reason: %v\n%s", ok, out)
 	}
 }
 
