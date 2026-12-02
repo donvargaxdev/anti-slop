@@ -1,12 +1,16 @@
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 version: "2"
 linters:
+  # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
   default: none
+  # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
   enable:
     - anti-slop
     - forbidigo
     - funlen
     - nolintlint
     - usetesting
+  # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
   settings:
     custom:
       anti-slop:
@@ -32,12 +36,14 @@ linters:
       os-mkdir-temp: true
       os-setenv: true
       os-temp-dir: true
+  # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
   exclusions:
     rules:
       - path-except: '_test\.go$'
         linters: [forbidigo]
       - path: '_test\.go$'
         linters: [funlen]
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0

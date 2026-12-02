@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
 
@@ -236,5 +238,48 @@ func TestRunnerBuildsWhereTheProjectsCustomGCLPuts(t *testing.T) {
 				t.Errorf("a second configure left\n%s", got)
 			}
 		})
+	}
+}
+
+func TestRunnerCommandSurvivesYAMLSyntaxInTheCustomDestination(t *testing.T) {
+	for name, tc := range map[string]struct{ destination, want string }{
+		"a colon and space": {"my: tools", "&& './my: tools/custom-gcl' run "},
+		"a comment mark":    {"my # tools", "&& './my # tools/custom-gcl' run "},
+		"a plain path":      {"./bin", "&& ./bin/custom-gcl run "},
+		"the default":       {".anti-slop", "&& ./.anti-slop/custom-gcl run "},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir, failure := configureGolangci(t, map[string]string{".custom-gcl.yml": "destination: \"" + tc.destination + "\"\n"})
+			if failure != nil {
+				t.Fatal(failure)
+			}
+			var runner struct {
+				Runner map[string]struct{ Cmd string } `yaml:"runner"`
+			}
+			if err := yaml.Unmarshal([]byte(readFile(t, dir, ".reviewdog.yml")), &runner); err != nil {
+				t.Fatalf(".reviewdog.yml is not YAML: %v", err)
+			}
+			if got := runner.Runner["golangci-lint"].Cmd; !strings.Contains(got, tc.want) {
+				t.Errorf("the runner command lacks %q: %s", tc.want, got)
+			}
+		})
+	}
+}
+
+func TestCreatedConfigurationEntriesAreInitsToUpgrade(t *testing.T) {
+	dir, failure := configureGolangci(t, nil)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	for _, name := range []string{".golangci.yml", ".custom-gcl.yml"} {
+		if !strings.Contains(readFile(t, dir, name), marker) {
+			t.Errorf("a created %s carries no ownership marker:\n%s", name, readFile(t, dir, name))
+		}
+	}
+	created := readFile(t, dir, ".golangci.yml")
+	writeFile(t, dir, ".golangci.yml", strings.Replace(created, "lines: 70", "lines: 99", 1))
+	configureAgain(t, dir)
+	if got := readFile(t, dir, ".golangci.yml"); got != created {
+		t.Errorf("a second init left\n%s\nwant\n%s", got, created)
 	}
 }

@@ -126,7 +126,7 @@ func useCustomBinary(generated files, custom fileMerge) error {
 	if err != nil {
 		return err
 	}
-	generated[".reviewdog.yml"] = bytes.ReplaceAll(runner, []byte(defaultBinary+" run"), []byte(binary+" run"))
+	generated[".reviewdog.yml"] = bytes.ReplaceAll(runner, []byte(goRunner), []byte(goRunnerFor(binary)))
 	return nil
 }
 
