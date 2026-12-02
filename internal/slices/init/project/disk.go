@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"maps"
 	"os"
@@ -24,7 +25,10 @@ type Disk struct {
 	// Self is the version of anti-slop to pin in the project, "" for a binary that
 	// knows no version.
 	Self string
-	dir  string
+	// Notes receives a line for each value init left as the project had it, nil
+	// to say nothing.
+	Notes io.Writer
+	dir   string
 }
 
 func (d Disk) RoleStore() rolesport.Store { return d.Roles }
@@ -82,27 +86,52 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if err != nil {
 		return classify(ctx, err)
 	}
+	lint, err := planYAML(root, generated, ".golangci.yml", golangciMerge())
+	if err != nil {
+		return classify(ctx, err)
+	}
+	custom, err := planYAML(root, generated, ".custom-gcl.yml", customGCLMerge())
+	if err != nil {
+		return classify(ctx, err)
+	}
 	if err := save(ctx, root, generated); err != nil {
 		return classify(ctx, err)
 	}
 	if err := refresh(ctx, root, port.LayerFile, layers); err != nil {
 		return classify(ctx, err)
 	}
-	if err := hooks.apply(root); err != nil {
-		return classify(ctx, err)
+	for _, merge := range []fileMerge{hooks, lint, custom} {
+		if err := merge.apply(root); err != nil {
+			return classify(ctx, err)
+		}
 	}
+	d.say(lint.notes, custom.notes)
 	if stacks.Hooks == nil {
 		return nil
 	}
 	return classify(ctx, includeHooks(ctx, cmp.Or(d.dir, ".")))
 }
 
+// say tells the user what init left as the project had it, one line each.
+func (d Disk) say(notes ...[]string) {
+	if d.Notes == nil {
+		return
+	}
+	for _, group := range notes {
+		for _, note := range group {
+			_, _ = fmt.Fprintf(d.Notes, "anti-slop: %s\n", note)
+		}
+	}
+}
+
 // fileMerge is what init has to do to a configuration file it merges into: the
-// Git hooks file.
+// Git hooks file and the golangci-lint files. notes say what it left as the
+// project had it.
 type fileMerge struct {
 	name   string
 	action change
 	data   []byte
+	notes  []string
 }
 
 func (m fileMerge) apply(root configurationRoot) error {

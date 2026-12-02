@@ -106,7 +106,7 @@ func diskAdapters() adapters {
 		Clockpoll:    typed.WithAnalyzer(clockpollrule.Analyzer),
 		Conditions:   commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
 		Funclen:      commentsloader.Checker{Report: commentsloader.ReportSources(funclenrule.Analyzer)},
-		Project:      initproject.Disk{Roles: rolesconfig.Store{}, Self: pinnableVersion()},
+		Project:      initproject.Disk{Roles: rolesconfig.Store{}, Self: pinnableVersion(), Notes: os.Stderr},
 		ToolChanges:  toolgit.Repository{},
 		Unitslast:    unitslastloader.Checker{},
 		Suppressions: commentsloader.Checker{Report: commentsloader.ReportSources(suppressionsrule.Analyzer)},
