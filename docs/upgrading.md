@@ -22,6 +22,14 @@ a generated file whose contents differ, so to take them, delete the generated `m
 of the earlier init and run it again, then run `mise install --locked`. An existing `.testcoverage.yml` is
 merged, never replaced. Read `docs/init.md` for the roles that turn the floors on.
 
+## Vulnerability check for a Go module
+
+For a project with a `go.mod`, `anti-slop init` now also writes `.anti-slop/govulncheck.sh`, a `govulncheck`
+runner in `.reviewdog.yml` and the pinned govulncheck in `mise.toml` and `mise.lock`. Init refuses to replace a
+generated file whose contents differ, so to take them, delete the generated `mise.toml`, `mise.lock` and
+`.reviewdog.yml` of the earlier init and run it again, then run `mise install --locked`. The lint task now needs
+the network to read the vulnerability database. Read `docs/init.md` for the toolchain it uses.
+
 ## Repository tools and releases
 
 Read the current branch's configuration and tool comments before moving a pin. Preserve verified

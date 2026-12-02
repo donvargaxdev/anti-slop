@@ -31,8 +31,11 @@ type Report struct {
 	Imports bool
 	// Floors is whether init wrote the coverage floors of the declared roles:
 	// the project has a go.mod and a package with a role or an owner.
-	Floors   bool
-	Packages []Package
+	Floors bool
+	// Vulncheck is whether init wrote the vulnerability check: the project has
+	// a go.mod, whatever roles it declares.
+	Vulncheck bool
+	Packages  []Package
 }
 
 // Run writes the project's lint configuration and, for Go, its role
@@ -78,6 +81,7 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 		stacks.Layers = &layers
 		floors := roles.Floors(merged)
 		stacks.Floors = &floors
+		stacks.Vulncheck = true
 	}
 	if failure := project.Configure(ctx, stacks); failure != nil {
 		return Report{}, failure
@@ -85,7 +89,7 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 	if failure := store.Save(ctx, merged); failure != nil {
 		return Report{}, roleFailure(failure)
 	}
-	report := Report{Go: true, Declared: roles.Declared(merged), Imports: len(layers.Components) > 0}
+	report := Report{Go: true, Declared: roles.Declared(merged), Imports: len(layers.Components) > 0, Vulncheck: stacks.Vulncheck}
 	for _, dir := range dirs {
 		a := roles.Assign(merged, dir)
 		report.Packages = append(report.Packages, Package{Dir: dir, Role: a.Role, Slice: a.Slice})

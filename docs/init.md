@@ -7,7 +7,7 @@ refuses to replace a file with different content. Projects without a supported f
 
 | Stack | Native configuration |
 | --- | --- |
-| Go | `.golangci.yml`, `.custom-gcl.yml`, and the analyzer source and module checksums under `.anti-slop/go/`; with a `go.mod`, `.anti-slop/go-arch-lint.yml`, `.testcoverage.yml` and `.anti-slop/coverage.sh` |
+| Go | `.golangci.yml`, `.custom-gcl.yml`, and the analyzer source and module checksums under `.anti-slop/go/`; with a `go.mod`, `.anti-slop/go-arch-lint.yml`, `.testcoverage.yml`, `.anti-slop/coverage.sh` and `.anti-slop/govulncheck.sh` |
 | TypeScript | `oxlintrc.json` extending the pinned landmines plugin |
 | Prose | `.vale.ini` using the pinned ai-tells styles |
 
@@ -87,6 +87,32 @@ gets none of this. The tool is pinned in `mise.toml` and `mise.lock` with the ch
 run it from Git's own configuration hooks (Git 2.54 or later) before a push:
 `git config set hook.anti-slop-coverage.event pre-push` and
 `git config set hook.anti-slop-coverage.command 'mise run coverage'`.
+
+## Vulnerability check
+
+A project with a `go.mod` also gets a vulnerability check (decision 22), whatever roles it declares. Init
+writes `.anti-slop/govulncheck.sh` and a `govulncheck` runner in `.reviewdog.yml`, so `mise run lint`
+reports each known vulnerability the code reaches, at the call that reaches it, like the other findings:
+
+```text
+main.go:5:29: GO-2026-0001 Parse mishandles input in example.invalid/vuln (app.main calls vuln.Parse; found in example.invalid/vuln@v1.0.0, fixed in example.invalid/vuln@v1.0.1)
+```
+
+The script runs [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) over every package and
+its tests with `GOTOOLCHAIN` set to the `toolchain` directive of `go.mod`, so the standard library it judges
+is the one the module ships and a machine's own Go hides nothing. It prints the toolchain it ran with on
+stderr (`govulncheck: Go toolchain go1.27.4`). A `go.mod` with no `toolchain` directive is judged with the
+Go on the PATH. A vulnerability found is a finding, not a failure: the script exits 0 for it, and nonzero
+when the scan could not run, such as with a toolchain that cannot be had. `GOVULNDB` names another
+vulnerability database, which is how the black-box test reads a fixture rather than the network.
+
+govulncheck has no release binaries, so mise builds it from its module with the `go` backend. It is pinned in
+`mise.toml` and `mise.lock` to an exact version, and the checksum go.sum holds for that module is written
+beside it. The script refuses a govulncheck whose build information does not name the pinned version and
+checksum. A project without a `go.mod` gets none of this. The scan reads the vulnerability database over
+the network, so it needs `vuln.go.dev`. Run it at push time by Git's own configuration hooks (Git 2.54 or later):
+`git config set hook.anti-slop-vulncheck.event pre-push` and
+`git config set hook.anti-slop-vulncheck.command 'mise exec -- sh .anti-slop/govulncheck.sh'`.
 
 ## Local lint and pre-commit
 

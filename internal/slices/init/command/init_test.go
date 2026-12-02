@@ -3,12 +3,15 @@ package command
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/donvargaxdev/anti-slop/internal/cli"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/domain"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/port/porttest"
 )
 
 // failingAfter is a writer that takes n writes and refuses the rest.
@@ -19,6 +22,17 @@ func (w *failingAfter) Write(p []byte) (int, error) {
 		return 0, errors.New("closed")
 	}
 	w.n--
+	return len(p), nil
+}
+
+// failingOn is a writer that refuses only a write holding its marker, so a failure
+// names the one line under test and not whichever line comes after it.
+type failingOn struct{ marker string }
+
+func (w *failingOn) Write(p []byte) (int, error) {
+	if strings.Contains(string(p), w.marker) {
+		return 0, errors.New("closed")
+	}
 	return len(p), nil
 }
 
@@ -143,6 +157,55 @@ func TestPrintJSONReportsTheCoverageFloors(t *testing.T) {
 		}
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("printJSON printed %s, want it to hold %s", out.String(), want)
+		}
+	}
+}
+
+// goModule is a project with a go.mod, which init gives the vulnerability check, or
+// without one, which gets none.
+func goModule(goMod bool) *porttest.Project {
+	files := map[string][]byte{"a/a.go": []byte("package a\n")}
+	if goMod {
+		files["go.mod"] = []byte("module example.invalid/m\n")
+	}
+	return &porttest.Project{
+		Files:  files,
+		Render: func(port.Stacks) map[string][]byte { return map[string][]byte{} },
+	}
+}
+
+func TestRunSaysWhereTheVulnerabilityCheckIsAndOnlyWhenItWasWritten(t *testing.T) {
+	for _, goMod := range []bool{true, false} {
+		var out, errs bytes.Buffer
+		ui := &cli.UI{Stdout: &out, Stderr: &errs}
+		if code := (CLI{}).Run(t.Context(), ui, goModule(goMod)); code != 0 || errs.Len() != 0 {
+			t.Fatalf("Run = %d, stderr %q", code, errs.String())
+		}
+		line := "Vulnerability check: the lint task runs the pinned govulncheck with the Go toolchain go.mod names.\n"
+		if got := strings.Contains(out.String(), line); got != goMod {
+			t.Errorf("with a go.mod = %v, the output holds the line = %v:\n%s", goMod, got, out.String())
+		}
+	}
+}
+
+func TestRunFailsWhenTheVulnerabilityCheckLineFails(t *testing.T) {
+	var errs bytes.Buffer
+	ui := &cli.UI{Stdout: &failingOn{marker: "Vulnerability check"}, Stderr: &errs}
+	if code := (CLI{}).Run(t.Context(), ui, goModule(true)); code == 0 || !strings.Contains(errs.String(), "closed") {
+		t.Errorf("Run = %d, stderr %q, want a failure naming the write error", code, errs.String())
+	}
+}
+
+func TestRunReportsTheVulnerabilityCheckAsJSON(t *testing.T) {
+	for _, goMod := range []bool{true, false} {
+		var out bytes.Buffer
+		ui := &cli.UI{Stdout: &out, Stderr: &bytes.Buffer{}}
+		if code := (CLI{JSON: true}).Run(t.Context(), ui, goModule(goMod)); code != 0 {
+			t.Fatalf("Run = %d", code)
+		}
+		want := fmt.Sprintf(`"vulncheck":%t`, goMod)
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("Run printed %s, want it to hold %s", out.String(), want)
 		}
 	}
 }

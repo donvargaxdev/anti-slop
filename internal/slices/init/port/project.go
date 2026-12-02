@@ -17,6 +17,9 @@ type Stacks struct {
 	// gets no coverage floors. Its groups are empty until the project
 	// declares a role or a slice, and the floors then only report.
 	Floors *rolesport.Floors
+	// Vulncheck is set for a project with a go.mod and false for any other,
+	// which gets no vulnerability check.
+	Vulncheck bool
 }
 
 // LayerFile is the import policy init writes from the declared roles. It is

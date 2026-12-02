@@ -55,10 +55,11 @@ type initResult struct {
 	Schema int
 	OK     bool
 	Roles  *struct {
-		Declared bool
-		Imports  bool
-		Floors   bool
-		Packages []struct{ Package, Role, Slice string }
+		Declared  bool
+		Imports   bool
+		Floors    bool
+		Vulncheck bool
+		Packages  []struct{ Package, Role, Slice string }
 	}
 	Problems []struct{ Rule, Message string }
 }
@@ -206,6 +207,9 @@ func TestMain(m *testing.M) {
 	code := m.Run()
 	if builtRoles.dir != "" {
 		_ = os.RemoveAll(builtRoles.dir)
+	}
+	if builtVulncheck.root != "" {
+		_ = os.RemoveAll(builtVulncheck.root)
 	}
 	if builtCoverageTool.root != "" {
 		_ = os.RemoveAll(builtCoverageTool.root)
