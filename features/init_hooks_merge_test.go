@@ -102,7 +102,7 @@ func TestInitHooksCommandsReachGitWhole(t *testing.T) {
 		t.Errorf("the pre-push command is %q", got)
 	}
 	requireAll(t, "the pre-commit command", read("anti-slop-pre-commit"),
-		`-- '*.go' | xargs -0 -r sh -c 'for f; do if git diff --quiet -- "$f"; then gofmt -w -- "$f"`, `"$(gofmt -l -- "$f")"`, "' sh #")
+		`-- '*.go' | xargs -0 sh -c 'for f; do if git diff --quiet -- "$f"; then gofmt -w -- "$f"`, `"$(git cat-file blob ":0:$f" | gofmt -l)"`, "' sh #")
 }
 
 func TestInitHooksRegisterGoCommandsOnlyForAGoModuleWithGoFiles(t *testing.T) {

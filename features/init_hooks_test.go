@@ -70,6 +70,7 @@ func TestInitNativeGoHooks(t *testing.T) {
 		{"the hooks file is included once and registers both events", hooksIncludedOnce},
 		{"pre-commit formats the staged Go file and leaves an unstaged one alone", hooksFormatStaged},
 		{"pre-commit refuses an unformatted file that also has unstaged changes", hooksRefusePartial},
+		{"pre-commit refuses an unformatted staged blob whose worktree file is formatted", hooksRefuseStagedBlob},
 		{"pre-push stops on a vet diagnostic and passes once it is fixed", hooksVetStopsPush},
 		{"a project without a go.mod gets the events and no Go command", hooksWithoutGoMod},
 		{"other hooks and settings survive init", hooksKeepOthers},
@@ -137,6 +138,17 @@ func hooksRefusePartial(t *testing.T, bin string) {
 	}
 	if got := readProjectFile(t, project, "main.go"); !strings.HasSuffix(got, "// more\n") {
 		t.Errorf("the unstaged change was lost:\n%s", got)
+	}
+}
+
+func hooksRefuseStagedBlob(t *testing.T, bin string) {
+	project := hookProject(t, bin, map[string]string{"go.mod": hooksMod, "main.go": hooksMain})
+	writeProjectFile(t, project, "main.go", "package main\nfunc  main( ) {}\n")
+	gitIn(t, project, "add", "main.go")
+	writeProjectFile(t, project, "main.go", "package main\n\nfunc main() {}\n// more\n")
+	out, ok := gitOutcome(t, project, "commit", "-q", "-m", "partial")
+	if ok || !strings.Contains(out, "main.go is not gofmt-formatted and has unstaged changes") {
+		t.Errorf("the commit recorded the unformatted staged file or was refused for another reason: %v\n%s", ok, out)
 	}
 }
 

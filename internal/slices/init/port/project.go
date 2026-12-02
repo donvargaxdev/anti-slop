@@ -45,10 +45,11 @@ const (
 
 // GoFormatCommand runs gofmt on the staged Go files, rewriting each and staging
 // it again. A file that also has changes not staged is never staged whole: it is
-// refused while it is not formatted.
-const GoFormatCommand = `git diff --cached --name-only -z --diff-filter=ACMR -- '*.go' | xargs -0 -r sh -c ` +
+// refused while its staged version is not formatted. xargs gets no -r, which
+// BSD's lacks; the loop does nothing when it is handed no path.
+const GoFormatCommand = `git diff --cached --name-only -z --diff-filter=ACMR -- '*.go' | xargs -0 sh -c ` +
 	`'for f; do if git diff --quiet -- "$f"; then gofmt -w -- "$f" && git add -- "$f" || exit 1; ` +
-	`elif test -n "$(gofmt -l -- "$f")"; then echo "$f is not gofmt-formatted and has unstaged changes" >&2; exit 1; fi; done' sh`
+	`elif test -n "$(git cat-file blob ":0:$f" | gofmt -l)"; then echo "$f is not gofmt-formatted and has unstaged changes" >&2; exit 1; fi; done' sh`
 
 // GoVetCommand vets every package of the module before a push.
 const GoVetCommand = "go vet ./..."
