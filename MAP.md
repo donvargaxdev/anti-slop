@@ -80,20 +80,8 @@ test command. Add an entry for each slice or domain; say where to look, not what
 - Start with `internal/slices/init/domain/init.go` and the project port in `port/project.go`.
 - The disk adapter and native configuration templates are in `internal/slices/init/project`.
   The in-process driver binds the project fake in `internal/slices/init/port/porttest`.
-- Roles: the declaration, globs and merge are `internal/engine/roles/domain`, `anti-slop.yaml` is read and
-  written by `internal/engine/roles/config` behind the port in `roles/port` (fake and contract in
-  `port/porttest`), and `features/init_roles_test.go` runs `TestInitDeclaredGoRoles` over the binary.
-- The import rules are `roles/domain/layers.go` (the policy), `init/project/layers.go` (go-arch-lint's
-  file) and `features/init_layers_test.go`, which runs `TestInitGoLayerRules` over the binary.
-- The coverage task is `init/project/templates/coverage.toml`, one line of `go test -cover ./...`, and the
-  vulnerability check is `init/project/vulncheck.go` (its pin and runner). `features/init_scripts_test.go` runs
-  `TestInitWritesNoScripts` and `TestInitGoCoverageReport`, and `features/init_vulncheck_test.go` runs
-  `TestInitGoVulnerabilityCheck`, over the binary against a fixture database and module proxy.
-- The licence notices are `init/project/notices.go` (its pin and the task) and `features/init_notices_test.go`, which
-  runs `TestInitGoLicenceNotices` over the binary against a file module proxy and the pinned go-licenses.
-- The Git hooks are `init/project/hooks.go` (the merge into `.anti-slop/hooks.gitconfig` and the local include),
-  the commands in `init/port/project.go` and `features/init_hooks_test.go`, which runs `TestInitNativeGoHooks`
-  over the binary and real hooks.
+- Each check init configures (import rules, coverage, vulnerabilities, notices, Git hooks) has its
+  map lines in its own file in `docs/init-checks/`; start with its `README.md`.
 - The CLI behavior is in `features/init.feature`. Use `sh tools/check-init-fixture.sh` for the
   executable fixture with locked tools and Git history.
 

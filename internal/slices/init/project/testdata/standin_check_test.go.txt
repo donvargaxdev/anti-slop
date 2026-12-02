@@ -1,0 +1,114 @@
+// This file is compiled into the package by TestChecksRegisterThemselves, through the go
+// tool's overlay, as a file of its own: it is the stand-in check a developer adds, and nothing
+// else in the package names it.
+
+package project
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
+)
+
+// standIn is a check written only here, in a file of its own: it declares the tool it needs
+// and the file, runner and task it writes, and registers itself. Nothing else in the package
+// names it.
+var standIn = check{name: "stand-in", plan: func(stacks port.Stacks) *contribution {
+	if !stacks.Go {
+		return nil
+	}
+	return &contribution{
+		files:  map[string][]byte{"stand-in.cfg": []byte("stand-in = true\n")},
+		tools:  []tool{{key: "go:example.test/stand-in", version: "1.2.3"}},
+		runner: "  stand-in:\n    cmd: stand-in ./...\n    errorformat: [\"%f:%l:%c: %m\"]\n",
+		tasks:  "\n[tasks.stand-in]\nrun = \"stand-in ./...\"\n",
+	}
+}}
+
+func TestStandInCheckIsConfigured(t *testing.T) {
+	saved := slices.Clone(registry)
+	t.Cleanup(func() { registry = saved })
+	register(standIn)
+
+	dir := t.TempDir()
+	if failure := (Disk{dir: dir}).Configure(t.Context(), port.Stacks{Go: true}); failure != nil {
+		t.Fatal(failure)
+	}
+	for name, want := range map[string]string{
+		"stand-in.cfg":   "stand-in = true\n",
+		"mise.toml":      "\"go:example.test/stand-in\" = \"1.2.3\"\n",
+		"mise.lock":      "[[tools.\"go:example.test/stand-in\"]]\n",
+		".reviewdog.yml": "  stand-in:\n    cmd: stand-in ./...\n",
+	} {
+		data, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(data), want) {
+			t.Errorf("%s lacks the stand-in check's %q:\n%s", name, want, data)
+		}
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "mise.toml"))
+	if err != nil || !strings.Contains(string(data), "[tasks.stand-in]\nrun = \"stand-in ./...\"\n") {
+		t.Errorf("mise.toml lacks the stand-in task: %v\n%s", err, data)
+	}
+}
+
+func TestStandInCheckAppliesOnlyWhereItsPlanSaysSo(t *testing.T) {
+	saved := slices.Clone(registry)
+	t.Cleanup(func() { registry = saved })
+	register(standIn)
+
+	dir := t.TempDir()
+	if failure := (Disk{dir: dir}).Configure(t.Context(), port.Stacks{Prose: true}); failure != nil {
+		t.Fatal(failure)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "stand-in.cfg")); err == nil {
+		t.Error("a project without Go got the stand-in check's file")
+	}
+}
+
+func TestStandInChecksApplyInTheOrderOfTheirNames(t *testing.T) {
+	saved := slices.Clone(registry)
+	t.Cleanup(func() { registry = saved })
+	registry = nil
+	for _, name := range []string{"b", "c", "a"} {
+		register(check{name: name, plan: func(port.Stacks) *contribution { return &contribution{tasks: name} }})
+	}
+	var got string
+	for _, c := range contributions(port.Stacks{}) {
+		got += c.tasks
+	}
+	if got != "abc" {
+		t.Errorf("checks applied in the order %q, want abc", got)
+	}
+}
+
+// TestStandInRunnersKeepTheOrderInitHasAlwaysWritten holds .reviewdog.yml to the order a
+// project's file has had since the checks were added: Go, the import policy, TypeScript, prose,
+// then the vulnerability check, with a check of this kind after them all. A project that
+// re-runs init refuses a file that differs.
+func TestStandInRunnersKeepTheOrderInitHasAlwaysWritten(t *testing.T) {
+	saved := slices.Clone(registry)
+	t.Cleanup(func() { registry = saved })
+	register(standIn)
+
+	stacks := port.Stacks{Go: true, TypeScript: true, Prose: true, Vulncheck: true, Layers: &rolesport.Layers{}}
+	runners := string(ConfigurationWithoutNPMLock(stacks)[".reviewdog.yml"])
+	last := -1
+	for _, name := range []string{"  golangci-lint:", "  go-arch-lint:", "  oxlint:", "  vale:", "  govulncheck:", "  stand-in:"} {
+		at := strings.Index(runners, name)
+		if at < 0 {
+			t.Fatalf(".reviewdog.yml lacks %s:\n%s", name, runners)
+		}
+		if at < last {
+			t.Errorf("%s is out of order in .reviewdog.yml:\n%s", name, runners)
+		}
+		last = at
+	}
+}

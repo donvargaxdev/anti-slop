@@ -1,5 +1,7 @@
 package project
 
+import "github.com/donvargaxdev/anti-slop/internal/slices/init/port"
+
 // govulncheckKey is the mise backend that builds govulncheck from its module with the
 // project's own Go. Go's checksum database verifies the modules it builds with.
 const govulncheckKey = "go:golang.org/x/vuln/cmd/govulncheck"
@@ -15,3 +17,15 @@ const vulncheckRunner = `  govulncheck:
     cmd: govulncheck ./... || [ $? -eq 3 ]
     errorformat: ["%.%#: %f:%l:%c: %m"]
 `
+
+func init() {
+	register(check{name: "known-vulnerabilities", plan: func(stacks port.Stacks) *contribution {
+		if !stacks.Vulncheck {
+			return nil
+		}
+		return &contribution{
+			tools:  []tool{{key: govulncheckKey, version: govulncheckVersion}},
+			runner: vulncheckRunner,
+		}
+	}})
+}
