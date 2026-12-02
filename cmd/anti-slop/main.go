@@ -17,10 +17,12 @@ import (
 	"github.com/donvargaxdev/anti-slop/internal/engine/checking/loader"
 	checking "github.com/donvargaxdev/anti-slop/internal/engine/checking/port"
 	rolesconfig "github.com/donvargaxdev/anti-slop/internal/engine/roles/config"
+	clockpollrule "github.com/donvargaxdev/anti-slop/internal/rules/clockpoll"
 	conditionsrule "github.com/donvargaxdev/anti-slop/internal/rules/conditions"
 	funclenrule "github.com/donvargaxdev/anti-slop/internal/rules/funclen"
 	recursionrule "github.com/donvargaxdev/anti-slop/internal/rules/recursion"
 	suppressionsrule "github.com/donvargaxdev/anti-slop/internal/rules/suppressions"
+	clockpoll "github.com/donvargaxdev/anti-slop/internal/slices/clockpoll/command"
 	comments "github.com/donvargaxdev/anti-slop/internal/slices/comments/command"
 	commentsloader "github.com/donvargaxdev/anti-slop/internal/slices/comments/loader"
 	conditions "github.com/donvargaxdev/anti-slop/internal/slices/conditions/command"
@@ -50,6 +52,7 @@ type commandLine struct {
 	ShowVersion kong.VersionFlag `name:"version" help:"Print the version and the commit it was built from, and exit."`
 
 	Comments     comments.CLI     `cmd:"" help:"Report the Go comments that no tool reads."`
+	Clockpoll    clockpoll.CLI    `cmd:"" help:"Report tests that poll the wall clock."`
 	Conditions   conditions.CLI   `cmd:"" help:"Report long compound if and for conditions."`
 	Recursion    recursion.CLI    `cmd:"" help:"Report direct and short Go recursion cycles."`
 	Suppressions suppressions.CLI `cmd:"" help:"Report //nolint comments that suppress the import rules."`
@@ -85,6 +88,7 @@ func main() {
 type adapters struct {
 	Comments     checking.Checker
 	Recursion    checking.Checker
+	Clockpoll    checking.Checker
 	Conditions   checking.Checker
 	Funclen      checking.Checker
 	Project      initport.Project
@@ -99,6 +103,7 @@ func diskAdapters() adapters {
 	return adapters{
 		Comments:     commentsloader.Checker{},
 		Recursion:    typed.WithAnalyzer(recursionrule.Analyzer),
+		Clockpoll:    typed.WithAnalyzer(clockpollrule.Analyzer),
 		Conditions:   commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
 		Funclen:      commentsloader.Checker{Report: commentsloader.ReportSources(funclenrule.Analyzer)},
 		Project:      initproject.Disk{Roles: rolesconfig.Store{}},
@@ -156,6 +161,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, a adapter
 		return c.Conditions.Run(ctx, ui, conditions.Handler{Checker: a.Conditions})
 	case "suppressions":
 		return c.Suppressions.Run(ctx, ui, suppressions.Handler{Checker: a.Suppressions})
+	case "clockpoll":
+		ui.Classifiers = []cli.Classifier{c.Clockpoll.Classify}
+		return c.Clockpoll.Run(ctx, ui, clockpoll.Handler{Checker: a.Clockpoll})
 	case "recursion":
 		ui.Classifiers = []cli.Classifier{c.Recursion.Classify}
 		return c.Recursion.Run(ctx, ui, recursion.Handler{Checker: a.Recursion})

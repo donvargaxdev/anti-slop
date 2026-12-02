@@ -4,6 +4,7 @@ import (
 	"github.com/golangci/plugin-module-register/register"
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/donvargaxdev/anti-slop-lint/clockpoll"
 	"github.com/donvargaxdev/anti-slop-lint/comments"
 	"github.com/donvargaxdev/anti-slop-lint/conditions"
 	"github.com/donvargaxdev/anti-slop-lint/funclen"
@@ -22,6 +23,7 @@ type lint struct{}
 
 func (lint) BuildAnalyzers() ([]*analysis.Analyzer, error) {
 	return []*analysis.Analyzer{
+		clockpoll.Analyzer,
 		comments.Analyzer,
 		conditions.Analyzer,
 		funclen.Analyzer,

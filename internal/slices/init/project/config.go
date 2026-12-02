@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
+	"github.com/donvargaxdev/anti-slop/internal/rules/clockpoll"
 	"github.com/donvargaxdev/anti-slop/internal/rules/comments"
 	"github.com/donvargaxdev/anti-slop/internal/rules/conditions"
 	"github.com/donvargaxdev/anti-slop/internal/rules/funclen"
@@ -196,6 +197,7 @@ func addGo(f files, layers *rolesport.Layers) {
 	f[".anti-slop/go/plugin.go"] = plugin(layers != nil)
 	f[".anti-slop/go/LICENSE"] = pluginLicense
 	f[".anti-slop/go/comments/comments.go"] = []byte(comments.Source)
+	f[".anti-slop/go/clockpoll/clockpoll.go"] = []byte(clockpoll.Source)
 	f[".anti-slop/go/conditions/conditions.go"] = []byte(conditions.Source)
 	f[".anti-slop/go/funclen/funclen.go"] = []byte(funclen.Source)
 	f[".anti-slop/go/funclen/cases.go"] = []byte(funclen.CasesSource)
