@@ -35,6 +35,10 @@ The `recursion` slice uses the checker port through the typed analyzer adapter a
 The `internal/rules/recursion` analyzer reports named functions and methods in cycles of up to
 three statically resolved calls within a package.
 
+The `flakemask` slice also uses the typed analyzer adapter. The `internal/rules/flakemask` analyzer
+reports, in `_test.go` files only, a loop that breaks or returns when an error equals nil and a
+`t.Skip`, `t.Skipf` or `t.SkipNow` inside an `if` that compares an error with nil.
+
 The `conditions` analyzer reports an `if` or `for` condition with more than two `&&` or `||`
 operators. The CLI assembly binds it to the checker port using the same syntax adapter as
 `comments`. Its must-catch and must-leave fixtures run through the CLI.

@@ -50,6 +50,13 @@ test command. Add an entry for each slice or domain; say where to look, not what
 - Scenarios are in `features/recursion.feature`.
 - Run `go test ./cmd/anti-slop -run '^TestReportsRecursion$'`.
 
+## Flake masking rule
+
+- Start with `internal/rules/flakemask/flakemask.go` and its catch and leave fixtures.
+- The slice is `internal/slices/flakemask/command`, using the shared typed analyzer adapter.
+- Scenarios are in `features/flakemask.feature`.
+- Run `go test ./internal/rules/flakemask/...` and `go test ./cmd/anti-slop -run Flake`.
+
 ## Units and qualifiers rule
 
 - Start with `internal/rules/unitslast/unitslast.go` and the CLI fixture test in

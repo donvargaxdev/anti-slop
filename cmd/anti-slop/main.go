@@ -18,12 +18,14 @@ import (
 	checking "github.com/donvargaxdev/anti-slop/internal/engine/checking/port"
 	rolesconfig "github.com/donvargaxdev/anti-slop/internal/engine/roles/config"
 	conditionsrule "github.com/donvargaxdev/anti-slop/internal/rules/conditions"
+	flakemaskrule "github.com/donvargaxdev/anti-slop/internal/rules/flakemask"
 	funclenrule "github.com/donvargaxdev/anti-slop/internal/rules/funclen"
 	recursionrule "github.com/donvargaxdev/anti-slop/internal/rules/recursion"
 	suppressionsrule "github.com/donvargaxdev/anti-slop/internal/rules/suppressions"
 	comments "github.com/donvargaxdev/anti-slop/internal/slices/comments/command"
 	commentsloader "github.com/donvargaxdev/anti-slop/internal/slices/comments/loader"
 	conditions "github.com/donvargaxdev/anti-slop/internal/slices/conditions/command"
+	flakemask "github.com/donvargaxdev/anti-slop/internal/slices/flakemask/command"
 	funclen "github.com/donvargaxdev/anti-slop/internal/slices/funclen/command"
 	initialize "github.com/donvargaxdev/anti-slop/internal/slices/init/command"
 	initport "github.com/donvargaxdev/anti-slop/internal/slices/init/port"
@@ -52,6 +54,7 @@ type commandLine struct {
 	Comments     comments.CLI     `cmd:"" help:"Report the Go comments that no tool reads."`
 	Conditions   conditions.CLI   `cmd:"" help:"Report long compound if and for conditions."`
 	Recursion    recursion.CLI    `cmd:"" help:"Report direct and short Go recursion cycles."`
+	Flakemask    flakemask.CLI    `cmd:"" help:"Report test loops that retry until a call succeeds and skips keyed on an error."`
 	Suppressions suppressions.CLI `cmd:"" help:"Report //nolint comments that suppress the import rules."`
 	Funclen      funclen.CLI      `cmd:"" help:"Report Go function bodies longer than 70 lines."`
 	Init         initialize.CLI   `cmd:"" help:"Write lint configuration for the stacks in the current directory."`
@@ -85,6 +88,7 @@ func main() {
 type adapters struct {
 	Comments     checking.Checker
 	Recursion    checking.Checker
+	Flakemask    checking.Checker
 	Conditions   checking.Checker
 	Funclen      checking.Checker
 	Project      initport.Project
@@ -99,6 +103,7 @@ func diskAdapters() adapters {
 	return adapters{
 		Comments:     commentsloader.Checker{},
 		Recursion:    typed.WithAnalyzer(recursionrule.Analyzer),
+		Flakemask:    typed.WithAnalyzer(flakemaskrule.Analyzer),
 		Conditions:   commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
 		Funclen:      commentsloader.Checker{Report: commentsloader.ReportSources(funclenrule.Analyzer)},
 		Project:      initproject.Disk{Roles: rolesconfig.Store{}},
@@ -156,6 +161,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, a adapter
 		return c.Conditions.Run(ctx, ui, conditions.Handler{Checker: a.Conditions})
 	case "suppressions":
 		return c.Suppressions.Run(ctx, ui, suppressions.Handler{Checker: a.Suppressions})
+	case "flakemask":
+		ui.Classifiers = []cli.Classifier{c.Flakemask.Classify}
+		return c.Flakemask.Run(ctx, ui, flakemask.Handler{Checker: a.Flakemask})
 	case "recursion":
 		ui.Classifiers = []cli.Classifier{c.Recursion.Classify}
 		return c.Recursion.Run(ctx, ui, recursion.Handler{Checker: a.Recursion})
