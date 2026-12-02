@@ -63,3 +63,18 @@ func noticesStacks(t *testing.T) port.Stacks {
 	field.SetBool(true)
 	return stacks
 }
+
+func TestEachBuiltToolCarriesItsOwnChecksumCommentOnly(t *testing.T) {
+	vuln := string(ConfigurationWithoutNPMLock(vulncheckStacks(t))["mise.toml"])
+	licences := string(ConfigurationWithoutNPMLock(noticesStacks(t))["mise.toml"])
+	if got := strings.Count(vuln, "whose go.sum checksum is"); got != 1 || strings.Contains(vuln, "go-licenses") {
+		t.Errorf("the vulnerability check's mise.toml has %d checksum comments, or names go-licenses:\n%s", got, vuln)
+	}
+	if got := strings.Count(licences, "whose go.sum checksum is"); got != 1 || strings.Contains(licences, "golang.org/x/vuln") {
+		t.Errorf("the notices' mise.toml has %d checksum comments, or names the vulnerability check:\n%s", got, licences)
+	}
+	plain := string(ConfigurationWithoutNPMLock(port.Stacks{Go: true})["mise.toml"])
+	if strings.Contains(plain, "go.sum checksum") {
+		t.Errorf("a project with neither tool carries a checksum comment:\n%s", plain)
+	}
+}
