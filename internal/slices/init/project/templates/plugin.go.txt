@@ -6,6 +6,7 @@ import (
 
 	"github.com/donvargaxdev/anti-slop-lint/comments"
 	"github.com/donvargaxdev/anti-slop-lint/conditions"
+	"github.com/donvargaxdev/anti-slop-lint/flakemask"
 	"github.com/donvargaxdev/anti-slop-lint/funclen"
 	"github.com/donvargaxdev/anti-slop-lint/recursion"
 	"github.com/donvargaxdev/anti-slop-lint/suppressions" // layers
@@ -24,6 +25,7 @@ func (lint) BuildAnalyzers() ([]*analysis.Analyzer, error) {
 	return []*analysis.Analyzer{
 		comments.Analyzer,
 		conditions.Analyzer,
+		flakemask.Analyzer,
 		funclen.Analyzer,
 		recursion.Analyzer,
 		suppressions.Analyzer, // layers

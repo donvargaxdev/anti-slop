@@ -12,6 +12,7 @@ The analyzers print findings with source locations.
 | --- | --- |
 | `comments` | Go comments that no tool reads |
 | `conditions` | Long compound `if` and `for` conditions |
+| `flakemask` | Test retry loops and skips that hide a failing check |
 | `funclen` | Go function bodies longer than 70 lines |
 | `recursion` | Direct recursion and short call cycles |
 | `suppressions` | `//nolint` comments that switch off the import rules |

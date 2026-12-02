@@ -12,6 +12,7 @@ import (
 	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
 	"github.com/donvargaxdev/anti-slop/internal/rules/comments"
 	"github.com/donvargaxdev/anti-slop/internal/rules/conditions"
+	"github.com/donvargaxdev/anti-slop/internal/rules/flakemask"
 	"github.com/donvargaxdev/anti-slop/internal/rules/funclen"
 	"github.com/donvargaxdev/anti-slop/internal/rules/recursion"
 	"github.com/donvargaxdev/anti-slop/internal/rules/suppressions"
@@ -191,6 +192,7 @@ func addGo(f files, layers *rolesport.Layers) {
 	f[".anti-slop/go/LICENSE"] = pluginLicense
 	f[".anti-slop/go/comments/comments.go"] = []byte(comments.Source)
 	f[".anti-slop/go/conditions/conditions.go"] = []byte(conditions.Source)
+	f[".anti-slop/go/flakemask/flakemask.go"] = []byte(flakemask.Source)
 	f[".anti-slop/go/funclen/funclen.go"] = []byte(funclen.Source)
 	f[".anti-slop/go/funclen/cases.go"] = []byte(funclen.CasesSource)
 	f[".anti-slop/go/recursion/recursion.go"] = []byte(recursion.Source)
