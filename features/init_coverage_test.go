@@ -22,6 +22,9 @@ const (
 	floorToolSum = "5a19fb5858e73888e287bf09930b72f91c44f846826665fc06f17a6bd7cac948"
 )
 
+// deeper is the end of the pattern of a "/**" glob: the packages below, but no file.
+const deeper = `(/([^/]+/)*([^/]*[^/o]|[^/]*[^/g]o|[^/]*[^/.]go|o|go))?$`
+
 var floorRoleFlags = []string{
 	"--roles", "domain=internal/domain/**",
 	"--roles", "adapters=internal/adapters/**",
@@ -253,6 +256,7 @@ func TestInitGoCoverageFloors(t *testing.T) {
 		{"a configuration that cannot be merged is refused", floorsRefuseAConfigurationTheyCannotMerge},
 		{"a project without a go.mod gets none of it", floorsAreGoModuleOnly},
 		{"the tool is pinned with its checksum", floorsPinTheToolAndName},
+		{"a floor holds a package, not its files", floorsHoldPackagesNotFiles},
 	} {
 		t.Run(tc.name, func(t *testing.T) { tc.run(t, bin) })
 	}
@@ -368,7 +372,7 @@ func floorsMergeWithTheProjectsConfiguration(t *testing.T, bin string) {
 	}
 	changed := readProjectFile(t, project, ".testcoverage.yml")
 	requireAll(t, ".testcoverage.yml", changed, "# Mine, and init must leave it alone.", "path: ^internal/domain/hidden$", "^internal/domain/covered$")
-	if strings.Contains(changed, "internal/domain/(.+/)?") || strings.Contains(changed, "internal/domain(/.+)?$") {
+	if strings.Contains(changed, "internal/domain/(.+/)?") || strings.Contains(changed, "internal/domain(/") {
 		t.Errorf("the replaced role kept its old floor:\n%s", changed)
 	}
 	out, _ := floorRun(t, project, scenario...)
@@ -416,12 +420,35 @@ func floorsPinTheToolAndName(t *testing.T, bin string) {
 	requireAll(t, "mise.lock", readProjectFile(t, project, "mise.lock"), "sha256:"+floorToolSum,
 		"https://github.com/vladopajic/go-test-coverage/releases/download/v"+floorTool+"/go-test-coverage_v"+floorTool+"_linux_amd64.tar.gz")
 	floors := readProjectFile(t, project, ".anti-slop/coverage-floors.txt")
-	want := "^internal/domain(/.+)?$\n^internal/adapters(/.+)?$\n^app$\n"
+	want := "^internal/domain" + deeper + "\n^internal/adapters" + deeper + "\n^app$\n"
 	if !strings.HasSuffix(floors, "\n"+want) {
 		t.Errorf("the floors file lists\n%s\nwant it to end with\n%s", floors, want)
 	}
 	text := runInit(t, bin, project)
 	if !strings.Contains(text.stdout, "Coverage floors: .testcoverage.yml holds each package of a declared role to its own floor of 80%") {
 		t.Errorf("init printed\n%s", text.stdout)
+	}
+}
+
+// A floor holds a package, never a file in it: the tool matches an override
+// against each file's path too, so a pattern naming a file would fail a package
+// that meets its floor for one thin file, and "*" would hold the files of the
+// root, which are no package of that role.
+func floorsHoldPackagesNotFiles(t *testing.T, bin string) {
+	files := sized("mixed", 20, 0)
+	files["internal/domain/mixed/thin.go"] = "package mixed\n\nfunc Thin() {\n\tsink++\n}\n"
+	files["go.mod"] = "module " + floorModule + "\n\ngo 1.27\n"
+	files["main.go"] = "package main\n\nfunc main() {\n\tprintln(1)\n}\n"
+	project := floorProject(t, files)
+	if _, code := initRoles(t, bin, project, "--roles", "domain=internal/domain/**", "--roles", "cmd=*"); code != 0 {
+		t.Fatalf("init exited %d", code)
+	}
+	out, code := floorRun(t, project)
+	if got := below(out); code != 0 || len(got) != 0 {
+		t.Errorf("the check exited %d naming %v, want a pass: a package at 20 of 21 statements meets its floor, and the root's file is held by no role:\n%s", code, got, out)
+	}
+	covered, total := statementsOf(t, filepath.Join(project, ".anti-slop/coverage/unit.out"), "internal/domain/mixed")
+	if covered != 20 || total != 21 {
+		t.Errorf("the package ran %d of %d statements, want 20 of 21", covered, total)
 	}
 }

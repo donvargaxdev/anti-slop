@@ -23,8 +23,10 @@ check passes and says there is no floor to hold. Figures are go-test-coverage's:
 decimal, so 79.95% passes a floor of 80, and a package is never reported at 100% unless it is whole.
 
 The floors are overrides of `.testcoverage.yml`, one for each glob of a role or slice, as regular
-expressions that name whole package directories (`internal/billing/**` is
-`^internal/billing(/.+)?$`). Init merges them into the file the project has and replaces only the
+expressions that name whole package directories, never the path of a file, since the tool matches an
+override against each file as well as each package (`internal/billing/**` is
+`^internal/billing(/([^/]+/)*NAME)?$`, where NAME is any name that does not end in `.go`). Init
+merges them into the file the project has and replaces only the
 overrides it marked with a comment, `# anti-slop init: <owner>`, after the project's own, which the
 tool applies first. It adds the profiles and a package threshold of 0 when the file sets none, and
 refuses a file that is not one YAML mapping rather than lose a second document. The patterns are

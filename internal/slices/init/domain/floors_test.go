@@ -3,6 +3,7 @@ package domain
 import (
 	"reflect"
 	"regexp"
+	"strings"
 	"testing"
 
 	roles "github.com/donvargaxdev/anti-slop/internal/engine/roles/domain"
@@ -47,8 +48,8 @@ func TestRunGivesAGoModuleCoverageFloorsFromItsRoles(t *testing.T) {
 	}
 	percent, groups, present := floorsOf(t, files.Stacks)
 	want := [][2]any{
-		{"slice-billing", []string{`^internal/billing(/.+)?$`}},
-		{"role-domain", []string{`^core(/.+)?$`, `^[^/]+\.go$`}},
+		{"slice-billing", []string{`^internal/billing(/([^/]+/)*` + notGo + `)?$`}},
+		{"role-domain", []string{`^core(/([^/]+/)*` + notGo + `)?$`, `^[^/]+\.go$`}},
 		{"role-cmd", []string{`^a$`}},
 	}
 	if !present || percent != 80 || !reflect.DeepEqual(groups, want) {
@@ -98,21 +99,28 @@ func patternOf(t *testing.T, glob string) string {
 	return groups[0][1].([]string)[0]
 }
 
+// notGo is a name of any length that does not end in ".go", the way a pattern
+// writes it so that it never matches a file.
+const notGo = `([^/]*[^/o]|[^/]*[^/g]o|[^/]*[^/.]go|o|go)`
+
 func TestFloorPatternsWriteEachGlobAsARegularExpression(t *testing.T) {
 	for glob, want := range map[string]string{
 		"internal/billing":     `^internal/billing$`,
-		"internal/*":           `^internal/[^/]*$`,
+		"internal/*":           `^internal/` + notGo + `$`,
 		"internal/b?lling":     `^internal/b[^/]lling$`,
-		"a/**":                 `^a(/.+)?$`,
-		"**":                   `^.*$`,
+		"a/**":                 `^a(/([^/]+/)*` + notGo + `)?$`,
+		"**":                   `^([^/]+\.go|([^/]+/)*` + notGo + `)$`,
 		"**/c":                 `^([^/]+/)*c$`,
 		"a/**/c":               `^a/([^/]+/)*c$`,
 		"a.b/c+d":              `^a\.b/c\+d$`,
-		"x/**/y/**":            `^x/([^/]+/)*y(/.+)?$`,
+		"x/**/y/**":            `^x/([^/]+/)*y(/([^/]+/)*` + notGo + `)?$`,
 		".":                    `^[^/]+\.go$`,
 		"internal/*/model":     `^internal/[^/]*/model$`,
-		"a/**/**":              `^a(/.+)?$`,
+		"a/**/**":              `^a(/([^/]+/)*` + notGo + `)?$`,
 		"cmd/**/main-*_x.v1.2": `^cmd/([^/]+/)*main-[^/]*_x\.v1\.2$`,
+		"a*go":                 `^(a|a[^/]*[^/.])go$`,
+		"?":                    `^([^/o]|o)$`,
+		"*.go":                 `^[^/]*\.go$`,
 	} {
 		if got := patternOf(t, glob); got != want {
 			t.Errorf("the pattern of %q is %s, want %s", glob, got, want)
@@ -135,6 +143,32 @@ func TestFloorPatternsMatchTheDirectoriesTheGlobNames(t *testing.T) {
 		for _, dir := range dirs {
 			if got, want := pattern.MatchString(dir), roles.Match(glob, dir); got != want {
 				t.Errorf("pattern %s of glob %q on %q = %v, want %v", pattern, glob, dir, got, want)
+			}
+		}
+	}
+}
+
+// The coverage tool matches an override against each file's path as well as each
+// package's, so a pattern that matched a file would hold that file to the floor
+// alone. No pattern matches the path of a file, whatever its directory and its
+// wildcards; the files of the root are the packages "." and "**" name.
+func TestFloorPatternsNeverMatchTheFilesOfAPackage(t *testing.T) {
+	files := []string{
+		"x.go", "a/x.go", "a/b/x.go", "internal/x.go", "internal/billing/x.go", "internal/billing/ledger/x.go", "cmd/main.go",
+		"a/go.go", "a/ago.go", "a/b.go", "a/.go", "a/o.go", "a/g.o.go", "a/b/.go", "a/b/go.go",
+	}
+	for _, glob := range []string{
+		"a", "a/**", "**/**", "a/*", "a?", "*", "**", "a/**/c", "a*/y", "internal/*", "internal/billing/**", "**/y", "?", "??",
+		"*go", "*o", "a*go", "a?o", "internal/b?lling", "go", "o", "a/g*", "a/go*", "x/**/*", "a/*/*", "a/**/*",
+	} {
+		pattern := regexp.MustCompile(patternOf(t, glob))
+		for _, file := range files {
+			// The files of the root are packages of their own, and "**" names the root.
+			if (glob == "**" || glob == "**/**") && !strings.Contains(file, "/") {
+				continue
+			}
+			if pattern.MatchString(file) {
+				t.Errorf("pattern %s of glob %q matches the file %q", pattern, glob, file)
 			}
 		}
 	}
