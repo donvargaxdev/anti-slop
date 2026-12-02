@@ -74,10 +74,41 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if _, err := plan(root, port.LayerFile, layers); err != nil {
 		return classify(ctx, err)
 	}
+	hooks, err := planHooks(root, generated, stacks)
+	if err != nil {
+		return classify(ctx, err)
+	}
 	if err := save(ctx, root, generated); err != nil {
 		return classify(ctx, err)
 	}
-	return classify(ctx, refresh(ctx, root, port.LayerFile, layers))
+	if err := refresh(ctx, root, port.LayerFile, layers); err != nil {
+		return classify(ctx, err)
+	}
+	if err := hooks.apply(root); err != nil {
+		return classify(ctx, err)
+	}
+	if stacks.Hooks == nil {
+		return nil
+	}
+	return classify(ctx, includeHooks(ctx, cmp.Or(d.dir, ".")))
+}
+
+// fileMerge is what init has to do to a configuration file it merges into: the
+// Git hooks file.
+type fileMerge struct {
+	name   string
+	action change
+	data   []byte
+}
+
+func (m fileMerge) apply(root configurationRoot) error {
+	switch m.action {
+	case create:
+		return publish(root, m.name, m.data)
+	case replace:
+		return overwrite(root, m.name, m.data)
+	}
+	return nil
 }
 
 // take removes the file called name from generated and returns its contents,

@@ -130,6 +130,9 @@ func stubNPMLock(generated files) string {
 func render(generated files, stacks port.Stacks, lock string) {
 	generated[".anti-slop/pre-commit"] = preCommitHook
 	generated[".anti-slop/.gitignore"] = projectIgnore
+	if stacks.Hooks != nil {
+		generated[port.HooksFile] = mergeHooks(nil, *stacks.Hooks)
+	}
 	manifest, nativeLock := nativePins(nativeTools(stacks))
 	settings := "\n[settings]\nlockfile = true\nlocked = true\n"
 	runners := "runner:\n"

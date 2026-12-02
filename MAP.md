@@ -91,6 +91,9 @@ test command. Add an entry for each slice or domain; say where to look, not what
   `TestInitGoVulnerabilityCheck`, over the binary against a fixture database and module proxy.
 - The licence notices are `init/project/notices.go` (its pin and the task) and `features/init_notices_test.go`, which
   runs `TestInitGoLicenceNotices` over the binary against a file module proxy and the pinned go-licenses.
+- The Git hooks are `init/project/hooks.go` (the merge into `.anti-slop/hooks.gitconfig` and the local include),
+  the commands in `init/port/project.go` and `features/init_hooks_test.go`, which runs `TestInitNativeGoHooks`
+  over the binary and real hooks.
 - The CLI behavior is in `features/init.feature`. Use `sh tools/check-init-fixture.sh` for the
   executable fixture with locked tools and Git history.
 
