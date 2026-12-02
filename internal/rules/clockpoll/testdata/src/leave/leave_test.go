@@ -82,3 +82,76 @@ func TestAfterInNestedRange(t *testing.T) {
 		break
 	}
 }
+
+func pair() (chan time.Time, bool) { return nil, false }
+
+func TestMultiValueAssignment(t *testing.T) {
+	deadline, ok := pair()
+	var again, more = pair()
+	_, _ = again, more
+	for ok {
+		select {
+		case <-deadline:
+		default:
+		}
+		break
+	}
+	for {
+		select {
+		case <-deadline:
+			return
+		}
+	}
+}
+
+type holder struct{ channel <-chan time.Time }
+
+func TestAfterStoredInField(t *testing.T) {
+	var h holder
+	h.channel = time.After(time.Second)
+	for {
+		select {
+		case <-h.channel:
+			return
+		}
+	}
+}
+
+func TestAliasOfChannel(t *testing.T) {
+	done := make(chan time.Time)
+	alias := done
+	var other = done
+	for {
+		select {
+		case <-alias:
+			return
+		case <-other:
+			return
+		}
+	}
+}
+
+func TestOtherTimeFunctions(t *testing.T) {
+	for {
+		select {
+		case <-time.Tick(time.Second):
+			return
+		}
+	}
+}
+
+func TestSendCase(t *testing.T) {
+	out := make(chan int, 1)
+	for {
+		select {
+		case out <- 1:
+			return
+		}
+	}
+}
+
+func TestParenthesizedConditionWithoutClock(t *testing.T) {
+	for ready() {
+		break
+	}
+}

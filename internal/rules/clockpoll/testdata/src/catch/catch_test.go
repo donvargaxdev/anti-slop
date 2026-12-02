@@ -59,3 +59,45 @@ func TestNested(t *testing.T) {
 		}
 	}
 }
+
+var packageTimeout = time.After(time.Second)
+
+func TestAfterPackageVariable(t *testing.T) {
+	for { // want `loop waits on a time.After deadline`
+		select {
+		case <-packageTimeout:
+			return
+		}
+	}
+}
+
+func TestAfterReceivedValue(t *testing.T) {
+	timeout := time.After(time.Second)
+	for { // want `loop waits on a time.After deadline`
+		select {
+		case at := <-timeout:
+			_ = at
+			return
+		}
+	}
+}
+
+func TestAfterParenthesized(t *testing.T) {
+	for { // want `loop waits on a time.After deadline`
+		select {
+		case <-(time.After(time.Second)):
+			return
+		}
+	}
+}
+
+func TestAfterBesideOtherCases(t *testing.T) {
+	done := make(chan struct{})
+	for { // want `loop waits on a time.After deadline`
+		select {
+		case <-done:
+		case <-time.After(time.Second):
+			return
+		}
+	}
+}

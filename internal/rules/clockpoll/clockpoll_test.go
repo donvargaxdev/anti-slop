@@ -18,7 +18,11 @@ func TestReportsPollingLoopsInTestFiles(t *testing.T) {
 				"26:2: clockpoll: loop condition polls the wall clock with time.Until\n" +
 				"31:2: clockpoll: loop waits on a time.After deadline\n" +
 				"42:2: clockpoll: loop waits on a time.After deadline\n" +
-				"54:3: clockpoll: loop waits on a time.After deadline\n"},
+				"54:3: clockpoll: loop waits on a time.After deadline\n" +
+				"66:2: clockpoll: loop waits on a time.After deadline\n" +
+				"76:2: clockpoll: loop waits on a time.After deadline\n" +
+				"86:2: clockpoll: loop waits on a time.After deadline\n" +
+				"96:2: clockpoll: loop waits on a time.After deadline\n"},
 		{"leave", ""},
 	} {
 		t.Run(tc.fixture, func(t *testing.T) {
