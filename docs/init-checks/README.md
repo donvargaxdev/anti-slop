@@ -23,5 +23,4 @@ extend `port.Stacks` when the check can read what it needs from the project, and
 - the init entry of `MAP.md`, which names no check: `TestInitSharedFilesNameNoCheck`;
 - `docs/init.md`, which has no section for a check: `TestInitSharedFilesNameNoCheck`.
 
-A change that adds a check and edits one of them is reported on the pull request by
-`go run ./tools/bin/shared-files -base <revision>` (decision 61), which only warns.
+No diff report runs in CI; decision 61 says why.
