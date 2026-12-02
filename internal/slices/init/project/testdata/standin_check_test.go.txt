@@ -62,8 +62,8 @@ func TestStandInHooksAndDocsComeFromTheCheck(t *testing.T) {
 	if !strings.Contains(push, "go vet ./... && stand-in-push") {
 		t.Errorf("the pre-push hook lacks the stand-in check's command after go vet:\n%s", push)
 	}
-	if !slices.Contains(docs(), "stand-in.md") {
-		t.Errorf("the registry does not name the stand-in check's file in docs/init-checks: %v", docs())
+	if docs := docNames(t); !slices.Contains(docs, "stand-in.md") {
+		t.Errorf("the registry does not name the stand-in check's file in docs/init-checks: %v", docs)
 	}
 }
 func TestStandInCheckIsConfigured(t *testing.T) {
