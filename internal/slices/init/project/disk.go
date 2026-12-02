@@ -83,6 +83,10 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if err != nil {
 		return classify(ctx, err)
 	}
+	hooks, err := planHooks(root, generated, stacks)
+	if err != nil {
+		return classify(ctx, err)
+	}
 	if err := save(ctx, root, generated); err != nil {
 		return classify(ctx, err)
 	}
@@ -91,7 +95,15 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 			return classify(ctx, err)
 		}
 	}
-	return classify(ctx, merged.apply(root))
+	for _, merge := range []fileMerge{merged, hooks} {
+		if err := merge.apply(root); err != nil {
+			return classify(ctx, err)
+		}
+	}
+	if stacks.Hooks == nil {
+		return nil
+	}
+	return classify(ctx, includeHooks(ctx, cmp.Or(d.dir, ".")))
 }
 
 // ownedFile is a file init owns whole, with what it holds for it.
@@ -100,8 +112,10 @@ type ownedFile struct {
 	policy
 }
 
-// coverageMerge is what init has to do to the coverage tool's configuration.
-type coverageMerge struct {
+// fileMerge is what init has to do to a configuration file it merges into: the
+// coverage tool's or the Git hooks file.
+type fileMerge struct {
+	name   string
 	action change
 	data   []byte
 }
@@ -109,34 +123,34 @@ type coverageMerge struct {
 // planCoverage reads the coverage tool's configuration the project has and merges
 // the floors into it, taking the fresh one out of generated. It writes nothing,
 // so a configuration it cannot merge leaves the project as it was.
-func planCoverage(root configurationRoot, generated files, stacks port.Stacks) (coverageMerge, error) {
+func planCoverage(root configurationRoot, generated files, stacks port.Stacks) (fileMerge, error) {
 	delete(generated, port.CoverageFile)
 	if stacks.Floors == nil {
-		return coverageMerge{action: keep}, nil
+		return fileMerge{action: keep}, nil
 	}
 	existing, err := root.ReadFile(port.CoverageFile)
 	missing := errors.Is(err, fs.ErrNotExist)
 	if err != nil && !missing {
-		return coverageMerge{}, err
+		return fileMerge{}, err
 	}
 	data, err := MergeCoverageConfig(existing, *stacks.Floors)
 	switch {
 	case err != nil:
-		return coverageMerge{}, err
+		return fileMerge{}, err
 	case missing:
-		return coverageMerge{action: create, data: data}, nil
+		return fileMerge{name: port.CoverageFile, action: create, data: data}, nil
 	case bytes.Equal(data, existing):
-		return coverageMerge{action: keep}, nil
+		return fileMerge{action: keep}, nil
 	}
-	return coverageMerge{action: replace, data: data}, nil
+	return fileMerge{name: port.CoverageFile, action: replace, data: data}, nil
 }
 
-func (m coverageMerge) apply(root configurationRoot) error {
+func (m fileMerge) apply(root configurationRoot) error {
 	switch m.action {
 	case create:
-		return publish(root, port.CoverageFile, m.data)
+		return publish(root, m.name, m.data)
 	case replace:
-		return overwrite(root, port.CoverageFile, m.data)
+		return overwrite(root, m.name, m.data)
 	}
 	return nil
 }

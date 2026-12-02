@@ -65,3 +65,10 @@ The release job in `ci.yml` runs only on a push to `main`, after the ci and plat
 and cuts a release when the commits since the last tag call for one: GoReleaser's five archives
 and `checksums.txt`, the archives attested, published with the notes `tools/bin/release-notes`
 writes.
+
+## Git hooks
+
+`anti-slop init` now also writes `.anti-slop/hooks.gitconfig` and adds it to the local Git configuration
+as an `include.path`, in every project. Run init again in each clone and commit the file. It registers
+`anti-slop-pre-commit` and `anti-slop-pre-push`; for a Go module the first runs gofmt on the staged Go files and
+the second runs `go vet ./...`. Init keeps any other hook in the file and rewrites only those two names.

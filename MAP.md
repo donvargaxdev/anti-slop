@@ -91,6 +91,9 @@ test command. Add an entry for each slice or domain; say where to look, not what
 - The vulnerability check is `init/project/vulncheck.go` (its pin and runner), `init/project/templates/govulncheck.sh`
   (the check) and `features/init_vulncheck_test.go`, which runs `TestInitGoVulnerabilityCheck` over the binary
   against a fixture database and module proxy.
+- The Git hooks are `init/project/hooks.go` (the merge into `.anti-slop/hooks.gitconfig` and the local include),
+  the commands in `init/port/project.go` and `features/init_hooks_test.go`, which runs `TestInitNativeGoHooks`
+  over the binary and real hooks.
 - The CLI behavior is in `features/init.feature`. Use `sh tools/check-init-fixture.sh` for the
   executable fixture with locked tools and Git history.
 
