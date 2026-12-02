@@ -1,7 +1,6 @@
 package domain
 
 import (
-	"regexp"
 	"strings"
 
 	"github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
@@ -73,11 +72,26 @@ func GlobPattern(glob string) string {
 			b.WriteString("([^/]+/)*")
 		case last:
 			b.WriteString(notGoSuffix(part))
+		case i == len(parts)-2 && parts[i+1] == "**":
+			b.WriteString(notGoSuffix(part) + "/")
 		default:
 			b.WriteString(segmentPattern(part) + "/")
 		}
 	}
 	b.WriteString("$")
+	return b.String()
+}
+
+// quoteMeta escapes the characters of a regular expression that mean something
+// but themselves. The domain imports no regexp package, so it does it itself.
+func quoteMeta(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if strings.ContainsRune(`\.+*?()|[]{}^$`, r) {
+			b.WriteByte('\\')
+		}
+		b.WriteRune(r)
+	}
 	return b.String()
 }
 
@@ -90,7 +104,7 @@ func segmentPattern(segment string) string {
 		case '?':
 			b.WriteString("[^/]")
 		default:
-			b.WriteString(regexp.QuoteMeta(string(r)))
+			b.WriteString(quoteMeta(string(r)))
 		}
 	}
 	return b.String()
@@ -119,7 +133,7 @@ func except(c rune) class {
 }
 
 func only(c rune) class {
-	return class{regexp.QuoteMeta(string(c)), func(r rune) bool { return r == c }}
+	return class{quoteMeta(string(c)), func(r rune) bool { return r == c }}
 }
 
 // notGoSuffix is the pattern of the names the segment glob matches that do not
@@ -182,7 +196,7 @@ func endingIn(tokens []rune, ending []class) (string, bool) {
 		return head + ending[n-1].pattern, ok
 	default:
 		head, ok := endingIn(rest, ending[:n-1])
-		return head + regexp.QuoteMeta(string(token)), ok && ending[n-1].has(token)
+		return head + quoteMeta(string(token)), ok && ending[n-1].has(token)
 	}
 }
 

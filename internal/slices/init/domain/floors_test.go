@@ -138,6 +138,7 @@ func TestFloorPatternsMatchTheDirectoriesTheGlobNames(t *testing.T) {
 	for _, glob := range []string{
 		"a", "a/**", "a/**/**", "**/**", "a/*", "a?", "*", "**", "a/**/c", "a/**/b", "a*/y", "nothing/**", "**/c", "x/**/c",
 		"internal/*", "internal/billing/**", "internal/a.b", "cmd/**", "**/y", "a/b/c",
+		"a*/**", "*/**", "**/*/**", "x/**/a*/**",
 	} {
 		pattern := regexp.MustCompile(patternOf(t, glob))
 		for _, dir := range dirs {
@@ -156,10 +157,12 @@ func TestFloorPatternsNeverMatchTheFilesOfAPackage(t *testing.T) {
 	files := []string{
 		"x.go", "a/x.go", "a/b/x.go", "internal/x.go", "internal/billing/x.go", "internal/billing/ledger/x.go", "cmd/main.go",
 		"a/go.go", "a/ago.go", "a/b.go", "a/.go", "a/o.go", "a/g.o.go", "a/b/.go", "a/b/go.go",
+		"ab.go", "x/ab.go", "x/y/ab.go", "a/b/c.go",
 	}
 	for _, glob := range []string{
 		"a", "a/**", "**/**", "a/*", "a?", "*", "**", "a/**/c", "a*/y", "internal/*", "internal/billing/**", "**/y", "?", "??",
 		"*go", "*o", "a*go", "a?o", "internal/b?lling", "go", "o", "a/g*", "a/go*", "x/**/*", "a/*/*", "a/**/*",
+		"a*/**", "*/**", "**/*/**", "a/*/**", "x/**/a*/**", "?/**",
 	} {
 		pattern := regexp.MustCompile(patternOf(t, glob))
 		for _, file := range files {

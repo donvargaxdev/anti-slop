@@ -81,6 +81,18 @@ func TestPrintRolesReportsImportRulesFailureAsText(t *testing.T) {
 	}
 }
 
+// TestPrintRolesReportsUndeclaredRolesFailureAsText holds the failure of the
+// line about undeclared roles to the text form on stderr, as the import rules
+// line is held: a failing stdout cannot carry the JSON form.
+func TestPrintRolesReportsUndeclaredRolesFailureAsText(t *testing.T) {
+	var errs bytes.Buffer
+	ui := &cli.UI{Stdout: &failingAfter{n: 0}, Stderr: &errs}
+	printRoles(ui, domain.Report{Go: true})
+	if strings.Count(errs.String(), "\n") != 1 || strings.TrimSpace(errs.String()) == "anti-slop: closed" {
+		t.Errorf("stderr %q, want one problem with its fix", errs.String())
+	}
+}
+
 // reportWithFloors sets Floors by name, as the import rules tests do.
 func reportWithFloors(t *testing.T, floors bool) domain.Report {
 	t.Helper()
