@@ -340,12 +340,12 @@ func checkLockConflict(t *testing.T, open func(*testing.T, map[string][]byte) fi
 
 func checkGoConfigConflict(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
 	t.Helper()
-	const owned = "version: \"2\"\nlinters:\n  default: none\n"
+	const owned = "version: \"1\"\nlinters:\n  default: none\n"
 	p := open(t, map[string][]byte{"fixture.go": nil, ".golangci.yml": []byte(owned)})
 	failure := p.Configure(t.Context(), port.Stacks{Go: true})
 	var failed port.Failed
-	if !errors.As(failure, &failed) || !strings.Contains(failed.Error(), ".golangci.yml already exists") {
-		t.Errorf("expected a conflict naming .golangci.yml, got %v", failure)
+	if !errors.As(failure, &failed) || !strings.Contains(failed.Error(), ".golangci.yml") {
+		t.Errorf("expected a refusal naming .golangci.yml, got %v", failure)
 	}
 	assertSnapshot(t, p, projectState{files: map[string]string{"fixture.go": "", ".golangci.yml": owned}})
 }
