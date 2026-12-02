@@ -74,3 +74,11 @@ writes.
 as an `include.path`, in every project. Run init again in each clone and commit the file. It registers
 `anti-slop-pre-commit` and `anti-slop-pre-push`; for a Go module the first runs gofmt on the staged Go files and
 the second runs `go vet ./...`. Init keeps any other hook in the file and rewrites only those two names.
+
+## New programs without a decision record
+
+`anti-slop init` now also pins anti-slop in `mise.toml` and `mise.lock` and writes a `new-tools` runner in
+`.reviewdog.yml` for every project, and the lint task exports `ANTI_SLOP_MERGE_BASE`. Init refuses to replace a
+generated file whose contents differ, so to take them, delete the generated `mise.toml`, `mise.lock` and
+`.reviewdog.yml` and run init again, then run `mise install --locked`. The report only warns. Read
+`docs/init.md`.

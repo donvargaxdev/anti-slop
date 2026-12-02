@@ -25,6 +25,9 @@ type Stacks struct {
 	// Notices is the module path of a project with a go.mod, which gets the
 	// notices task, and "" for any other.
 	Notices string
+	// Self is the version of anti-slop that init pins for the new-tools report, which
+	// every project gets, and "" when the running binary knows no version to pin.
+	Self string
 }
 
 // Hooks are the commands init registers for the Git events it owns. Each
