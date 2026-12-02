@@ -128,8 +128,9 @@ func TestClockpollFixtures(t *testing.T) {
 	} {
 		var stdout, stderr bytes.Buffer
 		code := run(t.Context(), []string{"clockpoll", "./" + base + tc.fixture + "/..."}, &stdout, &stderr, diskAdapters())
-		if code != 0 || stdout.String() != tc.want || stderr.String() != "" {
-			t.Errorf("clockpoll %s = exit %d, stdout %q, stderr %q; want exit 0, stdout %q and empty stderr", tc.fixture, code, stdout.String(), stderr.String(), tc.want)
+		got := filepath.ToSlash(stdout.String())
+		if code != 0 || got != tc.want || stderr.String() != "" {
+			t.Errorf("clockpoll %s = exit %d, stdout %q, stderr %q; want exit 0, stdout %q and empty stderr", tc.fixture, code, got, stderr.String(), tc.want)
 		}
 	}
 }
