@@ -1,5 +1,7 @@
 # Known vulnerabilities are found by a pinned govulncheck run with the module's own toolchain
 
+Partly superseded by decision 23: init no longer writes the script this record describes.
+
 Issue [#34](https://github.com/donvargaxdev/anti-slop/issues/34), part of
 [#29](https://github.com/donvargaxdev/anti-slop/issues/29), asks `anti-slop init` to configure
 govulncheck for a Go module. Init writes native configuration of an upstream tool and no

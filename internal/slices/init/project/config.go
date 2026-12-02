@@ -43,6 +43,9 @@ var oxlintConfig []byte
 //go:embed templates/vale.ini
 var valeConfig []byte
 
+//go:embed templates/coverage.toml
+var coverageTask string
+
 //go:embed templates/lint.toml
 var lintTask string
 
@@ -89,9 +92,7 @@ func configuration(ctx context.Context, stacks port.Stacks) (files, error) {
 		}
 		lock = resolved
 	}
-	if err := render(generated, stacks, lock); err != nil {
-		return nil, err
-	}
+	render(generated, stacks, lock)
 	return generated, nil
 }
 
@@ -101,9 +102,7 @@ func ConfigurationWithoutNPMLock(stacks port.Stacks) map[string][]byte {
 	if stacks.TypeScript {
 		lock = stubNPMLock(generated)
 	}
-	if err := render(generated, stacks, lock); err != nil {
-		return nil
-	}
+	render(generated, stacks, lock)
 	return generated
 }
 
@@ -127,7 +126,7 @@ func stubNPMLock(generated files) string {
 	return lock.String()
 }
 
-func render(generated files, stacks port.Stacks, lock string) error {
+func render(generated files, stacks port.Stacks, lock string) {
 	generated[".anti-slop/pre-commit"] = preCommitHook
 	generated[".anti-slop/.gitignore"] = projectIgnore
 	manifest, nativeLock := nativePins(nativeTools(stacks))
@@ -152,14 +151,10 @@ func render(generated files, stacks port.Stacks, lock string) error {
 	}
 	if stacks.Vulncheck {
 		runners += vulncheckRunner
-		generated[vulncheckScriptFile] = vulncheckScript()
 	}
 	tasks := lintTask
-	if stacks.Floors != nil {
+	if stacks.Coverage {
 		tasks += coverageTask
-		if err := addFloors(generated, *stacks.Floors); err != nil {
-			return err
-		}
 	}
 	if stacks.Notices != "" {
 		tasks += noticesTask(stacks.Notices)
@@ -167,7 +162,6 @@ func render(generated files, stacks port.Stacks, lock string) error {
 	generated["mise.toml"] = []byte("min_version = \"" + minimumMise + "\"\n\n[tools]\n" + manifest + settings + tasks)
 	generated["mise.lock"] = []byte(lock + "\n" + nativeLock)
 	generated[".reviewdog.yml"] = []byte(runners)
-	return nil
 }
 
 // plugin is the plugin's source. A line that ends in the marker registers a rule
@@ -208,20 +202,4 @@ func addGo(f files, layers *rolesport.Layers) {
 	if len(layers.Components) > 0 {
 		f[port.LayerFile] = renderLayers(*layers)
 	}
-}
-
-// addFloors adds the coverage floors: the check's script, the coverage tool's
-// configuration as a project with none gets it, and the list of the packages the
-// floors hold once a role names one.
-func addFloors(f files, floors rolesport.Floors) error {
-	config, err := MergeCoverageConfig(nil, floors)
-	if err != nil {
-		return err
-	}
-	f[coverageScriptFile] = coverageScript
-	f[port.CoverageFile] = config
-	if len(floors.Groups) > 0 {
-		f[port.FloorFile] = renderFloors(floors)
-	}
-	return nil
 }

@@ -1,4 +1,4 @@
 
 [tasks.coverage]
-description = "Hold each package of a declared role to its coverage floor"
-run = "sh .anti-slop/coverage.sh"
+description = "Print each package's test coverage"
+run = "go test -cover ./..."

@@ -59,20 +59,10 @@ var goArchLint = tool{"github:fe3dback/go-arch-lint", "1.19.2", "fe3dback/go-arc
 	{"windows-arm64", "go-arch-lint_1.19.2_windows_arm64.zip", "3f2d7314eb7a4955a9c9978ee32a1875e032047f5d530e52f18ee0d6222aefd8"},
 }}
 
-var goTestCoverage = tool{"github:vladopajic/go-test-coverage", "2.23.0", "vladopajic/go-test-coverage", []release{
-	{"linux-x64", "go-test-coverage_v2.23.0_linux_amd64.tar.gz", "5a19fb5858e73888e287bf09930b72f91c44f846826665fc06f17a6bd7cac948"},
-	{"linux-arm64", "go-test-coverage_v2.23.0_linux_arm64.tar.gz", "db5f159b42397b903206860e252bdca928aff4471684277b1384e23156bc2072"},
-	{"macos-x64", "go-test-coverage_v2.23.0_darwin_amd64.tar.gz", "31dfc79e4e27b32cd2dc3b92ced88e2afec101d5bfedba6d5bbc675f0cdc383e"},
-	{"macos-arm64", "go-test-coverage_v2.23.0_darwin_arm64.tar.gz", "0918a0eb6f044f9da1b47720415046861ae5b3917c9d7e826cf9e635ebfc4e54"},
-	{"windows-x64", "go-test-coverage_v2.23.0_windows_amd64.zip", "2c1942048eba9da3a0c235565e547fc58d0bbf9d2f518072afa895fa5ed97c4f"},
-	{"windows-arm64", "go-test-coverage_v2.23.0_windows_arm64.zip", "579d7caf79c91e226e2cd5883e2e05c221773b22461d960cb8be7afd0c4a13b8"},
-}}
-
 // builtFromModule are the tools mise builds from their module with the go backend, with
 // the module and the checksum go.sum holds for the pinned version.
 var builtFromModule = map[string]struct{ module, sum string }{
-	govulncheckKey: {"golang.org/x/vuln", govulncheckSum},
-	goLicensesKey:  {"github.com/google/go-licenses/v2", goLicensesSum},
+	goLicensesKey: {"github.com/google/go-licenses/v2", goLicensesSum},
 }
 
 const oxlintVersion = "1.92.0"
@@ -95,9 +85,6 @@ func nativeTools(stacks port.Stacks) []tool {
 	}
 	if stacks.Layers != nil {
 		tools = append(tools, goArchLint)
-	}
-	if stacks.Floors != nil {
-		tools = append(tools, goTestCoverage)
 	}
 	if stacks.Vulncheck {
 		tools = append(tools, tool{key: govulncheckKey, version: govulncheckVersion})

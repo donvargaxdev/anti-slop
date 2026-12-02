@@ -66,15 +66,9 @@ func (p *Project) Configure(ctx context.Context, stacks port.Stacks) port.Failur
 			p.Files[name] = bytes.Clone(data)
 		}
 	}
-	for _, owned := range []struct {
-		name   string
-		wanted bool
-	}{{port.LayerFile, stacks.Layers != nil}, {port.FloorFile, stacks.Floors != nil}} {
-		existing, exists := p.Files[owned.name]
-		replaced := owned.wanted && generated[owned.name] == nil
-		if exists && replaced && port.Regenerable(owned.name, existing) {
-			delete(p.Files, owned.name)
-		}
+	existing, exists := p.Files[port.LayerFile]
+	if exists && stacks.Layers != nil && generated[port.LayerFile] == nil && port.Regenerable(port.LayerFile, existing) {
+		delete(p.Files, port.LayerFile)
 	}
 	p.Stacks = stacks
 	return nil
