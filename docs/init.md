@@ -139,7 +139,8 @@ changed. Init adds no script and no tool, so there is nothing to pin: gofmt and 
 Init rewrites only the two hooks it names, in place, and keeps every other hook, setting and comment in the file,
 and the other hooks and `include.path` entries of your Git configuration. It adds the include only in the
 top directory of a Git work tree; elsewhere it writes the file and a later init, run in the repository, includes
-it. The include is local to a clone, so run init, or `git config --local --add include.path <path to the file>`,
+it. In a linked work tree the include goes in that work tree's own configuration, so pruning it leaves the
+others untouched. The include is local to a clone, so run init, or `git config --local --add include.path <path to the file>`,
 in each new clone.
 
 ## Local lint and pre-commit

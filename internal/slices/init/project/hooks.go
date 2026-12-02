@@ -182,8 +182,12 @@ func includeHooks(ctx context.Context, dir string) error {
 		return nil
 	}
 	top = strings.TrimSpace(top)
+	scope, ok, err := includeScope(ctx, dir)
+	if err != nil || !ok {
+		return err
+	}
 	// It exits 1 when there is no include.path, which is not a failure.
-	included, _ := git(ctx, dir, "config", "--local", "--get-all", "include.path")
+	included, _ := git(ctx, dir, "config", scope, "--get-all", "include.path")
 	target := path.Join(filepath.ToSlash(top), port.HooksFile)
 	for value := range strings.Lines(included) {
 		switch strings.TrimSpace(value) {
@@ -191,6 +195,31 @@ func includeHooks(ctx context.Context, dir string) error {
 			return nil
 		}
 	}
-	_, err = git(ctx, dir, "config", "--local", "--add", "include.path", target)
+	_, err = git(ctx, dir, "config", scope, "--add", "include.path", target)
 	return err
+}
+
+// includeScope is the Git configuration the include goes in. A linked work tree
+// shares its local configuration with every other work tree, so an include of its
+// own path there would be read by the others and left dangling once it is pruned;
+// it takes the configuration of its own work tree instead. ok is false when
+// that cannot be had, and the file is left for a later init.
+func includeScope(ctx context.Context, dir string) (scope string, ok bool, err error) {
+	dirs, err := git(ctx, dir, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir")
+	if err != nil {
+		return "", false, nil
+	}
+	gitDir, common, found := strings.Cut(strings.TrimSpace(dirs), "\n")
+	if !found || filepath.Clean(gitDir) == filepath.Clean(common) {
+		return "--local", true, nil
+	}
+	// Enabling per-work-tree configuration asks a bare repository to move its
+	// core.bare, which init leaves alone.
+	if bare, _ := git(ctx, dir, "config", "--local", "--bool", "core.bare"); strings.TrimSpace(bare) == "true" {
+		return "", false, nil
+	}
+	if _, err := git(ctx, dir, "config", "--local", "extensions.worktreeConfig", "true"); err != nil {
+		return "", false, err
+	}
+	return "--worktree", true, nil
 }

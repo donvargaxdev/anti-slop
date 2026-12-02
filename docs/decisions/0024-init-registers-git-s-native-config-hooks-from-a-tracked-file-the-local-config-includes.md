@@ -10,7 +10,10 @@ Init writes the two named hooks `anti-slop-pre-commit` and `anti-slop-pre-push` 
 `git config --local --add include.path`. A hooks file in the tree is reviewed and shared like the other
 generated configuration, while the include, which Git does not read from the tree, is the one step that stays
 local. The include is the absolute path of the file: a relative one is read from the Git directory, which is not
-the project's root in a linked work tree. Init adds the include only when the project is the top of a Git work
+the project's root in a linked work tree. In a linked work tree the include goes in that work tree's own
+configuration (`git config --worktree`, with `extensions.worktreeConfig` enabled), because the local configuration is
+shared and would leave the other work trees with a dangling include once this one is pruned; a bare repository's
+work tree is left for a later init. Init adds the include only when the project is the top of a Git work
 tree and Git is installed, and then only when no `include.path` already names the file; otherwise it still
 writes the file and a later init, run in the repository, adds the include. It runs Git without the caller's
 `GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE`, so a hook that runs init cannot point it at another repository.

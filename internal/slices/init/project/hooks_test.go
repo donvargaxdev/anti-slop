@@ -122,3 +122,58 @@ func includePaths(t *testing.T, dir string) []string {
 	}
 	return strings.Fields(string(out))
 }
+
+// linkedWorktree is a repository with one commit and a linked work tree of it.
+func linkedWorktree(t *testing.T) (main, linked string) {
+	t.Helper()
+	main = t.TempDir()
+	gitIn(t, main, "init", "-q")
+	gitIn(t, main, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "start")
+	linked = filepath.Join(t.TempDir(), "wt")
+	gitIn(t, main, "worktree", "add", "-q", "--detach", linked)
+	return main, linked
+}
+
+func TestConfigureIncludesInLinkedWorktreeOnlyForThatWorktree(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	main, linked := linkedWorktree(t)
+	stacks := hooksStacks(t)
+	for range 2 {
+		if failure := (Disk{dir: linked}).Configure(t.Context(), stacks); failure != nil {
+			t.Fatalf("Configure in a linked work tree returned %v, want success", failure)
+		}
+	}
+	if got := includePaths(t, main); len(got) != 0 {
+		t.Errorf("the shared local configuration took include.path %q, want none", got)
+	}
+	out := gitIn(t, linked, "config", "--worktree", "--get-all", "include.path")
+	if got := strings.Fields(out); len(got) != 1 || !strings.HasSuffix(got[0], "/"+hooksFile) {
+		t.Errorf("the work tree's include.path is %q, want the hooks file once", got)
+	}
+	if got := gitIn(t, main, "config", "--local", "extensions.worktreeConfig"); strings.TrimSpace(got) != "true" {
+		t.Errorf("extensions.worktreeConfig is %q, want true", got)
+	}
+}
+
+func TestConfigureLeavesBareRepositoryWorktreeUnincluded(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	main, linked := linkedWorktree(t)
+	gitIn(t, main, "config", "--local", "core.bare", "true")
+	if failure := (Disk{dir: linked}).Configure(t.Context(), hooksStacks(t)); failure != nil {
+		t.Fatalf("Configure returned %v, want success", failure)
+	}
+	if _, err := os.Lstat(filepath.Join(linked, filepath.FromSlash(hooksFile))); err != nil {
+		t.Errorf("Configure left the hooks file unwritten: %v", err)
+	}
+	if got := includePaths(t, main); len(got) != 0 {
+		t.Errorf("a bare repository took include.path %q, want none", got)
+	}
+	cmd := exec.Command("git", "-C", main, "config", "--local", "extensions.worktreeConfig")
+	if out, err := cmd.Output(); err == nil {
+		t.Errorf("extensions.worktreeConfig is %q, want unset", out)
+	}
+}
