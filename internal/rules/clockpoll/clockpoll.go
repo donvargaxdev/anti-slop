@@ -129,13 +129,13 @@ func afterVariables(info *types.Info, file *ast.File) map[types.Object]bool {
 }
 
 // waitsOnAfter reports whether a select in the loop body, outside any nested
-// loop or function literal, receives from time.After or from a variable
+// loop, range loop or function literal, receives from time.After or from a variable
 // initialized with it.
 func waitsOnAfter(info *types.Info, deadlines map[types.Object]bool, body *ast.BlockStmt) bool {
 	found := false
 	ast.Inspect(body, func(node ast.Node) bool {
 		switch stmt := node.(type) {
-		case *ast.FuncLit, *ast.ForStmt:
+		case *ast.FuncLit, *ast.ForStmt, *ast.RangeStmt:
 			return false
 		case *ast.CommClause:
 			if received := received(stmt.Comm); received != nil && isDeadline(info, deadlines, received) {

@@ -70,3 +70,15 @@ func TestOtherChannel(t *testing.T) {
 		}
 	}
 }
+
+func TestAfterInNestedRange(t *testing.T) {
+	for !ready() {
+		for range 3 {
+			select {
+			case <-time.After(time.Second):
+			default:
+			}
+		}
+		break
+	}
+}
