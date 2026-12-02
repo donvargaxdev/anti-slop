@@ -106,11 +106,19 @@ func diskAdapters() adapters {
 		Clockpoll:    typed.WithAnalyzer(clockpollrule.Analyzer),
 		Conditions:   commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
 		Funclen:      commentsloader.Checker{Report: commentsloader.ReportSources(funclenrule.Analyzer)},
-		Project:      initproject.Disk{Roles: rolesconfig.Store{}},
+		Project:      initproject.Disk{Roles: rolesconfig.Store{}, Self: pinnableVersion()},
 		ToolChanges:  toolgit.Repository{},
 		Unitslast:    unitslastloader.Checker{},
 		Suppressions: commentsloader.Checker{Report: commentsloader.ReportSources(suppressionsrule.Analyzer)},
 	}
+}
+
+// pinnableVersion is the version init pins anti-slop at, "" for a build that knows none.
+func pinnableVersion() string {
+	if v := version.Version(); v != version.Dev {
+		return v
+	}
+	return ""
 }
 
 // run parses args and runs what they name, returning the exit code. With no

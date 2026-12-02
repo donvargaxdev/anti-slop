@@ -7,10 +7,10 @@
 // "-X github.com/donvargaxdev/anti-slop/internal/version.stamp=<v>", as
 // the scenario harness stamps the binary it builds. A binary built without
 // the stamp says the module version Go records: the release's for
-// `go install github.com/donvargaxdev/anti-slop/cmd/anti-slop@<x>`,
-// a pseudo-version from git (0.0.0-<time>-<commit>, +dirty with changes) for
-// a go build in a checkout. One that records none (go run, go test, a build
-// with -buildvcs=false) says Dev.
+// `go install github.com/donvargaxdev/anti-slop/cmd/anti-slop@<x>`. A go build
+// in a checkout records a pseudo-version from git (v0.0.0-<time>-<commit>,
+// +dirty with changes), which names no release, so it says Dev too, as does
+// a build that records none (go run, go test, -buildvcs=false).
 //
 // The commit is stamped beside the version: a release's build sets it with
 // "-X github.com/donvargaxdev/anti-slop/internal/version.commit=<id>",
@@ -21,6 +21,7 @@
 package version
 
 import (
+	"regexp"
 	"runtime/debug"
 	"strings"
 )
@@ -45,10 +46,18 @@ func Version() string {
 	return Dev
 }
 
+// pseudoVersion matches the pseudo-version forms the Go modules reference
+// documents (vX.0.0-<time>-<rev>, vX.Y.Z-pre.0.<time>-<rev> and
+// vX.Y.(Z+1)-0.<time>-<rev>), with any build metadata such as +dirty or
+// +incompatible.
+var pseudoVersion = regexp.MustCompile(
+	`^v[0-9]+\.(0\.0-|[0-9]+\.[0-9]+-([^+]*\.)?0\.)[0-9]{14}-[A-Za-z0-9]+(\+[0-9A-Za-z.-]+)?$`)
+
 // fromModule reads a module version as Go records it ("v0.6.0", or "(devel)"
-// when it knows none).
+// when it knows none). A pseudo-version, which a go build in a checkout
+// records, names no release and reads as Dev.
 func fromModule(v string) string {
-	if v == "" || v == Dev {
+	if v == "" || v == Dev || pseudoVersion.MatchString(v) {
 		return Dev
 	}
 	return strings.TrimPrefix(v, "v")

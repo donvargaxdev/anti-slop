@@ -27,9 +27,16 @@ func TestVersionStamped(t *testing.T) {
 	}
 }
 
-// A module version go install records is read without its v; none is Dev.
+// A module version go install records is read without its v; none, or a
+// pseudo-version from a build in a checkout, is Dev.
 func TestFromModule(t *testing.T) {
-	for in, want := range map[string]string{"v0.6.0": "0.6.0", "(devel)": Dev, "": Dev} {
+	for in, want := range map[string]string{
+		"v0.6.0": "0.6.0", "v1.2.3-rc.1": "1.2.3-rc.1", "(devel)": Dev, "": Dev,
+		"v0.0.0-20261202101010-abcdef123456":             Dev,
+		"v0.0.0-20261202101010-abcdef123456+dirty":       Dev,
+		"v1.2.4-0.20261202101010-abcdef123456":           Dev,
+		"v1.2.3-pre.0.20261202101010-abcdef123456+dirty": Dev,
+	} {
 		if got := fromModule(in); got != want {
 			t.Errorf("fromModule(%q) = %q, want %q", in, got, want)
 		}

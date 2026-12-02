@@ -21,7 +21,10 @@ import (
 type Disk struct {
 	// Roles keeps the role configuration in the project's root.
 	Roles rolesport.Store
-	dir   string
+	// Self is the version of anti-slop to pin in the project, "" for a binary that
+	// knows no version.
+	Self string
+	dir  string
 }
 
 func (d Disk) RoleStore() rolesport.Store { return d.Roles }
@@ -66,6 +69,7 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 		return classify(ctx, err)
 	}
 	defer func() { _ = root.Close() }()
+	stacks.Self = d.Self
 	generated, err := configuration(ctx, stacks)
 	if err != nil {
 		return classify(ctx, err)
