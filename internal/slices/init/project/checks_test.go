@@ -35,7 +35,7 @@ func TestChecksRegisterThemselves(t *testing.T) {
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("the stand-in check's tests failed: %v\n%s", err, out.String())
 	}
-	for _, name := range []string{"TestStandInCheckIsConfigured", "TestStandInCheckAppliesOnlyWhereItsPlanSaysSo", "TestStandInChecksApplyInTheOrderOfTheirNames"} {
+	for _, name := range []string{"TestStandInCheckIsConfigured", "TestStandInCheckAppliesOnlyWhereItsPlanSaysSo", "TestStandInChecksApplyInTheOrderOfTheirNames", "TestStandInRunnersKeepTheOrderInitHasAlwaysWritten"} {
 		if !bytes.Contains(out.Bytes(), []byte("--- PASS: "+name)) {
 			t.Errorf("%s did not run and pass:\n%s", name, out.String())
 		}

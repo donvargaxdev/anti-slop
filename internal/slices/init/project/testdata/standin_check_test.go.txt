@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
 
@@ -85,5 +86,29 @@ func TestStandInChecksApplyInTheOrderOfTheirNames(t *testing.T) {
 	}
 	if got != "abc" {
 		t.Errorf("checks applied in the order %q, want abc", got)
+	}
+}
+
+// TestStandInRunnersKeepTheOrderInitHasAlwaysWritten holds .reviewdog.yml to the order a
+// project's file has had since the checks were added: Go, the import policy, TypeScript, prose,
+// then the vulnerability check, with a check of this kind after them all. A project that
+// re-runs init refuses a file that differs.
+func TestStandInRunnersKeepTheOrderInitHasAlwaysWritten(t *testing.T) {
+	saved := slices.Clone(registry)
+	t.Cleanup(func() { registry = saved })
+	register(standIn)
+
+	stacks := port.Stacks{Go: true, TypeScript: true, Prose: true, Vulncheck: true, Layers: &rolesport.Layers{}}
+	runners := string(ConfigurationWithoutNPMLock(stacks)[".reviewdog.yml"])
+	last := -1
+	for _, name := range []string{"  golangci-lint:", "  go-arch-lint:", "  oxlint:", "  vale:", "  govulncheck:", "  stand-in:"} {
+		at := strings.Index(runners, name)
+		if at < 0 {
+			t.Fatalf(".reviewdog.yml lacks %s:\n%s", name, runners)
+		}
+		if at < last {
+			t.Errorf("%s is out of order in .reviewdog.yml:\n%s", name, runners)
+		}
+		last = at
 	}
 }

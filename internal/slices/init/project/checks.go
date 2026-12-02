@@ -27,6 +27,10 @@ type contribution struct {
 	tools []tool
 	// runner is its entry in .reviewdog.yml, whole lines of the runner map.
 	runner string
+	// runnerAfterGo puts the runner right after the Go runner, ahead of the TypeScript
+	// and prose runners, as init has always ordered the import policy's. Without it the
+	// runner follows every language's.
+	runnerAfterGo bool
 	// tasks are its one-line mise tasks, whole tables of mise.toml.
 	tasks string
 }

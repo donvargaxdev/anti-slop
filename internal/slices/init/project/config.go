@@ -142,6 +142,11 @@ func render(generated files, stacks port.Stacks, lock string) {
 		runners += goRunner
 		addGo(generated, stacks.Layers != nil)
 	}
+	for _, c := range contributed {
+		if c.runnerAfterGo {
+			runners += c.runner
+		}
+	}
 	if stacks.TypeScript {
 		manifest += typeScriptTools
 		settings += "minimum_release_age = \"7d\"\n" + npmSettings
@@ -154,7 +159,9 @@ func render(generated files, stacks port.Stacks, lock string) {
 	}
 	tasks := lintTask
 	for _, c := range contributed {
-		runners += c.runner
+		if !c.runnerAfterGo {
+			runners += c.runner
+		}
 		tasks += c.tasks
 	}
 	generated["mise.toml"] = []byte("min_version = \"" + minimumMise + "\"\n\n[tools]\n" + manifest + settings + tasks)

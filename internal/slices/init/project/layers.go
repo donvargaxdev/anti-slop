@@ -67,6 +67,6 @@ func init() {
 		if len(stacks.Layers.Components) > 0 {
 			files[port.LayerFile] = renderLayers(*stacks.Layers)
 		}
-		return &contribution{files: files, tools: []tool{goArchLint}, runner: layerRunner}
+		return &contribution{files: files, tools: []tool{goArchLint}, runner: layerRunner, runnerAfterGo: true}
 	}})
 }
