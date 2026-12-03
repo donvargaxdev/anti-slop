@@ -11,8 +11,12 @@ pinned [go-licenses](https://github.com/google/go-licenses) directly, with the m
 `go.mod`:
 
 ```text
-go-licenses save ./... --save_path third_party/licenses --force --ignore example.invalid/m
+GOROOT=$(go env GOROOT) go-licenses save ./... --save_path third_party/licenses --force --ignore example.invalid/m
 ```
+
+The task passes the project's own `GOROOT`. go-licenses tells standard-library packages apart by the `GOROOT`
+compiled into it, the Go mise built it with, so without this it stops on `Package os does not have module info`
+whenever the project runs another Go release.
 
 `mise run notices` saves the licence text, attribution and any source a licence requires of each dependency
 to `third_party/licenses`. That folder is the notices: go-licenses keeps the upstream text, and a second run

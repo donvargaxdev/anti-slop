@@ -16,7 +16,7 @@ func TestConfigurationOfAGoModuleHoldsTheNoticesTaskAndOnlyThen(t *testing.T) {
 		`"go:github.com/google/go-licenses/v2" = "2.0.1"`,
 		"h1:ti+9bi5o7DKbeeg5eBb/uZTgsaPNoJaLCh93cRcXsW8=",
 		"[tasks.notices]\n",
-		"run = \"go-licenses save ./... --save_path third_party/licenses --force --ignore example.invalid/m\"\n",
+		"run = \"GOROOT=$(go env GOROOT) go-licenses save ./... --save_path third_party/licenses --force --ignore example.invalid/m\"\n",
 	} {
 		if !strings.Contains(manifest, want) {
 			t.Errorf("mise.toml lacks %s:\n%s", want, manifest)
