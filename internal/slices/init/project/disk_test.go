@@ -72,7 +72,7 @@ func (r *cancellingRoot) Lstat(name string) (fs.FileInfo, error) {
 }
 
 func TestSaveReportsInaccessiblePaths(t *testing.T) {
-	for _, name := range []string{"mise.toml", ".anti-slop/pre-commit"} {
+	for _, name := range []string{"mise.toml", ".anti-slop/.gitignore"} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
 			root, err := os.OpenRoot(dir)
@@ -157,7 +157,7 @@ func TestPublishReportsBlockedParent(t *testing.T) {
 	if err := root.WriteFile(".anti-slop", []byte("owned"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	err := publish(root, ".anti-slop/pre-commit", []byte("fixture"))
+	err := publish(root, ".anti-slop/.gitignore", []byte("fixture"))
 	var pathError *fs.PathError
 	if !errors.As(err, &pathError) || pathError.Path != ".anti-slop" {
 		t.Errorf("publish returned %v, want an error creating the parent directory", err)
