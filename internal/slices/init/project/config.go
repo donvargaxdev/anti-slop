@@ -46,9 +46,6 @@ var valeConfig []byte
 //go:embed templates/lint.toml
 var lintTask string
 
-//go:embed templates/pre-commit
-var preCommitHook []byte
-
 //go:embed templates/gitignore
 var projectIgnore []byte
 
@@ -125,7 +122,6 @@ func stubNPMLock(generated files) string {
 
 func render(generated files, stacks port.Stacks, lock string) {
 	stacks.Hooks = hooksOf(stacks)
-	generated[".anti-slop/pre-commit"] = preCommitHook
 	generated[".anti-slop/.gitignore"] = projectIgnore
 	if stacks.Hooks != nil {
 		generated[port.HooksFile] = mergeHooks(nil, *stacks.Hooks)

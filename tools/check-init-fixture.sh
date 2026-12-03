@@ -55,9 +55,6 @@ GO
 	test -s .anti-slop/go/go.mod
 	test ! -e oxlintrc.json
 	test ! -e .vale.ini
-	mise generate git-pre-commit --task=lint > "$tmp/generated-hook"
-	sed '/^$/d' "$tmp/generated-hook" > "$tmp/hook"
-	cmp .anti-slop/pre-commit "$tmp/hook"
 	mise trust "$PWD/mise.toml"
 	mise install --locked
 	MISE_COLOR=0 mise run lint > "$tmp/report" 2>&1 || {
