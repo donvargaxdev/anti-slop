@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -13,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -71,9 +73,40 @@ func runMise(cmd *exec.Cmd, dir string) ([]byte, error) {
 	cmd.WaitDelay = 2 * time.Second
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("mise %s could not resolve the TypeScript tool pins: %w", strings.Join(cmd.Args[1:], " "), err)
+		var detail string
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			if tail := toolErrorTail(exit.Stderr); tail != "" {
+				detail = ": " + tail
+			}
+		}
+		return nil, fmt.Errorf("mise %s could not resolve the TypeScript tool pins: %w%s", strings.Join(cmd.Args[1:], " "), err, detail)
 	}
 	return out, nil
+}
+
+// toolErrorLines is how many of a failed tool's last stderr lines the problem message shows.
+const toolErrorLines = 5
+
+// toolErrorTail returns the last lines of a tool's stderr on one line, without control
+// characters, since the output is untrusted.
+func toolErrorTail(stderr []byte) string {
+	var lines []string
+	for line := range strings.SplitSeq(string(stderr), "\n") {
+		line = strings.Map(func(r rune) rune {
+			if unicode.IsControl(r) {
+				return -1
+			}
+			return r
+		}, line)
+		if line = strings.TrimSpace(line); line != "" {
+			lines = append(lines, line)
+		}
+	}
+	if len(lines) > toolErrorLines {
+		lines = lines[len(lines)-toolErrorLines:]
+	}
+	return strings.Join(lines, "; ")
 }
 
 func addSidecars(root *os.Root, data []byte, generated files) error {
