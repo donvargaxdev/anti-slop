@@ -28,6 +28,14 @@
 			extractVersionTemplate: "^v?(?<version>.+)$",
 		},
 		{
+			// The npm tools init pins in Go source. A bump also needs the new version's publish time in
+			// internal/slices/init/project/testdata/npm-publish-times.json, which the age-gate test reads.
+			customType: "regex",
+			managerFilePatterns: ["/^internal/slices/init/project/tools\\.go$/"],
+			matchStrings: ["// renovate: datasource=npm depName=(?<depName>\\S+)\\nconst \\w+ = \"(?<currentValue>[^\"]+)\"\\n"],
+			datasourceTemplate: "npm",
+		},
+		{
 			// The image's base in .goreleaser.yaml: its tag stays and its digest moves.
 			customType: "regex",
 			managerFilePatterns: ["/^\\.goreleaser\\.yaml$/"],
@@ -57,6 +65,12 @@
 			matchDepTypes: ["toolchain"],
 			minimumReleaseAge: null,
 			schedule: ["at any time"],
+		},
+		{
+			// Init refuses an npm tool younger than its 7-day gate, so propose a bump only once it passes.
+			matchDatasources: ["npm"],
+			matchPackageNames: ["oxlint", "@interfere/landmines"],
+			minimumReleaseAge: "7 days",
 		},
 		{
 			// One dependency's updates share a branch name, so they move together.
