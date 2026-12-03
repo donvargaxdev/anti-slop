@@ -263,7 +263,7 @@ func otherGoRoot(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(other, "bin", "go"), command, 0o700); err != nil { //nolint:gosec // an executable copy
+	if err := os.WriteFile(filepath.Join(other, "bin", "go"), command, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	cmd := exec.CommandContext(t.Context(), filepath.Join(other, "bin", "go"), "env", "GOROOT")
