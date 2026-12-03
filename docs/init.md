@@ -11,8 +11,8 @@ refuses to replace a file with different content. Projects without a supported f
 | TypeScript | `oxlintrc.json` extending the pinned landmines plugin |
 | Prose | `.vale.ini` using the pinned ai-tells styles |
 
-Every project gets one `.reviewdog.yml`, `mise.toml`, `mise.lock`, and a generated pre-commit hook
-under `.anti-slop/`. Each check init configures beyond the languages' own is described in a file of its
+Every project gets one `.reviewdog.yml`, `mise.toml`, `mise.lock`, and the Git hooks in
+`.anti-slop/hooks.gitconfig`. Init writes no script under `.anti-slop/`. Each check init configures beyond the languages' own is described in a file of its
 own in [`docs/init-checks/`](init-checks/README.md).
 Go uses the same anti-slop analyzers as the executable, including the
 test-table exemption in `funclen`. The upstream `funlen` rule applies its 70-line limit to
@@ -38,20 +38,19 @@ are in its generated `go.sum`. [Reviewdog](https://github.com/reviewdog/reviewdo
 ## Local lint and pre-commit
 
 Review the generated configuration and trust it in mise. Set the tracked default branch if
-the checkout lacks `origin/HEAD`. If you already have a pre-commit hook, review it before using
-mise's hook installer.
+the checkout lacks `origin/HEAD`.
 
 ```sh
 git remote set-head origin --auto
 mise trust ./mise.toml
 mise install --locked
 mise run lint
-mise generate git-pre-commit --write --task=lint
 ```
 
-To use Git's own configuration hooks (Git 2.54 or later) instead, name the task there:
-`git config set hook.anti-slop.event pre-commit` and
-`git config set hook.anti-slop.command 'mise run lint'`.
+Init also writes `.anti-slop/hooks.gitconfig` and includes it in the local Git configuration, so
+Git (2.54 or later) runs the `anti-slop-pre-commit` and `anti-slop-pre-push` hooks it names. Check them
+with `git hook list pre-commit`. [Git hooks](init-checks/git-hooks.md) says what each runs. Init
+adds no hook that runs `mise run lint`; run the task yourself as above.
 
 The task compares the working tree against the merge base of HEAD and the tracked default
 branch. Reviewdog reports findings on changed lines and returns success for findings. Tool
