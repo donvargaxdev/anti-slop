@@ -1,6 +1,7 @@
 package project
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -42,18 +43,44 @@ func TestConfigurationOfEveryProjectPinsGitleaksAndHoldsTheSecretsTask(t *testin
 	}
 }
 
-func TestMergedHooksHoldTheSecretScanOnlyBeforeACommit(t *testing.T) {
+// goModuleStacks are the stacks of a project with Go source, a go.mod and the hooks. It sets
+// GoModule by name, so the test builds before the field exists and fails, naming it, until it does.
+func goModuleStacks(t *testing.T) port.Stacks {
+	t.Helper()
+	stacks := port.Stacks{Go: true, Hooks: &port.Hooks{}}
+	field := reflect.ValueOf(&stacks).Elem().FieldByName("GoModule")
+	if !field.IsValid() {
+		t.Fatal("port.Stacks has no GoModule field for the Go hook commands")
+	}
+	field.SetBool(true)
+	return stacks
+}
+
+func TestHooksHoldTheSecretScanOnlyBeforeACommitAndAfterTheFormatter(t *testing.T) {
 	scan := "mise exec -- gitleaks git --staged --redact --verbose --no-banner --no-color"
-	files := ConfigurationWithoutNPMLock(port.Stacks{Prose: true, Hooks: &port.Hooks{PreCommit: []string{port.GoFormatCommand, scan}}})
-	if !strings.Contains(string(files["mise.toml"]), `"github:gitleaks/gitleaks" = "8.30.1"`) {
-		t.Errorf("the hook runs gitleaks through mise, which does not pin it:\n%s", files["mise.toml"])
-	}
-	text := string(files[port.HooksFile])
-	commit, push, _ := strings.Cut(text, `[hook "anti-slop-pre-push"]`)
-	if !strings.Contains(commit, "gofmt") || !strings.Contains(commit, "&& "+scan) {
-		t.Errorf("the pre-commit hook does not scan after formatting:\n%s", commit)
-	}
-	if strings.Contains(push, "gitleaks") {
-		t.Errorf("the pre-push hook scans:\n%s", push)
+	for name, tc := range map[string]struct {
+		stacks   port.Stacks
+		goModule bool
+	}{
+		"a Go module": {goModuleStacks(t), true},
+		"no go.mod":   {port.Stacks{Prose: true, Hooks: &port.Hooks{}}, false},
+	} {
+		files := ConfigurationWithoutNPMLock(tc.stacks)
+		if !strings.Contains(string(files["mise.toml"]), `"github:gitleaks/gitleaks" = "8.30.1"`) {
+			t.Errorf("%s: the hook runs gitleaks through mise, which does not pin it:\n%s", name, files["mise.toml"])
+		}
+		commit, push, _ := strings.Cut(string(files[port.HooksFile]), `[hook "anti-slop-pre-push"]`)
+		if !strings.Contains(commit, scan) {
+			t.Errorf("%s: the pre-commit hook does not scan:\n%s", name, commit)
+		}
+		if tc.goModule && !strings.Contains(commit, "gofmt") {
+			t.Errorf("%s: the pre-commit hook does not format:\n%s", name, commit)
+		}
+		if tc.goModule && strings.Index(commit, "gofmt") > strings.Index(commit, scan) {
+			t.Errorf("%s: the pre-commit hook scans before it formats:\n%s", name, commit)
+		}
+		if strings.Contains(push, "gitleaks") {
+			t.Errorf("%s: the pre-push hook scans:\n%s", name, push)
+		}
 	}
 }

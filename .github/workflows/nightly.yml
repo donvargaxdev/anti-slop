@@ -3,12 +3,13 @@ name: Nightly
 # What a push's CI leaves out (decision 15): every test on Linux, macOS and Windows, then the
 # exploring that takes too long for a push, on Linux: the race detector, the fuzz targets for a
 # bounded time, the property tests under a seed drawn for the night, a floor of coverage for the
-# packages outside the domain, and a mutation run over the whole of cmd and internal. Nothing waits
+# packages outside the domain, and a mutation run over the whole of cmd and internal, in three
+# shards. Nothing waits
 # on it. It runs once a day from the default branch and by hand (workflow_dispatch); a template
 # whose default branch has no code starts its stack branches' nightlies from there
 # (nightly-dispatch.yml, which only the template keeps).
 #
-# Every step runs, whatever an earlier one said, so one night shows every failure. When both jobs
+# Every step runs, whatever an earlier one said, so one night shows every failure. When the jobs
 # are done the report job reads how each ended and keeps one issue, "Nightly red on <branch>": the
 # first red night opens it, each red night after comments on it, naming each red job, its failed
 # steps and its failing tests from go test -json (tools/bin/nightly-report), and a green night
@@ -137,13 +138,6 @@ jobs:
       - name: Coverage floor
         if: ${{ !cancelled() }}
         run: tools/bin/e2e-coverage
-      # The whole of cmd and internal, with no cache and no count: every site is judged, with
-      # every test and the binary driver on, since cmd is reached only through the scenarios. A
-      # survivor itos-cc.yaml does not except is logged, not failed (--report-only); a broken
-      # invocation or a failed analysis still fails the step.
-      - name: Mutation
-        if: ${{ !cancelled() }}
-        run: tools/bin/pinned itos-cc mutation run --all-tests --report-only cmd internal
       - name: Keep the results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -153,12 +147,77 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+  # The whole of cmd and internal, with no cache and no count: every site is judged, with every
+  # test and the binary driver on, since cmd is reached only through the scenarios. One job would
+  # outgrow the 360 minutes a hosted job may run (it judged 1401 of 1487 mutants in them), so the
+  # tree is split into three shards by paths, each its own job. A survivor itos-cc.yaml does not
+  # except is logged, not failed (--report-only); a broken invocation or a failed analysis still
+  # fails the job. A shard is named by its paths in the Nightly red issue.
+  mutation:
+    name: mutation (${{ matrix.paths }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { shard: core, paths: "cmd internal/cli internal/engine internal/release internal/version" }
+          - { shard: rules, paths: "internal/rules" }
+          - { shard: slices, paths: "internal/slices" }
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    env:
+      ANTI_SLOP_FEATURES_BINARY_DRIVER: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/go-toolchain
+      # A package no shard names would drop out of the run unseen: fail when the shards' paths
+      # leave one of cmd and internal uncovered.
+      - name: Shards cover every package
+        run: |
+          shards=(
+            "cmd internal/cli internal/engine internal/release internal/version"
+            "internal/rules"
+            "internal/slices"
+          )
+          paths=$(printf '%s\n' "${shards[@]}" | tr ' ' '\n')
+          missing=0
+          for pkg in $(go list ./cmd/... ./internal/... | sed "s|^$(go list -m)/||"); do
+            covered=0
+            for p in $paths; do
+              case "$pkg" in "$p" | "$p"/*) covered=1 ;; esac
+            done
+            if [ "$covered" = 0 ]; then
+              echo "::error::package $pkg is in no mutation shard"
+              missing=1
+            fi
+          done
+          exit $missing
+      - name: Fetch modules
+        run: |
+          # itos-cc's runs build with Go offline, so the modules are fetched first.
+          go mod download
+          mkdir -p "$RUNNER_TEMP/mutation"
+      - name: Mutation
+        run: tools/bin/pinned itos-cc mutation run --all-tests --report-only ${{ matrix.paths }} 2>&1 | tee "$RUNNER_TEMP/mutation/${{ matrix.shard }}.log"
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-${{ matrix.shard }}
+          path: ${{ runner.temp }}/mutation
+          if-no-files-found: ignore
+          retention-days: 3
+
   # The Nightly red issue, from one job once the others are done, so two red jobs never race to
   # open two issues. A red night opens the branch's issue or comments on it; a green one closes it.
   # The issue is the one open issue titled "Nightly red on <branch>", under the label nightly-red.
   # The GitHub CLI is the runner's own. A cancelled run reports nothing.
   report:
-    needs: [platform, explore]
+    needs: [platform, explore, mutation]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -187,11 +246,12 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           PLATFORM: ${{ needs.platform.result }}
           EXPLORE: ${{ needs.explore.result }}
+          MUTATION: ${{ needs.mutation.result }}
         run: |
           title="Nightly red on $BRANCH"
           open=$(gh issue list --label nightly-red --state open --limit 200 --json number,title |
             jq -r --arg title "$title" '[.[] | select(.title == $title)][0].number // empty')
-          if [ "$PLATFORM" = success ] && [ "$EXPLORE" = success ]; then
+          if [ "$PLATFORM" = success ] && [ "$EXPLORE" = success ] && [ "$MUTATION" = success ]; then
             if [ -z "$open" ]; then
               echo "Green, and no open issue: $title"
               exit 0

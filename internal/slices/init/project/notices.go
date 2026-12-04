@@ -26,7 +26,7 @@ func noticesTask(module string) string {
 }
 
 func init() {
-	register(check{name: "licence-notices", plan: func(stacks port.Stacks) *contribution {
+	register(check{name: "licence-notices", doc: "licence-notices.md", plan: func(stacks port.Stacks) *contribution {
 		if stacks.Notices == "" {
 			return nil
 		}

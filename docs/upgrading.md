@@ -12,7 +12,7 @@ For a project with a `go.mod`, `anti-slop init` now writes more: the pinned go-a
 `mise.toml` and `mise.lock`, its runner in `.reviewdog.yml`, and the `suppressions` rule in the
 plugin under `.anti-slop/go/`. Init refuses to replace a generated file whose contents differ,
 so to take these, delete the generated files of the earlier init and run it again, then run
-`mise install --locked`. Read `docs/init.md` for the roles that turn the rules on.
+`mise install --locked`. Read `docs/init-checks/import-rules.md` for the roles that turn the rules on.
 
 ## Coverage floors and scripts removed
 
@@ -22,7 +22,7 @@ writes a one-line `coverage` task, `go test -cover ./...`, which prints each pac
 only when a test fails, and a `govulncheck` runner of `govulncheck ./...`. Delete the four files from the
 earlier init, and delete the generated `mise.toml`, `mise.lock` and `.reviewdog.yml` and run init again, then
 run `mise install --locked`. Init sets no `GOTOOLCHAIN`: Go's default switches up to the `toolchain` line of
-`go.mod`. The lint task still needs the network to read the vulnerability database. Read `docs/init.md`.
+`go.mod`. The lint task still needs the network to read the vulnerability database. Read `docs/init-checks/known-vulnerabilities.md`.
 
 ## Licence notices for a Go module
 
@@ -30,7 +30,7 @@ For a project with a `go.mod`, `anti-slop init` now also writes a `notices` task
 `mise.toml` and `mise.lock`. Init refuses to replace a generated file whose contents differ, so to take them,
 delete the generated `mise.toml` and `mise.lock` of the earlier init and run it again, then run
 `mise install --locked` and `mise run notices`. The task saves the dependencies' licences to
-`third_party/licenses` and changes no other file. Read `docs/init.md` for what it saves.
+`third_party/licenses` and changes no other file. Read `docs/init-checks/licence-notices.md` for what it saves.
 
 ## Secret scanning for every project
 
@@ -39,7 +39,7 @@ gitleaks scan of the staged changes to the `anti-slop-pre-commit` hook, with or 
 refuses to replace a generated file whose contents differ, so to take them, delete the generated `mise.toml`,
 `mise.lock` and `.anti-slop/hooks.gitconfig` of the earlier init and run it again (the next init also rewrites
 the two hooks it owns in the hooks file), then run `mise install --locked`. Call `mise run secrets` in your CI
-for each pull request and push; `docs/init.md` shows the step. A `.gitleaks.toml` you have is kept.
+for each pull request and push; `docs/init-checks/secret-scanning.md` shows the step. A `.gitleaks.toml` you have is kept.
 
 ## Repository tools and releases
 
@@ -90,4 +90,4 @@ the second runs `go vet ./...`. Init keeps any other hook in the file and rewrit
 `.reviewdog.yml` for every project, and the lint task exports `ANTI_SLOP_MERGE_BASE`. Init refuses to replace a
 generated file whose contents differ, so to take them, delete the generated `mise.toml`, `mise.lock` and
 `.reviewdog.yml` and run init again, then run `mise install --locked`. The report only warns. Read
-`docs/init.md`.
+`docs/init-checks/new-tools.md`.

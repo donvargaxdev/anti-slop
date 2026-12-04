@@ -19,7 +19,7 @@ const vulncheckRunner = `  govulncheck:
 `
 
 func init() {
-	register(check{name: "known-vulnerabilities", plan: func(stacks port.Stacks) *contribution {
+	register(check{name: "known-vulnerabilities", doc: "known-vulnerabilities.md", plan: func(stacks port.Stacks) *contribution {
 		if !stacks.Vulncheck {
 			return nil
 		}
