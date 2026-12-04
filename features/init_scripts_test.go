@@ -98,7 +98,7 @@ func TestInitWritesNoScripts(t *testing.T) {
 	runs := taskRuns(t, readProjectFile(t, project, "mise.toml"))
 	for task, want := range map[string]string{
 		"coverage": `"go test -cover ./..."`,
-		"notices":  `"go-licenses save ./... --save_path third_party/licenses --force --ignore ` + coverageModule + `"`,
+		"notices":  `"GOROOT=$(go env GOROOT) go-licenses save ./... --save_path third_party/licenses --force --ignore ` + coverageModule + `"`,
 	} {
 		if runs[task] != want {
 			t.Errorf("the task %s runs %s, want the one line %s", task, runs[task], want)

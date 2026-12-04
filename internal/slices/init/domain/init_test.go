@@ -183,6 +183,34 @@ func TestInitializeRejectsInvalidLockSidecar(t *testing.T) {
 	}
 }
 
+func TestTypeScriptLockFailureShowsTheToolError(t *testing.T) {
+	bin := initBinary(t)
+	installLockResolver(t)
+	t.Setenv(lockResolverFixture, "lock-failure-detail")
+	project := t.TempDir()
+	writeInitFile(t, project, "index.ts", nil, 0o600)
+	_, stdout, _ := invokeInit(t, bin, project)
+	var result struct{ Problems []struct{ Message string } }
+	if err := json.Unmarshal([]byte(stdout), &result); err != nil {
+		t.Fatalf("read init response: %v", err)
+	}
+	if len(result.Problems) != 1 {
+		t.Fatalf("expected one problem, got %s", stdout)
+	}
+	message := result.Problems[0].Message
+	for _, want := range []string{"mise lock could not resolve", "exit status 1", "first line",
+		"aube install failed: no version of @interfere/landmines matching 0.3.2", "second line"} {
+		if !strings.Contains(message, want) {
+			t.Errorf("message %q does not contain %q", message, want)
+		}
+	}
+	for _, r := range message {
+		if r < ' ' || r == 0x7f {
+			t.Errorf("message %q keeps control character %q", message, r)
+		}
+	}
+}
+
 func TestInitializeRejectsInvalidPackageIntegrity(t *testing.T) {
 	bin := initBinary(t)
 	installLockResolver(t)
@@ -371,6 +399,8 @@ func respondToLockCommand(args []string) error {
 		switch mode {
 		case "lock-failure":
 			return errors.New("lock resolution failed")
+		case "lock-failure-detail":
+			return errors.New("first line\n\x1b[31mERROR\x1b[0m aube install failed: no version of @interfere/landmines matching 0.3.2 is older than 10080 minute(s)\r\nsecond\x07 line")
 		case "missing-lock":
 			return nil
 		}

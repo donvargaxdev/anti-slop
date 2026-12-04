@@ -62,7 +62,10 @@ var goArchLint = tool{"github:fe3dback/go-arch-lint", "1.19.2", "fe3dback/go-arc
 	{"windows-arm64", "go-arch-lint_1.19.2_windows_arm64.zip", "3f2d7314eb7a4955a9c9978ee32a1875e032047f5d530e52f18ee0d6222aefd8"},
 }, nil}
 
+// renovate: datasource=npm depName=oxlint
 const oxlintVersion = "1.92.0"
+
+// renovate: datasource=npm depName=@interfere/landmines
 const landminesVersion = "0.3.2"
 
 const typeScriptTools = `node = "26.12.1"

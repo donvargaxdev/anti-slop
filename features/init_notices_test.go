@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -223,6 +224,56 @@ func savedFolder(t *testing.T, project string) map[string]string {
 	return saved
 }
 
+// pathOf is the PATH an environment sets.
+func pathOf(env []string) string {
+	for _, entry := range slices.Backward(env) {
+		if path, found := strings.CutPrefix(entry, "PATH="); found {
+			return path
+		}
+	}
+	return os.Getenv("PATH")
+}
+
+// otherGoRoot is a second installation of the Go release running the tests, at a path of its
+// own: a copy of its go command beside links to the rest. Its GOROOT is not the one compiled
+// into a go-licenses built by the first, as when the project's Go is another release.
+func otherGoRoot(t *testing.T) string {
+	t.Helper()
+	out, err := exec.CommandContext(t.Context(), "go", "env", "GOROOT").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	real := strings.TrimSpace(string(out))
+	other := t.TempDir()
+	entries, err := os.ReadDir(real)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if entry.Name() != "bin" {
+			if err := os.Symlink(filepath.Join(real, entry.Name()), filepath.Join(other, entry.Name())); err != nil {
+				t.Skipf("cannot link the Go installation: %v", err)
+			}
+		}
+	}
+	if err := os.Mkdir(filepath.Join(other, "bin"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	command, err := os.ReadFile(filepath.Join(real, "bin", "go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(other, "bin", "go"), command, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), filepath.Join(other, "bin", "go"), "env", "GOROOT")
+	cmd.Env = append(os.Environ(), "GOROOT=", "GOTOOLCHAIN=local")
+	if got, err := cmd.Output(); err != nil || strings.TrimSpace(string(got)) != other {
+		t.Skipf("the copied go command reports GOROOT %q (%v), not %q", got, err, other)
+	}
+	return other
+}
+
 func runNotices(t *testing.T, project string, env []string) {
 	t.Helper()
 	cmd := exec.CommandContext(t.Context(), "sh", "-c", noticesCommand(t, project))
@@ -243,7 +294,7 @@ func TestInitGoLicenceNotices(t *testing.T) {
 		}
 		requireAll(t, "mise.toml", readProjectFile(t, project, "mise.toml"),
 			`"`+noticesKey+`" = "`+noticesTool+`"`, noticesSum, "[tasks.notices]\n",
-			"go-licenses save ./... --save_path "+noticesFolder+" --force --ignore "+noticesModule+"\"\n")
+			"GOROOT=$(go env GOROOT) go-licenses save ./... --save_path "+noticesFolder+" --force --ignore "+noticesModule+"\"\n")
 		requireAll(t, "mise.lock", readProjectFile(t, project, "mise.lock"),
 			`[[tools."`+noticesKey+`"]]`, `version = "`+noticesTool+`"`)
 		if got := readProjectFile(t, project, "THIRD_PARTY_NOTICES.md"); got != noticesExisting {
@@ -276,6 +327,24 @@ func TestInitGoLicenceNotices(t *testing.T) {
 		}
 		if got := readProjectFile(t, project, "THIRD_PARTY_NOTICES.md"); got != noticesExisting {
 			t.Errorf("the notices task changed THIRD_PARTY_NOTICES.md:\n%s", got)
+		}
+	})
+	t.Run("the task saves the licence when the project's Go is not the one that built go-licenses", func(t *testing.T) {
+		project, env := noticesProject(t)
+		if _, code := initRoles(t, bin, project); code != 0 {
+			t.Fatalf("init exited %d, want 0", code)
+		}
+		other := otherGoRoot(t)
+		runNotices(t, project, append(env, "PATH="+filepath.Join(other, "bin")+string(os.PathListSeparator)+pathOf(env),
+			"GOROOT=", "GOTOOLCHAIN=local"))
+		licence := ""
+		for name, content := range savedFolder(t, project) {
+			if strings.HasPrefix(name, noticesDependency+"/") && strings.Contains(content, noticesLicence) {
+				licence = name
+			}
+		}
+		if licence == "" {
+			t.Errorf("the saved folder holds no licence text of %s", noticesDependency)
 		}
 	})
 	t.Run("a project without a go.mod gets none of it", func(t *testing.T) {

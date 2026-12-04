@@ -16,13 +16,15 @@ const (
 // dependencies. It is the notices: init merges it into no other file.
 const noticesDirectory = "third_party/licenses"
 
-// noticesTask is the one-line mise task that runs the pinned go-licenses directly. The
-// module path is the project's own, kept out of the notices, and has been checked to hold
+// noticesTask is the one-line mise task that runs the pinned go-licenses directly, with the
+// project's own GOROOT. go-licenses tells standard-library packages apart by the GOROOT
+// compiled into it, so it fails when the project's Go is not the release mise built it with.
+// The module path is the project's own, kept out of the notices, and has been checked to hold
 // only the characters of a module path.
 func noticesTask(module string) string {
 	return "\n[tasks.notices]\n" +
 		"description = \"Save the licences of the dependencies to " + noticesDirectory + "\"\n" +
-		"run = \"go-licenses save ./... --save_path " + noticesDirectory + " --force --ignore " + module + "\"\n"
+		"run = \"GOROOT=$(go env GOROOT) go-licenses save ./... --save_path " + noticesDirectory + " --force --ignore " + module + "\"\n"
 }
 
 func init() {
