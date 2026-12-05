@@ -11,6 +11,7 @@ import (
 	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
 	rolestest "github.com/donvargaxdev/anti-slop/internal/engine/roles/port/porttest"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/project"
 )
 
 type Project struct {
@@ -20,6 +21,10 @@ type Project struct {
 	Stacks port.Stacks
 	Render func(port.Stacks) map[string][]byte
 }
+
+// floorsFile is the itos-cc.yaml init merges its coverage floors into, with the disk
+// adapter's own merge, so the fake keeps what the project set as the adapter does.
+const floorsFile = "itos-cc.yaml"
 
 func (p *Project) Visit(ctx context.Context, visit func(name string) bool) port.Failure {
 	for name := range p.Files {
@@ -54,6 +59,10 @@ func (p *Project) Configure(ctx context.Context, stacks port.Stacks) port.Failur
 		return port.Cancelled{}
 	}
 	generated := p.Render(stacks)
+	floors, failure := p.planFloors(generated, stacks)
+	if failure != nil {
+		return failure
+	}
 	targets := slices.Sorted(maps.Keys(generated))
 	dirs := directories(p.Files)
 	for _, name := range targets {
@@ -66,12 +75,40 @@ func (p *Project) Configure(ctx context.Context, stacks port.Stacks) port.Failur
 			p.Files[name] = bytes.Clone(data)
 		}
 	}
+	if floors != nil {
+		p.Files[floorsFile] = floors
+	}
 	existing, exists := p.Files[port.LayerFile]
 	if exists && stacks.Layers != nil && generated[port.LayerFile] == nil && port.Regenerable(port.LayerFile, existing) {
 		delete(p.Files, port.LayerFile)
 	}
 	p.Stacks = stacks
 	return nil
+}
+
+// planFloors takes the floors file out of generated when p merges it, and returns what
+// the file holds once init's floors are in, nil when it stays as it is.
+func (p *Project) planFloors(generated map[string][]byte, stacks port.Stacks) ([]byte, port.Failure) {
+	data := generated[floorsFile]
+	delete(generated, floorsFile)
+	if !stacks.Coverage {
+		return nil, nil
+	}
+	existing, exists := p.Files[floorsFile]
+	if !exists {
+		if directories(p.Files)[floorsFile] {
+			return nil, port.Failed{Detail: floorsFile + " must be a regular file"}
+		}
+		return bytes.Clone(data), nil
+	}
+	merged, changed, err := project.MergeFloors(existing, data)
+	switch {
+	case err != nil:
+		return nil, port.Failed{Detail: err.Error()}
+	case !changed:
+		return nil, nil
+	}
+	return merged, nil
 }
 
 func directories(files map[string][]byte) map[string]bool {

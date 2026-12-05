@@ -48,6 +48,12 @@ func floorsMerge(existing, generated []byte) ([]byte, bool, error) {
 	return after, !bytes.Equal(before, after), nil
 }
 
+// MergeFloors is floorsMerge for an adapter that holds the project's files itself, such as
+// the fake the contract suite holds to the disk adapter.
+func MergeFloors(existing, generated []byte) ([]byte, bool, error) {
+	return floorsMerge(existing, generated)
+}
+
 // replaceFloors drops init's entries from root's coverage.floors and appends wanted.
 func replaceFloors(root *yaml.Node, wanted []*yaml.Node) error {
 	if len(wanted) == 0 && !holdsOwnedFloor(root) {
