@@ -3,7 +3,8 @@
 Run `anti-slop init` in the project root. It detects Go, TypeScript and prose by file extension,
 ignoring case, and configures every stack present. It skips Git internals, vendored dependencies,
 and its own output directories. It accepts already generated files with identical content and
-refuses to replace a file with different content. Projects without a supported file exit 82.
+refuses to replace a file with different content, except the Git hooks and golangci-lint files,
+which it merges into. Projects without a supported file exit 82.
 
 | Stack | Native configuration |
 | --- | --- |
@@ -34,6 +35,28 @@ are in its generated `go.sum`. [Reviewdog](https://github.com/reviewdog/reviewdo
 [golangci-lint](https://github.com/golangci/golangci-lint/releases/tag/v2.14.0),
 [Vale](https://github.com/vale-cli/vale/releases/tag/v3.15.2),
 [ai-tells](https://github.com/tbhb/vale-ai-tells/releases/tag/v1.37.0).
+
+## An existing golangci-lint configuration
+
+A project's own `.golangci.yml` is merged into, never refused, so long as it is a golangci-lint v2
+file (`version: "2"`) that parses. Init refuses, exit 82, a file that is not v2 or cannot be parsed,
+and the message says what to change. `.custom-gcl.yml` is merged the same way.
+
+- **Added:** the `anti-slop` custom linter, each of `anti-slop`, `forbidigo`, `funlen`, `nolintlint`
+  and `usetesting` that `linters.enable` lacks, init's `forbidigo` pattern and its exclusion rules
+  that the project does not already hold, init's `issues` limits, and the settings of a linter the
+  project has no settings for.
+- **Kept:** `linters.default` (init never sets it: golangci-lint's default is `standard`), the project's
+  other linters, settings, exclusions and comments. Where the project sets a value init would set
+  differently, such as `default: standard` or another `funlen.lines`, the project's value stays and
+  init prints a line on standard error saying so. Init adds no key to the settings of `funlen`,
+  `nolintlint` or `usetesting` that the project already has.
+- **Ownership:** each entry init adds has a comment above it that names anti-slop init. A later init
+  updates those entries in place and drops one it no longer wants, and a second init changes nothing.
+  Delete the comment line to make an entry yours.
+- **Formatting:** the file is read and written with `go.yaml.in/yaml/v3` nodes, which keep comments
+  and the order of keys and lists. They do not keep blank lines, and the first merge writes lists
+  indented by two. A file that needs no entry is not rewritten.
 
 ## Local lint and pre-commit
 

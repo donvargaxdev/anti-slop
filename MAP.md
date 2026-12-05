@@ -82,6 +82,9 @@ test command. Add an entry for each slice or domain; say where to look, not what
   The in-process driver binds the project fake in `internal/slices/init/port/porttest`.
 - Each check init configures has its map lines in its own file in `docs/init-checks/`; start with
   its `README.md`.
+- An existing `.golangci.yml` or `.custom-gcl.yml` is merged by `project/golangci.go` over the YAML merge in
+  `project/yamlmerge.go`, which is init itself and no check; scenarios: `features/init_golangci_test.go`,
+  notes on `Disk.Notes`; see `docs/init.md`.
 - The CLI behavior is in `features/init.feature`. Use `sh tools/check-init-fixture.sh` for the
   executable fixture with locked tools and Git history.
 

@@ -6,6 +6,7 @@ import (
 	"crypto/sha512"
 	_ "embed"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"strings"
@@ -50,10 +51,30 @@ var lintTask string
 var projectIgnore []byte
 
 const lockHeader = "lockfile_version = 3\n"
-const goRunner = `  golangci-lint:
-    cmd: GOWORK=off golangci-lint custom >&2 && ./.anti-slop/custom-gcl run --config .golangci.yml --issues-exit-code=0 --output.text.colors=false ./...
-    errorformat: ["%f:%l:%c: %m"]
-`
+
+// defaultBinary is where the generated .custom-gcl.yml has golangci-lint build the
+// custom binary. A project's own .custom-gcl.yml may name another place.
+const defaultBinary = "./.anti-slop/custom-gcl"
+
+// goRunner is the reviewdog runner for the Go checks, running the binary at
+// defaultBinary.
+var goRunner = goRunnerFor(defaultBinary)
+
+// goRunnerFor is the reviewdog runner running the custom binary at binary, a
+// command path already quoted for the shell. A path other than the default is
+// written as a quoted YAML string, so that no character in it is YAML syntax.
+func goRunnerFor(binary string) string {
+	cmd := "GOWORK=off golangci-lint custom >&2 && " + binary + " run --config .golangci.yml --issues-exit-code=0 --output.text.colors=false ./..."
+	if binary != defaultBinary {
+		var quoted strings.Builder
+		encoder := json.NewEncoder(&quoted)
+		encoder.SetEscapeHTML(false)
+		_ = encoder.Encode(cmd)
+		cmd = strings.TrimSuffix(quoted.String(), "\n")
+	}
+	return "  golangci-lint:\n    cmd: " + cmd + "\n    errorformat: [\"%f:%l:%c: %m\"]\n"
+}
+
 const typeScriptRunner = `  oxlint:
     cmd: >-
       prefix=$(mise where npm:@interfere/landmines) &&
