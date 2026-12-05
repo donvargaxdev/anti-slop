@@ -1,0 +1,12 @@
+min_version = "2026.10.22"
+
+[tools]
+"github:donvargax/itos-cc" = "0.60.1"
+
+[settings]
+lockfile = true
+locked = true
+
+[tasks.coverage]
+description = "Hold each package's test coverage to its floor"
+run = "itos-cc coverage floors"

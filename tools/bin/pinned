@@ -109,13 +109,13 @@ git-cliff)
 	;;
 itos-cc)
 	# renovate: depName=donvargax/itos-cc
-	version=0.60.0
+	version=0.60.1
 	case "$platform" in
-	linux-amd64) sum=eb0567402fa7697075e26ba8c7fadeda300a3b2921ba2196df38855830e535c5 ;;
-	linux-arm64) sum=9ed617f5ca8d870a8fb81503dd39af2f085c4a5e126d8d5255c548e10e2d552b ;;
-	darwin-amd64) sum=d615fe5a5376d4f25dddd2d61a5247f436eb2aa858ac17ef4ec8c4478906fed7 ;;
-	darwin-arm64) sum=ca88d83363b3f76c3dbe473638be1c89ec747033f054ea981da8283141262b0e ;;
-	windows-amd64) sum=c9ca3f7d919243e79325f08fa808a77bfda25265c137be0211a77b75f45b6863 ;;
+	linux-amd64) sum=e64f5a1d69d47e3295e83a375c9b011522a542baca4d91295405efed5993cc46 ;;
+	linux-arm64) sum=9f27f95e5289f69b97793ce7cf7cde099f9623d8d4f83f0e38b2e95cad641d86 ;;
+	darwin-amd64) sum=57e52447754befc58003d4f5c248928736d3c1194b60254d30f5db8cb515a63e ;;
+	darwin-arm64) sum=9a813bc0c3e7bab9c324b44728a5040e8e537b9ceb3b699a310a938ae3f6ce53 ;;
+	windows-amd64) sum=d9c3ba86728e6bc8b154e0e9beb1030c64540002640ba3a1a436b3b40d34bab4 ;;
 	*) die "no pinned $tool for $platform" ;;
 	esac
 	case "$platform" in
