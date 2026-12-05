@@ -20,6 +20,18 @@ The command line's contract and rules are in `docs/CLI.md`.
 
 Do the work yourself and start no other agents.
 
+## Decisions from the project owner (2026-12-05)
+
+- “ok agreed on mise being the task runner, record it”. Define one-line tasks in
+  `mise.toml` with the same names across projects (`test`, `lint`, `coverage`, `dev`).
+  In JavaScript projects, keep the scripts in `package.json` and have the mise tasks call
+  them. Use `mise run` as the entry point. Do not add Makefiles, just, or Task.
+- “yaml > jsonc > json”. Use YAML when the tool accepts it, JSONC when it accepts JSON
+  with comments, and strict JSON when it requires it. Keep `package.json` in strict JSON.
+- “also agreed on keeping anti-slop and itos-cc separate”. itos-cc measures code.
+  anti-slop configures repositories and enforces rules. `anti-slop init` pins and
+  configures itos-cc.
+
 ## Changes and commits
 
 - Specify behavior before building it. The command line's features and fixes follow its
