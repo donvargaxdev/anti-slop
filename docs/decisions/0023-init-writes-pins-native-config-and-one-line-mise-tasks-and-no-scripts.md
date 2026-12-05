@@ -16,11 +16,13 @@ accepted. The scan covers the packages and not their tests, and it prints no too
 **Checksum checks** go. Go's checksum database already verifies the modules mise builds with its `go`
 backend, so init adds no check of the installed binary, and the pin carries no `h1:` sum beside it.
 
-**Coverage** is report-only. The task is `go test -cover ./...`, which prints each package's figure and fails
-only when a test fails. There is no floor and no merged scenario coverage until itos-cc ships per-package
-floors as a command (donvargax/itos-cc#92), which init will then call. The floor configuration
-(`.testcoverage.yml`, `.anti-slop/coverage-floors.txt`) and the go-test-coverage pin, which only the script
-used, are removed. The roles in `anti-slop.yaml` stay, since the import rules read them.
+**Coverage** was report-only while itos-cc had no floors command: the task was `go test -cover ./...`. itos-cc
+0.60.0 ships per-package floors as a command (donvargax/itos-cc#92), so the task is now the one line
+`itos-cc coverage floors`, with the pinned `github:donvargax/itos-cc` in `mise.toml` and `mise.lock`, and the
+floors of the declared roles and slices are native configuration in `itos-cc.yaml` (issue #76). Measuring, merging
+unit and scenario counters and comparing each package with its floor stay in itos-cc. The floor files and the
+go-test-coverage pin of decision 21 stay removed. The roles in `anti-slop.yaml` stay, since the import rules and the
+floors read them.
 
 ## Upstream tools considered
 

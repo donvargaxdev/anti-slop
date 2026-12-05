@@ -212,6 +212,9 @@ func TestMain(m *testing.M) {
 	if builtLicenses.root != "" {
 		_ = os.RemoveAll(builtLicenses.root)
 	}
+	if builtItosCC.dir != "" {
+		_ = os.RemoveAll(builtItosCC.dir)
+	}
 	if builtVulncheck.root != "" {
 		_ = os.RemoveAll(builtVulncheck.root)
 	}

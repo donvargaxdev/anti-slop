@@ -76,6 +76,26 @@ func Layering(c port.Config, dirs []string) port.Layers {
 	return layers
 }
 
+// Globs are every glob c declares for its roles, then for its slices, in the order
+// declared, each once.
+func Globs(c port.Config) []string {
+	var globs []string
+	add := func(paths []string) {
+		for _, glob := range paths {
+			if !slices.Contains(globs, glob) {
+				globs = append(globs, glob)
+			}
+		}
+	}
+	for _, role := range c.Go.Roles {
+		add(role.Paths)
+	}
+	for _, slice := range c.Go.Slices {
+		add(slice.Paths)
+	}
+	return globs
+}
+
 func component(name string, dirs, mayImport []string, any bool) port.Component {
 	dirs = slices.Clone(dirs)
 	slices.Sort(dirs)

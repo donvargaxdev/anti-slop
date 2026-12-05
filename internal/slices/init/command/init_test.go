@@ -199,7 +199,7 @@ func TestRunSaysWhatTheCoverageTaskDoesAndOnlyWhenItWasWritten(t *testing.T) {
 		if code := (CLI{}).Run(t.Context(), ui, goModule(goMod)); code != 0 || errs.Len() != 0 {
 			t.Fatalf("Run = %d, stderr %q", code, errs.String())
 		}
-		line := "Coverage: mise run coverage prints each package's coverage and fails only when a test fails.\n"
+		line := "Coverage: mise run coverage holds each package under a floor in itos-cc.yaml to it and prints the others.\n"
 		if got := strings.Contains(out.String(), line); got != goMod {
 			t.Errorf("with a go.mod = %v, the output holds the line = %v:\n%s", goMod, got, out.String())
 		}

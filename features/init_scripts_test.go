@@ -97,7 +97,7 @@ func TestInitWritesNoScripts(t *testing.T) {
 	}
 	runs := taskRuns(t, readProjectFile(t, project, "mise.toml"))
 	for task, want := range map[string]string{
-		"coverage": `"go test -cover ./..."`,
+		"coverage": `"itos-cc coverage floors"`,
 		"notices":  `"GOROOT=$(go env GOROOT) go-licenses save ./... --save_path third_party/licenses --force --ignore ` + coverageModule + `"`,
 	} {
 		if runs[task] != want {
@@ -119,42 +119,4 @@ func writeFixture(t *testing.T, files map[string]string) string {
 		writeProjectFile(t, project, name, content)
 	}
 	return project
-}
-
-// TestInitGoCoverageReport runs the generated coverage task: it prints a package below 80%
-// and still passes, and a failing test fails it.
-func TestInitGoCoverageReport(t *testing.T) {
-	bin := rolesBinary(t)
-	t.Run("a package below 80% is printed and the task passes", func(t *testing.T) {
-		project := writeFixture(t, coverageFixture(nil))
-		if _, code := initRoles(t, bin, project, "--roles", "domain=poor", "--roles", "adapters=well"); code != 0 {
-			t.Fatalf("init exited %d", code)
-		}
-		out, code := runTask(t, project, "coverage")
-		if code != 0 {
-			t.Fatalf("the coverage task exited %d for a package below 80%%:\n%s", code, out)
-		}
-		requireAll(t, "the report", out, coverageModule+"/poor", "coverage: 20.0% of statements", coverageModule+"/well", "coverage: 100.0% of statements")
-	})
-	t.Run("a failing test fails the task", func(t *testing.T) {
-		project := writeFixture(t, coverageFixture(map[string]string{
-			"well/w_test.go": "package well\n\nimport \"testing\"\n\nfunc TestRun(t *testing.T) { t.Fatal(\"broken\") }\n",
-		}))
-		initRoles(t, bin, project)
-		out, code := runTask(t, project, "coverage")
-		if code == 0 {
-			t.Errorf("the coverage task passed with a failing test:\n%s", out)
-		}
-		requireAll(t, "the report", out, "broken")
-	})
-	t.Run("a project without a go.mod gets no coverage task", func(t *testing.T) {
-		project := writeFixture(t, map[string]string{"main.go": vulnBase})
-		result, code := initRoles(t, bin, project)
-		if code != 0 || result.Roles == nil || result.Roles.Coverage {
-			t.Fatalf("init exited %d with roles %+v, want 0 and no coverage task", code, result.Roles)
-		}
-		if got := readProjectFile(t, project, "mise.toml"); strings.Contains(got, "coverage") {
-			t.Errorf("mise.toml names coverage in a project without a go.mod:\n%s", got)
-		}
-	})
 }

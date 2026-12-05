@@ -95,6 +95,10 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if err != nil {
 		return classify(ctx, err)
 	}
+	floors, err := planFloors(root, generated, stacks.Coverage)
+	if err != nil {
+		return classify(ctx, err)
+	}
 	if err := useCustomBinary(generated, custom); err != nil {
 		return classify(ctx, err)
 	}
@@ -104,7 +108,7 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if err := refresh(ctx, root, port.LayerFile, layers); err != nil {
 		return classify(ctx, err)
 	}
-	for _, merge := range []fileMerge{hooks, lint, custom} {
+	for _, merge := range []fileMerge{hooks, lint, custom, floors} {
 		if err := merge.apply(root); err != nil {
 			return classify(ctx, err)
 		}

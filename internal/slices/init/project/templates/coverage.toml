@@ -1,4 +1,4 @@
 
 [tasks.coverage]
-description = "Print each package's test coverage"
-run = "go test -cover ./..."
+description = "Hold each package's test coverage to its floor"
+run = "itos-cc coverage floors"

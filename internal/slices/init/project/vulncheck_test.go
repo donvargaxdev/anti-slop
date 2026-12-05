@@ -36,10 +36,10 @@ func TestConfigurationOfAGoModuleHoldsTheVulnerabilityCheckAndOnlyThen(t *testin
 	}
 }
 
-func TestConfigurationOfAGoModuleHoldsTheReportOnlyCoverageTaskAndOnlyThen(t *testing.T) {
+func TestConfigurationOfAGoModuleHoldsTheCoverageFloorsTaskAndOnlyThen(t *testing.T) {
 	with := ConfigurationWithoutNPMLock(coverageStacks(t))
 	without := ConfigurationWithoutNPMLock(port.Stacks{Go: true})
-	want := "\n[tasks.coverage]\ndescription = \"Print each package's test coverage\"\nrun = \"go test -cover ./...\"\n"
+	want := "\n[tasks.coverage]\ndescription = \"Hold each package's test coverage to its floor\"\nrun = \"itos-cc coverage floors\"\n"
 	if manifest := string(with["mise.toml"]); !strings.Contains(manifest, want) {
 		t.Errorf("mise.toml lacks %q:\n%s", want, manifest)
 	}
@@ -73,4 +73,31 @@ func coverageStacks(t *testing.T) port.Stacks {
 	}
 	field.SetBool(true)
 	return stacks
+}
+
+func TestConfigurationPinsItosCCOnlyWithTheCoverageTask(t *testing.T) {
+	with := ConfigurationWithoutNPMLock(coverageStacks(t))
+	for name, want := range map[string][]string{
+		"mise.toml": {"\"github:donvargax/itos-cc\" = \"0.60.0\"\n"},
+		"mise.lock": {
+			"[[tools.\"github:donvargax/itos-cc\"]]\nversion = \"0.60.0\"\nbackend = \"github:donvargax/itos-cc\"\nspecifiers = [\"0.60.0\"]\n",
+			"[tools.\"github:donvargax/itos-cc\".\"platforms.windows-x64\"]\nchecksum = \"sha256:c9ca3f7d919243e79325f08fa808a77bfda25265c137be0211a77b75f45b6863\"\n" +
+				"url = \"https://github.com/donvargax/itos-cc/releases/download/v0.60.0/itos-cc-0.60.0-windows-amd64.zip\"\n",
+			"checksum = \"sha256:9ed617f5ca8d870a8fb81503dd39af2f085c4a5e126d8d5255c548e10e2d552b\"\n",
+			"checksum = \"sha256:d615fe5a5376d4f25dddd2d61a5247f436eb2aa858ac17ef4ec8c4478906fed7\"\n",
+			"checksum = \"sha256:ca88d83363b3f76c3dbe473638be1c89ec747033f054ea981da8283141262b0e\"\n",
+		},
+	} {
+		for _, text := range want {
+			if !strings.Contains(string(with[name]), text) {
+				t.Errorf("%s lacks %q:\n%s", name, text, with[name])
+			}
+		}
+	}
+	without := ConfigurationWithoutNPMLock(port.Stacks{Go: true})
+	for _, name := range []string{"mise.toml", "mise.lock"} {
+		if strings.Contains(string(without[name]), "itos-cc") {
+			t.Errorf("%s pins itos-cc for a project without the coverage task", name)
+		}
+	}
 }
