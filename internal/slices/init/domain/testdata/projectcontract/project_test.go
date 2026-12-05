@@ -450,7 +450,7 @@ func diskFixture(t *testing.T, sources map[string][]byte) fixture {
 }
 
 func fakeFixture(_ *testing.T, sources map[string][]byte) fixture {
-	p := &porttest.Project{Files: sources, Render: project.ConfigurationWithoutNPMLock}
+	p := &porttest.Project{Files: sources, Render: project.ConfigurationWithoutNPMLock, MergeFloors: project.MergeFloors}
 	return fixture{p, func() projectState {
 		files := make(map[string]string)
 		for name, data := range p.Files {

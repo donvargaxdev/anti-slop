@@ -11,7 +11,6 @@ import (
 	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
 	rolestest "github.com/donvargaxdev/anti-slop/internal/engine/roles/port/porttest"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
-	"github.com/donvargaxdev/anti-slop/internal/slices/init/project"
 )
 
 type Project struct {
@@ -20,10 +19,14 @@ type Project struct {
 	Files  map[string][]byte
 	Stacks port.Stacks
 	Render func(port.Stacks) map[string][]byte
+	// MergeFloors merges init's coverage floors into an existing floors file. The wiring
+	// supplies the disk adapter's merge, as it does Render, so the fake imports no adapter.
+	// When nil, an existing floors file stays as it is.
+	MergeFloors func(existing, generated []byte) ([]byte, bool, error)
 }
 
-// floorsFile is the itos-cc.yaml init merges its coverage floors into, with the disk
-// adapter's own merge, so the fake keeps what the project set as the adapter does.
+// floorsFile is the itos-cc.yaml init merges its coverage floors into, with the merge
+// the wiring supplies, so the fake keeps what the project set as the adapter does.
 const floorsFile = "itos-cc.yaml"
 
 func (p *Project) Visit(ctx context.Context, visit func(name string) bool) port.Failure {
@@ -101,7 +104,10 @@ func (p *Project) planFloors(generated map[string][]byte, stacks port.Stacks) ([
 		}
 		return bytes.Clone(data), nil
 	}
-	merged, changed, err := project.MergeFloors(existing, data)
+	if p.MergeFloors == nil {
+		return nil, nil
+	}
+	merged, changed, err := p.MergeFloors(existing, data)
 	switch {
 	case err != nil:
 		return nil, port.Failed{Detail: err.Error()}
