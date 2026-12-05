@@ -1,11 +1,9 @@
 package project
 
 import (
-	"strconv"
-
 	_ "embed"
-
-	"go.yaml.in/yaml/v3"
+	"strconv"
+	"strings"
 
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
@@ -42,31 +40,18 @@ func init() {
 }
 
 // floorsFiles is the itos-cc.yaml of the declared globs, whose one coverage.floors entry
-// carries the marker of init's own. A project that declares none gets no file.
+// carries the marker of init's own. A project that declares none gets no file. The text is
+// written out, not encoded, so a document of known shape has no error path. A glob is a
+// double-quoted scalar, and Go's quoting of it is YAML's.
 func floorsFiles(stacks port.Stacks) map[string][]byte {
 	if stacks.Layers == nil || len(stacks.Layers.Globs) == 0 {
 		return nil
 	}
-	data, err := encodeYAML(floorsDocument(stacks.Layers.Globs))
-	if err != nil {
-		// Encoding a tree of strings and numbers cannot fail.
-		panic(err)
+	var out strings.Builder
+	out.WriteString("coverage:\n  floors:\n    " + ownedMarker + "\n    - paths:\n")
+	for _, glob := range stacks.Layers.Globs {
+		out.WriteString("        - " + strconv.Quote(glob) + "\n")
 	}
-	return map[string][]byte{floorsFile: data}
-}
-
-func floorsDocument(globs []string) *yaml.Node {
-	paths := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
-	for _, glob := range globs {
-		paths.Content = append(paths.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: glob, Style: yaml.DoubleQuotedStyle})
-	}
-	str := func(value string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: value} }
-	entry := claim(&yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Content: []*yaml.Node{
-		str("paths"), paths,
-		str("floor"), {Kind: yaml.ScalarNode, Tag: "!!int", Value: strconv.Itoa(declaredFloor)},
-	}})
-	floors := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: []*yaml.Node{entry}}
-	coverage := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Content: []*yaml.Node{str("floors"), floors}}
-	root := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Content: []*yaml.Node{str("coverage"), coverage}}
-	return &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{root}}
+	out.WriteString("      floor: " + strconv.Itoa(declaredFloor) + "\n")
+	return map[string][]byte{floorsFile: []byte(out.String())}
 }
