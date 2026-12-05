@@ -1,6 +1,7 @@
 # Per-package Go coverage floors are held by go-test-coverage over merged unit and scenario counters
 
-Partly superseded by decision 23: init no longer writes the script this record describes.
+Partly superseded by decision 23: init no longer writes the script this record describes, and the floors are
+held by `itos-cc coverage floors`, with the floors in `itos-cc.yaml`.
 
 Issue [#33](https://github.com/donvargaxdev/anti-slop/issues/33), part of
 [#29](https://github.com/donvargaxdev/anti-slop/issues/29), asks `anti-slop init` to

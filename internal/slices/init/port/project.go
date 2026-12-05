@@ -64,8 +64,19 @@ const LayerHeader = "# Written by anti-slop init from the roles in anti-slop.yam
 
 // Regenerable is whether init may replace the existing file called name,
 // holding existing, with a newer generated one.
+//
+// The coverage floors in itos-cc.yaml are the one other file init may write over, and
+// only a file that holds an entry init wrote, which its marker comment shows. The disk
+// adapter merges into the project's file and keeps what is not init's; a project that
+// keeps no other setting there sees the same file as one init writes whole.
 func Regenerable(name string, existing []byte) bool {
-	return name == LayerFile && strings.HasPrefix(string(existing), LayerHeader)
+	switch name {
+	case LayerFile:
+		return strings.HasPrefix(string(existing), LayerHeader)
+	case "itos-cc.yaml":
+		return strings.Contains(string(existing), "# anti-slop init:")
+	}
+	return false
 }
 
 type Project interface {

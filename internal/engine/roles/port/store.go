@@ -94,7 +94,12 @@ type Component struct {
 	Any bool
 }
 
-// Layers is the owner-scoped import policy of a project's declared roles.
+// Layers is the owner-scoped import policy of a project's declared roles, and the
+// globs those roles and slices were declared with, for a check that holds a rule for
+// each declared package rather than for the packages that exist today.
 type Layers struct {
 	Components []Component
+	// Globs are every glob of the declared roles, then of the slices, in the order
+	// declared and without repeats. Empty until a role or a slice is declared.
+	Globs []string
 }

@@ -85,7 +85,7 @@ Feature: Initialize lint configuration
     And its JSON output reports the roles flag "declared" as false
     And its JSON output reports the roles flag "imports" as false
 
-  @wip @init @ID-INIT-11
+  @init @ID-INIT-11
   Scenario: Write the coverage floors task for a Go module
     Given the file "go.mod" contains "module example.invalid/m"
     And the file "fixture.go" contains "package fixture"

@@ -50,7 +50,7 @@ func printText(ui *cli.UI, report domain.Report) int {
 		return ui.Fail(err, false)
 	}
 	if report.Coverage {
-		if _, err := fmt.Fprintln(ui.Stdout, "Coverage: mise run coverage prints each package's coverage and fails only when a test fails."); err != nil {
+		if _, err := fmt.Fprintln(ui.Stdout, "Coverage: mise run coverage holds each package under a floor in itos-cc.yaml to it and prints the others."); err != nil {
 			return ui.Fail(err, false)
 		}
 	}

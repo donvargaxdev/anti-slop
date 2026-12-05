@@ -84,6 +84,7 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 	var layers rolesport.Layers
 	if gomod != nil {
 		layers = roles.Layering(merged, dirs)
+		layers.Globs = roles.Globs(merged)
 		stacks.Layers = &layers
 		stacks.Coverage = true
 		stacks.Vulncheck = true
