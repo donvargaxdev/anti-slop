@@ -23,6 +23,4 @@ extend `port.Stacks` when the check can read what it needs from the project, and
 - the init entry of `MAP.md`, which names no check: `TestInitSharedFilesNameNoCheck`;
 - `docs/init.md`, which has no section for a check: `TestInitSharedFilesNameNoCheck`.
 
-Checks with their own page: [merging into an existing golangci-lint file](golangci-merge.md).
-
 No diff report runs in CI; decision 61 says why.

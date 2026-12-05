@@ -74,6 +74,7 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	}
 	defer func() { _ = root.Close() }()
 	stacks.Self = d.Self
+	stacks.Hooks = hooksOf(stacks)
 	generated, err := configuration(ctx, stacks)
 	if err != nil {
 		return classify(ctx, err)
