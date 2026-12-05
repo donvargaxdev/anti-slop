@@ -23,7 +23,7 @@ import (
 )
 
 // itosCCVersion is the itos-cc init pins, which has the coverage floors command.
-const itosCCVersion = "0.60.0"
+const itosCCVersion = "0.60.1"
 
 var builtItosCC struct {
 	once sync.Once
@@ -216,7 +216,7 @@ func checkFloorsConfiguration(t *testing.T, bin string) {
 	requireAll(t, "mise.lock", readProjectFile(t, project, "mise.lock"),
 		`[[tools."github:donvargax/itos-cc"]]`, `version = "`+itosCCVersion+`"`,
 		`[tools."github:donvargax/itos-cc"."platforms.linux-x64"]`,
-		`checksum = "sha256:eb0567402fa7697075e26ba8c7fadeda300a3b2921ba2196df38855830e535c5"`,
+		`checksum = "sha256:e64f5a1d69d47e3295e83a375c9b011522a542baca4d91295405efed5993cc46"`,
 		`url = "https://github.com/donvargax/itos-cc/releases/download/v`+itosCCVersion+`/itos-cc-`+itosCCVersion+`-linux-amd64.tar.gz"`)
 	if got := taskRuns(t, manifest)["coverage"]; got != `"itos-cc coverage floors"` {
 		t.Errorf("the coverage task runs %s, want the one line %q", got, "itos-cc coverage floors")

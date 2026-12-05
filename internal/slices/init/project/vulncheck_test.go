@@ -78,14 +78,14 @@ func coverageStacks(t *testing.T) port.Stacks {
 func TestConfigurationPinsItosCCOnlyWithTheCoverageTask(t *testing.T) {
 	with := ConfigurationWithoutNPMLock(coverageStacks(t))
 	for name, want := range map[string][]string{
-		"mise.toml": {"\"github:donvargax/itos-cc\" = \"0.60.0\"\n"},
+		"mise.toml": {"\"github:donvargax/itos-cc\" = \"0.60.1\"\n"},
 		"mise.lock": {
-			"[[tools.\"github:donvargax/itos-cc\"]]\nversion = \"0.60.0\"\nbackend = \"github:donvargax/itos-cc\"\nspecifiers = [\"0.60.0\"]\n",
-			"[tools.\"github:donvargax/itos-cc\".\"platforms.windows-x64\"]\nchecksum = \"sha256:c9ca3f7d919243e79325f08fa808a77bfda25265c137be0211a77b75f45b6863\"\n" +
-				"url = \"https://github.com/donvargax/itos-cc/releases/download/v0.60.0/itos-cc-0.60.0-windows-amd64.zip\"\n",
-			"checksum = \"sha256:9ed617f5ca8d870a8fb81503dd39af2f085c4a5e126d8d5255c548e10e2d552b\"\n",
-			"checksum = \"sha256:d615fe5a5376d4f25dddd2d61a5247f436eb2aa858ac17ef4ec8c4478906fed7\"\n",
-			"checksum = \"sha256:ca88d83363b3f76c3dbe473638be1c89ec747033f054ea981da8283141262b0e\"\n",
+			"[[tools.\"github:donvargax/itos-cc\"]]\nversion = \"0.60.1\"\nbackend = \"github:donvargax/itos-cc\"\nspecifiers = [\"0.60.1\"]\n",
+			"[tools.\"github:donvargax/itos-cc\".\"platforms.windows-x64\"]\nchecksum = \"sha256:d9c3ba86728e6bc8b154e0e9beb1030c64540002640ba3a1a436b3b40d34bab4\"\n" +
+				"url = \"https://github.com/donvargax/itos-cc/releases/download/v0.60.1/itos-cc-0.60.1-windows-amd64.zip\"\n",
+			"checksum = \"sha256:9f27f95e5289f69b97793ce7cf7cde099f9623d8d4f83f0e38b2e95cad641d86\"\n",
+			"checksum = \"sha256:57e52447754befc58003d4f5c248928736d3c1194b60254d30f5db8cb515a63e\"\n",
+			"checksum = \"sha256:9a813bc0c3e7bab9c324b44728a5040e8e537b9ceb3b699a310a938ae3f6ce53\"\n",
 		},
 	} {
 		for _, text := range want {

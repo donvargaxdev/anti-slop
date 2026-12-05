@@ -1,0 +1,27 @@
+lockfile_version = 3
+
+
+[[tools."github:donvargax/itos-cc"]]
+version = "0.60.1"
+backend = "github:donvargax/itos-cc"
+specifiers = ["0.60.1"]
+
+[tools."github:donvargax/itos-cc"."platforms.linux-x64"]
+checksum = "sha256:e64f5a1d69d47e3295e83a375c9b011522a542baca4d91295405efed5993cc46"
+url = "https://github.com/donvargax/itos-cc/releases/download/v0.60.1/itos-cc-0.60.1-linux-amd64.tar.gz"
+
+[tools."github:donvargax/itos-cc"."platforms.linux-arm64"]
+checksum = "sha256:9f27f95e5289f69b97793ce7cf7cde099f9623d8d4f83f0e38b2e95cad641d86"
+url = "https://github.com/donvargax/itos-cc/releases/download/v0.60.1/itos-cc-0.60.1-linux-arm64.tar.gz"
+
+[tools."github:donvargax/itos-cc"."platforms.macos-x64"]
+checksum = "sha256:57e52447754befc58003d4f5c248928736d3c1194b60254d30f5db8cb515a63e"
+url = "https://github.com/donvargax/itos-cc/releases/download/v0.60.1/itos-cc-0.60.1-darwin-amd64.tar.gz"
+
+[tools."github:donvargax/itos-cc"."platforms.macos-arm64"]
+checksum = "sha256:9a813bc0c3e7bab9c324b44728a5040e8e537b9ceb3b699a310a938ae3f6ce53"
+url = "https://github.com/donvargax/itos-cc/releases/download/v0.60.1/itos-cc-0.60.1-darwin-arm64.tar.gz"
+
+[tools."github:donvargax/itos-cc"."platforms.windows-x64"]
+checksum = "sha256:d9c3ba86728e6bc8b154e0e9beb1030c64540002640ba3a1a436b3b40d34bab4"
+url = "https://github.com/donvargax/itos-cc/releases/download/v0.60.1/itos-cc-0.60.1-windows-amd64.zip"
