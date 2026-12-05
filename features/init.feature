@@ -85,13 +85,13 @@ Feature: Initialize lint configuration
     And its JSON output reports the roles flag "declared" as false
     And its JSON output reports the roles flag "imports" as false
 
-  @init @ID-INIT-11
-  Scenario: Write the report-only coverage task for a Go module
+  @wip @init @ID-INIT-11
+  Scenario: Write the coverage floors task for a Go module
     Given the file "go.mod" contains "module example.invalid/m"
     And the file "fixture.go" contains "package fixture"
     When anti-slop runs with "init --roles slices:main=."
     Then it exits with code 0
-    And its standard output says "Coverage: mise run coverage prints each package's coverage and fails only when a test fails."
+    And its standard output says "Coverage: mise run coverage holds each package under a floor in itos-cc.yaml to it and prints the others."
 
   @init @ID-INIT-12
   Scenario: Write no coverage task for a Go project without a module
