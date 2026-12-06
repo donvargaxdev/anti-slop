@@ -90,3 +90,21 @@ func TestInvalidErrorJoinsItsProblems(t *testing.T) {
 		t.Errorf("Error() = %q", got)
 	}
 }
+
+func TestRunLeavesTheCopiedLicenceSourcesOutOfTheGoPackages(t *testing.T) {
+	files := goProject(nil)
+	files.Files["third_party/licenses/github.com/hashicorp/go-memdb/memdb.go"] = []byte("package memdb\n")
+	files.Files["third_party/licenses/x.go"] = []byte("package x\n")
+	files.Files["third_party/other/o.go"] = []byte("package o\n")
+	report, failure := Run(t.Context(), files, Request{})
+	if failure != nil {
+		t.Fatalf("Run = %v", failure)
+	}
+	var got []string
+	for _, p := range report.Packages {
+		got = append(got, p.Dir)
+	}
+	if want := "a third_party/other"; strings.Join(got, " ") != want {
+		t.Errorf("packages = %v, want %q", got, want)
+	}
+}

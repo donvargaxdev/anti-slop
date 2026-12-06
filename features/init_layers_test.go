@@ -291,3 +291,35 @@ func TestInitGoLayerRulesSkipDirectoriesNamedLikePatterns(t *testing.T) {
 		}
 	}
 }
+
+// The notices task copies the source of a dependency whose licence requires it into
+// third_party/licenses, with its own go.mod. go-arch-lint reads those files as the project's
+// and finds no component for them, so the policy leaves the folder out and names none of it.
+func TestInitArchLintSkipsLicenceNotices(t *testing.T) {
+	bin := rolesBinary(t)
+	files := map[string]string{}
+	maps.Copy(files, layerBase)
+	files["third_party/licenses/github.com/hashicorp/go-memdb/memdb.go"] = "package memdb\n"
+	files["third_party/licenses/github.com/hashicorp/go-memdb/go.mod"] = "module github.com/hashicorp/go-memdb\n\ngo 1.27\n"
+	project, _ := layerFixture(t, files)
+	result, code := initRoles(t, bin, project, layerRoleFlags...)
+	if code != 0 || result.Roles == nil || !result.Roles.Imports {
+		t.Fatalf("init exited %d with roles %+v, want 0 and import rules", code, result.Roles)
+	}
+	policy := readProjectFile(t, project, ".anti-slop/go-arch-lint.yml")
+	requireAll(t, ".anti-slop/go-arch-lint.yml", policy, `- ".anti-slop"`, `- "third_party/licenses"`, `"slice-billing":`)
+	if strings.Contains(strings.ReplaceAll(policy, `- "third_party/licenses"`, ""), "third_party") {
+		t.Errorf("the policy names a folder under third_party/licenses:\n%s", policy)
+	}
+	for _, p := range result.Roles.Packages {
+		if strings.HasPrefix(p.Package, "third_party/") {
+			t.Errorf("init listed the copied package %s", p.Package)
+		}
+	}
+	if _, code := initRoles(t, bin, project, layerRoleFlags...); code != 0 {
+		t.Fatalf("second init exited %d, want 0", code)
+	}
+	if again := readProjectFile(t, project, ".anti-slop/go-arch-lint.yml"); again != policy {
+		t.Errorf("a second init changed the policy:\n%s\nwas\n%s", again, policy)
+	}
+}

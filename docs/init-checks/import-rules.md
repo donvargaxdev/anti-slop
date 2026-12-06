@@ -15,7 +15,9 @@ A project with a `go.mod` also gets owner-scoped import rules (decision 20). Dec
 slice and each unowned role. A package a slice owns may import its own slice's packages and
 those no slice owns, and not another slice's. A `cmd` package may import any package, and a package
 no role names is not judged. Edit the roles, not the file: the next init rewrites it, removes it
-when the roles name no package, and refuses a file at that path it did not write.
+when the roles name no package, and refuses a file at that path it did not write. The file
+excludes `third_party/licenses`, where the notices task copies the sources of dependencies, and init
+lists no package under it.
 
 ```sh
 anti-slop init --roles slices:billing=internal/billing/** --roles slices:shipping=internal/shipping

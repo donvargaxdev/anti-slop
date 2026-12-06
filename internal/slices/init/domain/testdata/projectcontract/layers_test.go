@@ -46,6 +46,7 @@ allow:
   depOnAnyVendor: true
 exclude:
   - ".anti-slop"
+  - "third_party/licenses"
 components:
   "slice-shipping":
     in:
