@@ -152,3 +152,25 @@ Feature: Initialize lint configuration
     When anti-slop runs with "init --json"
     Then it exits with code 0
     And its JSON output reports the roles flag "notices" as false
+
+  # A project that ran init with one release runs it again after upgrading: a file that still
+  # begins with init's header is init's own, and a later init replaces it.
+  @init @ID-INIT-18
+  Scenario: Replace a file that still begins with init's header
+    Given the file "fixture.go" contains "package fixture"
+    And the file ".reviewdog.yml" holds:
+      """
+      # Written by anti-slop init. Delete this line to make the file yours.
+      runner: {}
+      """
+    When anti-slop runs with "init"
+    Then it exits with code 0
+
+  @init @ID-INIT-19
+  Scenario: Refuse a file with no header and say how to have init write it again
+    Given the file "fixture.go" contains "package fixture"
+    And the file ".reviewdog.yml" contains "runner: {}"
+    When anti-slop runs with "init"
+    Then it exits with code 82
+    And its error output says ".reviewdog.yml already exists and differs from the generated file"
+    And its error output says "A file from a release before headers can be deleted so init writes it again."

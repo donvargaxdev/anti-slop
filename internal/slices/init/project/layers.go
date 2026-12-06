@@ -64,7 +64,7 @@ func init() {
 		if stacks.Layers == nil {
 			return nil
 		}
-		files := map[string][]byte{".anti-slop/go/suppressions/suppressions.go": []byte(suppressions.Source)}
+		files := map[string][]byte{".anti-slop/go/suppressions/suppressions.go": source(suppressions.Source)}
 		if len(stacks.Layers.Components) > 0 {
 			files[port.LayerFile] = renderLayers(*stacks.Layers)
 		}

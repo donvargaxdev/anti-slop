@@ -1,3 +1,4 @@
+// Written by anti-slop init. Delete this line to make the file yours.
 module github.com/donvargaxdev/anti-slop-lint
 
 go 1.27.0

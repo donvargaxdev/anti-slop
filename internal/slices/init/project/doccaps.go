@@ -31,7 +31,7 @@ func init() {
 		if !stacks.Prose || stacks.DocCaps == nil {
 			return nil
 		}
-		c := &contribution{files: map[string][]byte{capsReviewdogFile: []byte(capsRunner)}}
+		c := &contribution{files: map[string][]byte{capsReviewdogFile: []byte(configHeader + capsRunner)}}
 		var sections strings.Builder
 		for _, limit := range stacks.DocCaps.List {
 			style := "Cap" + strconv.Itoa(limit.Max)
@@ -50,11 +50,14 @@ func init() {
 	}})
 }
 
+// capsHeader is the first line of a Vale rule that init wrote for a cap.
+const capsHeader = "# Written by anti-slop init from the doc_caps in anti-slop.yaml. Edit them there.\n"
+
 // capRule is the Vale rule that fails a file of more than most characters: an occurrence of
 // any character, with the whole file as its scope. The count is the characters of the file,
 // which are its bytes for ASCII text. Vale never checks a file that is not there.
 func capRule(most int) []byte {
-	return fmt.Appendf(nil, `extends: occurrence
+	return fmt.Appendf(nil, capsHeader+`extends: occurrence
 message: "is %%d characters, over its cap of %d: shorten it"
 level: error
 scope: raw

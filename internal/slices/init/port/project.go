@@ -67,35 +67,37 @@ const (
 
 // LayerFile is the import policy init writes from the declared roles. It is
 // wholly init's: a later init replaces it when the roles change, and removes it
-// when they no longer give any rule, but only while it begins with LayerHeader,
-// so a file someone else wrote is refused when there are rules to write, and
-// left alone when there are none.
+// when they no longer give any rule, but only while it still begins with init's
+// header, so a file someone else wrote is refused when there are rules to write,
+// and left alone when there are none.
 const LayerFile = ".anti-slop/go-arch-lint.yml"
 
 // LayerHeader is the first line of a LayerFile that init wrote.
 const LayerHeader = "# Written by anti-slop init from the roles in anti-slop.yaml. Edit them there.\n"
 
 // ValeFile is the Vale configuration init writes for prose. Like LayerFile it follows the
-// project's document caps, so a later init replaces it, but only while it begins with
-// ValeHeader.
+// project's document caps, so a later init replaces it, but only while it still begins with
+// init's header.
 const ValeFile = ".vale.ini"
 
 // ValeHeader is the first line of a ValeFile that init wrote.
 const ValeHeader = "# Written by anti-slop init from the doc_caps in anti-slop.yaml. Edit them there.\n"
 
-// Regenerable is whether init may replace the existing file called name,
-// holding existing, with a newer generated one.
+// headerMark is what the first line of a file init wrote whole names.
+const headerMark = "anti-slop init"
+
+// Regenerable is whether init may replace a file holding existing with a newer generated
+// one: init wrote it whole and the project has not taken it since. Init starts each such
+// file with a header, a first line that names it, in the comment syntax of the file;
+// deleting the header makes the file the project's. Each file's header lives beside the
+// code that writes it, so this knows only what every header says, whatever the file's name.
 //
-// itos-cc.yaml is not one of them: init merges its floors into the project's file and
-// keeps what is not init's, which no adapter does by replacing the file.
-func Regenerable(name string, existing []byte) bool {
-	switch name {
-	case LayerFile:
-		return strings.HasPrefix(string(existing), LayerHeader)
-	case ValeFile:
-		return strings.HasPrefix(string(existing), ValeHeader)
-	}
-	return false
+// itos-cc.yaml, the Git hooks and the golangci-lint files are not replaced this way: init
+// merges into them and keeps what is not init's, which no adapter does by replacing the
+// file.
+func Regenerable(_ string, existing []byte) bool {
+	first, _, _ := strings.Cut(string(existing), "\n")
+	return strings.Contains(first, headerMark)
 }
 
 type Project interface {
