@@ -79,6 +79,10 @@ The task compares the working tree against the merge base of HEAD and the tracke
 branch. Reviewdog reports findings on changed lines and returns success for findings. Tool
 and configuration failures can fail the task.
 
+The task needs a POSIX `sh` on the PATH, which Git for Windows provides. Reviewdog runs its
+runners with `cmd.exe` on Windows unless `SHELL` is set, so the task sets `SHELL` to that `sh`
+before it runs Reviewdog. Linux and macOS are unchanged.
+
 ## GitHub pull requests
 
 In a pull request job, check out the proposed changes, review and trust the generated mise

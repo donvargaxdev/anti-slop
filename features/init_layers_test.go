@@ -213,9 +213,16 @@ func lintRunner(t *testing.T, project, base string) string {
 			t.Skipf("%s is not on the PATH; mise install --locked provides the pinned tools", tool)
 		}
 	}
+	sh, err := exec.LookPath("sh")
+	if err != nil {
+		t.Skip("sh is not on the PATH; the lint task needs a POSIX sh, which Git for Windows provides")
+	}
 	cmd := exec.CommandContext(t.Context(), "reviewdog", "-conf", ".reviewdog.yml", "-runners=go-arch-lint",
 		"-diff=git diff "+base, "-reporter=local")
 	cmd.Dir = project
+	// On Windows reviewdog runs a runner with cmd.exe unless SHELL is set, so
+	// set it to the sh on the PATH, as the lint task does.
+	cmd.Env = append(os.Environ(), "SHELL="+sh)
 	out, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("the lint task failed: %v\n%s", err, out)

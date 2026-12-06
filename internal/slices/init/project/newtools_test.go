@@ -25,7 +25,8 @@ func TestLintTaskExportsTheMergeBaseTheNewToolsReportReads(t *testing.T) {
 	manifest := string(ConfigurationWithoutNPMLock(port.Stacks{Prose: true})["mise.toml"])
 	for _, want := range []string{
 		"merge_base=$(git merge-base HEAD \"$default_ref\")\n",
-		"export ANTI_SLOP_MERGE_BASE=$merge_base\nexec reviewdog -conf .reviewdog.yml",
+		"SHELL=$(command -v sh)",
+		"export SHELL\nexport ANTI_SLOP_MERGE_BASE=$merge_base\nexec reviewdog -conf .reviewdog.yml",
 	} {
 		if !strings.Contains(manifest, want) {
 			t.Errorf("the lint task does not export the merge base, missing %q:\n%s", want, manifest)
