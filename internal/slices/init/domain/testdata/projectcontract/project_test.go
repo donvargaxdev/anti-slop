@@ -123,6 +123,24 @@ func TestProjectContract(t *testing.T) {
 	}
 }
 
+func TestProjectContractMergesMise(t *testing.T) {
+	for name, open := range map[string]func(*testing.T, map[string][]byte) fixture{
+		"disk": diskFixture,
+		"fake": fakeMiseFixture,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Run("the project's own entries", func(t *testing.T) { checkMiseMergesTheProjectsEntries(t, open) })
+			t.Run("what init no longer writes", func(t *testing.T) { checkMiseDropsWhatInitNoLongerWrites(t, open) })
+			t.Run("an entry whose marker is gone", func(t *testing.T) { checkMiseKeepsAnEntryWithoutItsMarker(t, open) })
+			t.Run("what is not TOML", func(t *testing.T) { checkMiseRefusesWhatIsNotTOML(t, open) })
+			t.Run("values of every shape", func(t *testing.T) { checkMiseKeepsValuesOfEveryShape(t, open) })
+			t.Run("a string that ends in a quote", func(t *testing.T) { checkMiseReadsAStringThatEndsInAQuote(t, open) })
+			t.Run("a key that would be a table and a string", func(t *testing.T) { checkMiseRefusesATableAndAString(t, open) })
+			t.Run("a directory in place of a file", func(t *testing.T) { checkMiseRefusesADirectory(t, open) })
+		})
+	}
+}
+
 func TestProjectContractSharedConfiguration(t *testing.T) {
 	disk := diskFixture(t, map[string][]byte{"fixture.go": nil})
 	if err := disk.Configure(t.Context(), port.Stacks{Go: true}); err != nil {
@@ -178,7 +196,7 @@ func TestProjectContractSharedConfiguration(t *testing.T) {
 	}
 }
 
-func TestProjectContractRejectsGoLockForMixedProject(t *testing.T) {
+func TestProjectContractMergesGoLockIntoMixedProject(t *testing.T) {
 	goOnly := diskFixture(t, map[string][]byte{"fixture.go": nil})
 	if failure := domain.Initialize(t.Context(), goOnly); failure != nil {
 		t.Fatal(failure)
@@ -190,7 +208,6 @@ func TestProjectContractRejectsGoLockForMixedProject(t *testing.T) {
 
 	for name, open := range map[string]func(*testing.T, map[string][]byte) fixture{
 		"disk": diskFixture,
-		"fake": fakeFixture,
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv("ANTI_SLOP_TEST_LOCK_RESOLVER", "pinned-mixed-lock")
@@ -199,9 +216,15 @@ func TestProjectContractRejectsGoLockForMixedProject(t *testing.T) {
 				"index.ts":   nil,
 				"mise.lock":  []byte(goLock),
 			})
-			before := p.snapshot()
-			assertConfigurationFailure(t, domain.Initialize(t.Context(), p), "mise.lock already exists")
-			assertSnapshot(t, p, before)
+			if failure := domain.Initialize(t.Context(), p); failure != nil {
+				t.Fatal(failure)
+			}
+			got := p.snapshot().files["mise.lock"]
+			for _, want := range []string{"[[tools.\"github:golangci/golangci-lint\"]]", "[[tools.\"npm:oxlint\"]]"} {
+				if !strings.Contains(got, want) {
+					t.Errorf("the merged lock lacks %s:\n%s", want, got)
+				}
+			}
 		})
 	}
 }
@@ -322,26 +345,18 @@ func checkIdempotence(t *testing.T, open func(*testing.T, map[string][]byte) fix
 
 func checkConflict(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
 	t.Helper()
-	const owned = "[env]\nPROJECT_NAME = \"fixture\"\n"
-	p := open(t, map[string][]byte{"fixture.go": nil, "mise.toml": []byte(owned)})
-	failure := p.Configure(t.Context(), port.Stacks{Go: true})
-	var failed port.Failed
-	if !errors.As(failure, &failed) || !strings.Contains(failed.Error(), "mise.toml already exists") {
-		t.Errorf("expected a conflict naming mise.toml, got %v", failure)
-	}
-	assertSnapshot(t, p, projectState{files: map[string]string{"fixture.go": "", "mise.toml": owned}})
+	p := open(t, map[string][]byte{"fixture.go": nil, "mise.toml/owned.txt": nil})
+	before := p.snapshot()
+	assertConfigurationFailure(t, p.Configure(t.Context(), port.Stacks{Go: true}), "mise.toml already exists")
+	assertSnapshot(t, p, before)
 }
 
 func checkLockConflict(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
 	t.Helper()
-	const owned = "lockfile_version = 2\n"
-	p := open(t, map[string][]byte{"fixture.go": nil, "mise.lock": []byte(owned)})
-	failure := p.Configure(t.Context(), port.Stacks{Go: true})
-	var failed port.Failed
-	if !errors.As(failure, &failed) || !strings.Contains(failed.Error(), "mise.lock already exists") {
-		t.Errorf("expected a conflict naming mise.lock, got %v", failure)
-	}
-	assertSnapshot(t, p, projectState{files: map[string]string{"fixture.go": "", "mise.lock": owned}})
+	p := open(t, map[string][]byte{"fixture.go": nil, "mise.lock/owned.txt": nil})
+	before := p.snapshot()
+	assertConfigurationFailure(t, p.Configure(t.Context(), port.Stacks{Go: true}), "mise.lock already exists")
+	assertSnapshot(t, p, before)
 }
 
 func checkGoConfigConflict(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {

@@ -68,8 +68,9 @@ const oxlintVersion = "1.92.0"
 // renovate: datasource=npm depName=@interfere/landmines
 const landminesVersion = "0.3.2"
 
-const typeScriptTools = `node = "26.12.1"
-"npm:oxlint" = { version = "` + oxlintVersion + `", minimum_release_age = "7d", allow_builds = false }
+const nodeTool = "node = \"26.12.1\"\n"
+
+const typeScriptTools = `"npm:oxlint" = { version = "` + oxlintVersion + `", minimum_release_age = "7d", allow_builds = false }
 "npm:@interfere/landmines" = { version = "` + landminesVersion + `", minimum_release_age = "7d", allow_builds = false }
 `
 

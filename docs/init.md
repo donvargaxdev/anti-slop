@@ -3,8 +3,8 @@
 Run `anti-slop init` in the project root. It detects Go, TypeScript and prose by file extension,
 ignoring case, and configures every stack present. It skips Git internals, vendored dependencies,
 and its own output directories. It accepts already generated files with identical content. It
-refuses to replace a file with different content, exit 82, except the Git hooks and golangci-lint
-files, which it merges into, and the files that still have init's header. Projects without a
+refuses to replace a file with different content, exit 82, except the Git hooks, golangci-lint,
+`mise.toml` and `mise.lock` files, which it merges into, and the files that still have init's header. Projects without a
 supported file exit 82.
 
 Init starts each file it writes whole with a header, a first line that names `anti-slop init`, in
@@ -18,8 +18,7 @@ A file that can hold no comment follows the header of the file init writes with 
 `.anti-slop/go/go.sum` and `.anti-slop/go/LICENSE` follow `.anti-slop/go/go.mod`: init replaces
 them while `go.mod` has its header, and refuses them when it does not or is not there.
 
-These files have no header, so init refuses them whenever they differ: `mise.toml` and `mise.lock`,
-which issue #86 settles, `oxlintrc.json`, and the lock
+These files have no header, so init refuses them whenever they differ: `oxlintrc.json`, and the lock
 sidecars under `.mise/locks/`, which hold JSON or a lock whose digest `mise.lock` pins.
 
 | Stack | Native configuration |
@@ -73,6 +72,38 @@ and the message says what to change. `.custom-gcl.yml` is merged the same way.
 - **Formatting:** the file is read and written with `go.yaml.in/yaml/v3` nodes, which keep comments
   and the order of keys and lists. They do not keep blank lines, and the first merge writes lists
   indented by two. A file that needs no entry is not rewritten.
+
+## An existing mise configuration
+
+A project's own `mise.toml` and `mise.lock` are merged into, never refused, so long as they parse as TOML. Init refuses,
+exit 82 and writing nothing, a file that does not, and a file that sets one of its tables with a dotted or inline key
+(`tools.node = "24"`, `tasks = { ... }`); the message says what to change.
+
+- **Marked entries:** each entry init writes has a comment above it that names anti-slop init: `min_version`,
+  each tool under `[tools]`, each key of `[settings]` and `[settings.npm]`, and each `[tasks.*]` table.
+- **Later runs:** init updates a marked entry in place and drops one it no longer writes. It keeps every
+  other line, comment and table, so the project adds its own tasks, tools and settings to the same file,
+  and `mise run test` needs no environment variable. Delete the comment line to make an entry yours:
+  init then leaves it alone and says on standard error where its value differs.
+- **Tool pinned another way:** a tool the project pins as a dotted key (`"github:x/y".version = "1"`) or in a
+  table of its own (`[tools."github:x/y"]`) is the project's. Init adds no second pin for it, which would not
+  be valid TOML, and says on standard error that it kept the project's.
+- **Node:** init pins `node` only when the project pins none of its own, in `mise.toml` or in
+  `.node-version`. A pin of init's is dropped once the project adds `.node-version`.
+- **Lock:** init merges `mise.lock` and does not regenerate it with `mise lock`. A regeneration would need
+  mise and the network for every project, Go ones too, and it would rewrite the entries of the project's
+  own tools. The merge replaces the lock entries of the tools whose pin in `mise.toml` is marked, drops
+  those of a marked pin init no longer writes, and keeps every other entry, so
+  `mise install --locked` still finds each pin. For a tool the project pins itself, init writes no lock
+  entry and no `.mise/locks/` sidecar; run `mise lock` to lock it.
+- **Formatting:** the files are read and written as lines, so comments, order and blank lines stay. A
+  file that needs no entry is not rewritten.
+- **Checked by a parser:** no Go library edits TOML and keeps its comments, so the merge edits text. A TOML
+  parser (`github.com/pelletier/go-toml/v2`) checks it twice. It reads the project's `mise.toml` and
+  `mise.lock` before the merge, and exit 82 refuses one that does not parse. It reads the merged file
+  before init writes it, and exit 82 refuses a merge whose result does not parse, or that has lost or
+  changed a key the project had outside the entries init owns, such as a `[[tasks]]` array of the project's
+  that init's `[tasks.lint]` table would collide with. Either refusal writes nothing.
 
 ## Local lint and pre-commit
 

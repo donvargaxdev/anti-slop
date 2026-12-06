@@ -48,9 +48,9 @@ func TestInitHeadersMarkTheFilesItWritesWhole(t *testing.T) {
 			t.Errorf("%s starts with %q, want a line that starts %q", name, got, want)
 		}
 	}
-	// A file that cannot hold a comment follows go.mod's header, and the project's own files
-	// that init merges into or that a pin owns keep no header of init's.
-	for _, name := range []string{".anti-slop/go/go.sum", ".anti-slop/go/LICENSE", "mise.toml", "mise.lock"} {
+	// A file that cannot hold a comment follows go.mod's header, and a file that a pin owns
+	// keeps no header of init's. mise.toml has none either: init marks each entry it writes.
+	for _, name := range []string{".anti-slop/go/go.sum", ".anti-slop/go/LICENSE", "mise.lock"} {
 		if strings.Contains(firstLine(readProjectFile(t, project, name)), "anti-slop init") {
 			t.Errorf("%s starts with a header of init's", name)
 		}

@@ -1,21 +1,34 @@
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 min_version = "2026.10.22"
 
 [tools]
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 "github:reviewdog/reviewdog" = "0.21.0"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 "github:golangci/golangci-lint" = "2.14.0"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 "github:donvargax/itos-cc" = "0.60.1"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 "github:fe3dback/go-arch-lint" = "1.19.2"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.9.0"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 # go:github.com/google/go-licenses/v2 is built from github.com/google/go-licenses/v2, whose go.sum checksum is h1:ti+9bi5o7DKbeeg5eBb/uZTgsaPNoJaLCh93cRcXsW8=
 "go:github.com/google/go-licenses/v2" = "2.0.1"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 "github:gitleaks/gitleaks" = "8.30.1"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 "github:vale-cli/vale" = "3.15.2"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 "http:ai-tells" = { version = "1.37.0", url = "https://github.com/tbhb/vale-ai-tells/releases/download/v1.37.0/ai-tells.zip", strip_components = 0 }
 
 [settings]
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 lockfile = true
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 locked = true
 
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 [tasks.lint]
 description = "Report new lint findings against the default branch"
 run = """
@@ -35,14 +48,17 @@ export ANTI_SLOP_MERGE_BASE=$merge_base
 exec reviewdog -conf .reviewdog.yml -diff="git diff $merge_base" -reporter=local
 """
 
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 [tasks.coverage]
 description = "Hold each package's test coverage to its floor"
 run = "itos-cc coverage floors"
 
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 [tasks.notices]
 description = "Save the licences of the dependencies to third_party/licenses"
 run = "GOROOT=$(go env GOROOT) go-licenses save ./... --save_path third_party/licenses --force --ignore github.com/donvargaxdev/anti-slop"
 
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 [tasks.secrets]
 description = "Scan the commits for credentials with gitleaks"
 run = "gitleaks git --redact --verbose --no-banner --no-color"

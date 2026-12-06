@@ -122,7 +122,7 @@ const proseRunner = `  vale:
 
 type files map[string][]byte
 
-func configuration(ctx context.Context, stacks port.Stacks) (files, error) {
+func configuration(ctx context.Context, stacks port.Stacks, nodePinned bool) (files, error) {
 	generated := make(files)
 	lock := lockHeader
 	if stacks.TypeScript {
@@ -132,7 +132,7 @@ func configuration(ctx context.Context, stacks port.Stacks) (files, error) {
 		}
 		lock = resolved
 	}
-	render(generated, stacks, lock)
+	render(generated, stacks, lock, nodePinned)
 	return generated, nil
 }
 
@@ -142,7 +142,7 @@ func ConfigurationWithoutNPMLock(stacks port.Stacks) map[string][]byte {
 	if stacks.TypeScript {
 		lock = stubNPMLock(generated)
 	}
-	render(generated, stacks, lock)
+	render(generated, stacks, lock, false)
 	return generated
 }
 
@@ -166,7 +166,9 @@ func stubNPMLock(generated files) string {
 	return lock.String()
 }
 
-func render(generated files, stacks port.Stacks, lock string) {
+// render writes the generated files. A project that pins its own Node in .node-version
+// gets no pin of init's.
+func render(generated files, stacks port.Stacks, lock string, nodePinned bool) {
 	stacks.Hooks = hooksOf(stacks)
 	generated[".anti-slop/.gitignore"] = projectIgnore
 	if stacks.Hooks != nil {
@@ -191,6 +193,9 @@ func render(generated files, stacks port.Stacks, lock string) {
 		}
 	}
 	if stacks.TypeScript {
+		if !nodePinned {
+			manifest += nodeTool
+		}
 		manifest += typeScriptTools
 		settings += "minimum_release_age = \"7d\"\n" + npmSettings
 		runners += typeScriptRunner
@@ -207,8 +212,8 @@ func render(generated files, stacks port.Stacks, lock string) {
 		}
 		tasks += c.tasks
 	}
-	generated["mise.toml"] = []byte("min_version = \"" + minimumMise + "\"\n\n[tools]\n" + manifest + settings + tasks)
-	generated["mise.lock"] = []byte(lock + "\n" + nativeLock)
+	generated[miseFile] = []byte(markOwned("min_version = \"" + minimumMise + "\"\n\n[tools]\n" + manifest + settings + tasks))
+	generated[lockFile] = []byte(lock + "\n" + nativeLock)
 	generated[".reviewdog.yml"] = []byte(runners)
 }
 

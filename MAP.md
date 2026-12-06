@@ -26,7 +26,7 @@ test command. Add an entry for each slice or domain; say where to look, not what
 
 ## Pinned tools
 
-- Start: `mise.toml` and `mise.lock`, which `anti-slop init` writes (`mise run lint`, `coverage`,
+- Start: `mise.toml` and `mise.lock`, which `anti-slop init` merges its marked entries into (`mise run lint`, `coverage`,
   `notices`, `secrets`; `.mise.toml` holds `scenario-list`, this repository's own task), and
   `.github/actions/mise`, which CI installs them with. `tools/bin/pinned` still launches the
   nightly's tools until their steps move.

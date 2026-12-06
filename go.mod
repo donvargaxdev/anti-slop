@@ -7,6 +7,7 @@ toolchain go1.27.4
 require (
 	github.com/cucumber/godog v0.16.0
 	github.com/donvargax/kong v1.17.1-itos.1
+	github.com/pelletier/go-toml/v2 v2.4.3
 	go.yaml.in/yaml/v3 v3.0.5
 	golang.org/x/term v0.47.0
 	golang.org/x/tools v0.52.0
