@@ -26,6 +26,11 @@ default_ref=$(git symbolic-ref --quiet refs/remotes/origin/HEAD) || {
 }
 merge_base=$(git merge-base HEAD "$default_ref")
 test ! -f .anti-slop/reviewdog-caps.yml || reviewdog -conf .anti-slop/reviewdog-caps.yml -filter-mode=nofilter -reporter=local
+SHELL=$(command -v sh) || {
+  echo "The lint task needs a POSIX sh on the PATH; Git for Windows provides one." >&2
+  exit 1
+}
+export SHELL
 export ANTI_SLOP_MERGE_BASE=$merge_base
 exec reviewdog -conf .reviewdog.yml -diff="git diff $merge_base" -reporter=local
 """
