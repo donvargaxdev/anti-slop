@@ -47,7 +47,7 @@ jobs:
       # The licences of the modules the binary links, saved to third_party/licenses.
       - run: mise run notices
       # The release's config, kos section included, stays valid while the image is off. GoReleaser
-      # is the version mise.local.toml pins, installed with the tools above.
+      # is the version mise.toml pins, installed with the tools above.
       - run: mise exec -- goreleaser check
       - run: go tool actionlint
       # The commits this run judges: from the pull request's base or the push's before, and the

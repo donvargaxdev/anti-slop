@@ -2,7 +2,7 @@
 # Runs a release tool at the version and SHA-256 pinned below. Adapted from
 # github.com/donvargax/itos-container's tools/bin/pinned (itself adapted from
 # github.com/donvargax/itos-template, less its goreleaser and git-cliff cases, which mise pins
-# in mise.local.toml now); the lint, mutation-proof and credential-scan cases are the ones this branch's CI and
+# in mise.toml now); the lint, mutation-proof and credential-scan cases are the ones this branch's CI and
 # its renders need. govulncheck and actionlint are pinned as Go tools in go.mod.
 #
 # Each tool's "# renovate:" comment names the release Renovate tracks for its version.

@@ -1,4 +1,4 @@
-# GoReleaser (https://goreleaser.com), run through mise at the version mise.local.toml pins: the
+# GoReleaser (https://goreleaser.com), run through mise at the version mise.toml pins: the
 # one way a release is built (T-5). The release workflow (.github/workflows/release.yml) runs
 # `goreleaser release` at the tag it computed, which publishes a draft;
 # `mise exec -- goreleaser release --snapshot --clean` builds the same archives locally and

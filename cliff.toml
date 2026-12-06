@@ -1,4 +1,4 @@
-# git-cliff's configuration for a release's notes. git-cliff is pinned through mise (mise.local.toml)
+# git-cliff's configuration for a release's notes. git-cliff is pinned through mise (mise.toml)
 # and run by the release workflow over the range from the last release's tag: the notes' title, the
 # commits grouped by type, each with its short SHA linked to this project's repository, and the
 # Upgrading section. Harvested with the owner's permission (CONTRIBUTORS.md) from itos-template's
