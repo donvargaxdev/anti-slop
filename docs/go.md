@@ -186,11 +186,12 @@ with each platform's paths, shell and line endings.
   driver on Linux, macOS and Windows, Windows's scenarios in two shards (`-shard=i/n`), each
   `go test -json` kept for the report.
 - `explore`, on Linux, every step run whatever an earlier one said: the race detector;
-  `tools/bin/nightly-fuzz`, each `Fuzz` target for a minute; `tools/bin/nightly-properties`, the
-  packages whose tests import rapid at a thousand checks under a seed drawn and printed;
-  `tools/bin/e2e-coverage`, which holds each package outside the domain, the ports and test
-  support to 80% of its statements, unit tests and scenarios together. It reads the domain from
-  the `architecture-check --domains` that `mise run coverage` replaced, so it waits for its own move (#54, part 2).
+  `tools/bin/nightly-fuzz`, each `Fuzz` target for a minute, which stays until itos-cc runs every
+  fuzz target for a bounded time (donvargax/itos-cc#97); `mise run properties`, the
+  tests of `cmd` and `internal` at a thousand checks (rapid reads `RAPID_CHECKS` and `RAPID_SEED`
+  itself and prints the failing seed); `mise run coverage`, which holds each package under a floor
+  in `itos-cc.yaml` to 80% of its statements, unit tests and scenarios (`coverage.scenario_command`)
+  merged by statement. Each run's `go test -json` goes through `itos-cc tests report`.
 - `mutation`, on Linux, sharded: one job per path group (`cmd` with `internal/cli`, `engine`
   and `version`; `internal/rules`; `internal/slices`), each running
   `itos-cc mutation run --all-tests --report-only <paths>` with its own 360-minute limit and its
@@ -200,7 +201,7 @@ with each platform's paths, shell and line endings.
 - `report` keeps one open issue per branch, "Nightly red on <branch>", under the label
   `nightly-red`: the first red night opens it, each red night after comments on it, naming each
   red job, its failed steps and its failing tests from `go test -json`
-  (`tools/bin/nightly-report`), and a green night closes it.
+  (`itos-cc tests report --nightly-red`), and a green night closes it.
 
 A failure the nightly finds is fixed by a regression test, or by committing the fuzz input or the
 property's fail file it printed, which every push then replays.
