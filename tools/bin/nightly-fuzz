@@ -9,7 +9,7 @@
 # it; go test replays it with every other test.
 #
 # When NIGHTLY_FINDINGS names a file, each "fuzz input: <path>" line is appended to it too, which
-# the nightly's report job reads (tools/bin/nightly-report) to name the inputs in its issue.
+# the nightly's report job reads (itos-cc tests report) to name the inputs in its issue.
 #
 # Harvested from donvargax/itos, tools/bin/nightly-fuzz, with anti-slop's layout (cmd is
 # there only on a branch that has a command line).
