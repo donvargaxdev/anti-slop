@@ -324,11 +324,9 @@ Tools are pinned:
 - `mise.toml` pins golangci-lint, go-arch-lint, govulncheck, go-licenses, itos-cc, gitleaks,
   reviewdog and vale, with their checksums in `mise.lock`, as `anti-slop init` writes them;
   `.github/actions/mise` installs them in CI with `mise install --locked`.
-- `mise.local.toml` pins the release's tools, svu, git-cliff and GoReleaser, with their
-  checksums in `mise.local.lock`. Init owns `mise.toml` and `mise.lock` and refuses to replace a
-  changed one, so a project's own pins live in this second pair, which mise reads beside the
-  first and a later `anti-slop init` leaves alone. `.github/actions/mise` trusts and installs it, and `release.yml` and `ci.yml`
-  run the tools as `mise exec -- <tool>`.
+- The release's tools, svu, git-cliff and GoReleaser, are the project's own entries in
+  `mise.toml`, with their checksums in `mise.lock`. Init merges into both files and keeps every
+  entry it didn't write. `release.yml` and `ci.yml` run the tools as `mise exec -- <tool>`.
 - `tools/bin/pinned` still fetches the nightly's tools at fixed versions and checks each against
   a pinned SHA-256.
 - Workflow actions are pinned by digest.

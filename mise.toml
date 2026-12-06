@@ -22,6 +22,13 @@ min_version = "2026.10.22"
 # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 "http:ai-tells" = { version = "1.37.0", url = "https://github.com/tbhb/vale-ai-tells/releases/download/v1.37.0/ai-tells.zip", strip_components = 0 }
 
+# The release's tools. The release workflow and ci.yml's goreleaser check run them through mise
+# (`mise exec -- <tool>`). Bump a version here, then run `mise lock` to refresh the checksums in
+# mise.lock.
+"github:caarlos0/svu" = "3.4.4"
+"github:orhun/git-cliff" = "2.14.2"
+"github:goreleaser/goreleaser" = "2.18.2"
+
 [settings]
 # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 lockfile = true

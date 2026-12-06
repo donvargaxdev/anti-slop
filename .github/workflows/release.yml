@@ -16,7 +16,7 @@ name: Release
 #
 # It runs when ci.yml calls it on a push to main, and releases when the commits since the last
 # vX.Y.Z tag carry a feat, a fix or a breaking change. The tag is the version, computed from those
-# commits by svu, pinned through mise (mise.local.toml, locked in mise.local.lock): a breaking
+# commits by svu, pinned through mise (mise.toml, locked in mise.lock): a breaking
 # change a major (a minor before 1.0, svu's --v0), a feat a minor, a fix a patch; with none of
 # them nothing is released and the job ends green. With no tag yet the last version is 0.0.0, so
 # the first release is v0.1.0. Its one gate of its own is that version against go.mod's module
@@ -30,7 +30,7 @@ name: Release
 # one job, since a tag pushed with the workflow's token starts no other workflow:
 #   1. the version; nothing more when there is none;
 #   2. the tag, made locally only;
-#   3. GoReleaser (through mise, at the version mise.local.toml pins) builds, packs and uploads a draft
+#   3. GoReleaser (through mise, at the version mise.toml pins) builds, packs and uploads a draft
 #      release whose target is this commit. A step before it logs in to ghcr.io as the workflow's
 #      actor with its token, which ko needs to push the image and the attestation steps need to
 #      write and read it. It runs with the image on or off, since nothing before GoReleaser can
@@ -83,8 +83,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: go.sum
-      # svu, git-cliff and GoReleaser, at the versions mise.local.toml pins and the checksums
-      # mise.local.lock holds.
+      # svu, git-cliff and GoReleaser, at the versions mise.toml pins and the checksums
+      # mise.lock holds.
       - uses: ./.github/actions/mise
         with:
           tools: github:caarlos0/svu github:orhun/git-cliff github:goreleaser/goreleaser
