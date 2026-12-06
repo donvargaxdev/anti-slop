@@ -1,5 +1,5 @@
-# This repository's own tasks. Init owns the root mise.toml and refuses a changed one, so a task
-# that is specific to this repository lives here, which mise reads beside it.
+# This repository's own tasks. Init merges its marked entries into the root mise.toml, which would hold these
+# too; they stay here, which mise reads beside it.
 
 [tasks.scenario-list]
 description = "List the live scenarios: the ID, the feature file and the drivers that run it"

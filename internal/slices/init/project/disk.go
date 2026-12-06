@@ -75,7 +75,11 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	defer func() { _ = root.Close() }()
 	stacks.Self = d.Self
 	stacks.Hooks = hooksOf(stacks)
-	generated, err := configuration(ctx, stacks)
+	nodePinned, err := pinsNode(root)
+	if err != nil {
+		return classify(ctx, err)
+	}
+	generated, err := configuration(ctx, stacks, nodePinned)
 	if err != nil {
 		return classify(ctx, err)
 	}
@@ -103,10 +107,17 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if err != nil {
 		return classify(ctx, err)
 	}
+	mise, lock, err := planMise(root, generated)
+	if err != nil {
+		return classify(ctx, err)
+	}
 	if err := useCustomBinary(generated, custom); err != nil {
 		return classify(ctx, err)
 	}
 	if err := save(ctx, root, generated); err != nil {
+		return classify(ctx, err)
+	}
+	if err := applyAll(root, lock, mise); err != nil {
 		return classify(ctx, err)
 	}
 	if err := refresh(ctx, root, port.ValeFile, vale); err != nil {
@@ -115,12 +126,10 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if err := refresh(ctx, root, port.LayerFile, layers); err != nil {
 		return classify(ctx, err)
 	}
-	for _, merge := range []fileMerge{hooks, lint, custom, floors} {
-		if err := merge.apply(root); err != nil {
-			return classify(ctx, err)
-		}
+	if err := applyAll(root, hooks, lint, custom, floors); err != nil {
+		return classify(ctx, err)
 	}
-	d.say(lint.notes, custom.notes)
+	d.say(lint.notes, custom.notes, mise.notes)
 	if stacks.Hooks == nil {
 		return nil
 	}
@@ -162,6 +171,15 @@ type fileMerge struct {
 	action change
 	data   []byte
 	notes  []string
+}
+
+func applyAll(root configurationRoot, merges ...fileMerge) error {
+	for _, merge := range merges {
+		if err := merge.apply(root); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (m fileMerge) apply(root configurationRoot) error {

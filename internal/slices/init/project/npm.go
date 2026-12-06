@@ -40,7 +40,7 @@ func lockInWorkspace(ctx context.Context, dir string, generated files) (string, 
 		return "", err
 	}
 	defer func() { _ = root.Close() }()
-	config := "min_version = \"" + minimumMise + "\"\n[tools]\n" + typeScriptTools +
+	config := "min_version = \"" + minimumMise + "\"\n[tools]\n" + nodeTool + typeScriptTools +
 		"\n[settings]\nlockfile = true\nminimum_release_age = \"7d\"\n" + npmSettings
 	if err := root.WriteFile("mise.toml", []byte(config), 0o600); err != nil {
 		return "", err
