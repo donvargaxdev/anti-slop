@@ -81,7 +81,6 @@ components:
       - "internal/rules/unitslast/testdata/src/catch"
       - "internal/rules/unitslast/testdata/src/leave"
       - "internal/version"
-      - "tools/bin/nightly-report"
       - "tools/pinned"
   "role-cmd":
     in:
