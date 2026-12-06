@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -82,26 +83,24 @@ func TestInitializeRejectsBlockedDirectory(t *testing.T) {
 	}
 }
 
-func TestInitializePreservesOwnedMiseConfiguration(t *testing.T) {
+func TestInitializeMergesIntoOwnedMiseConfiguration(t *testing.T) {
 	bin := initBinary(t)
 	project := t.TempDir()
 	const existing = "[env]\nPROJECT_NAME = \"fixture\"\n"
 	writeInitFile(t, project, "fixture.go", nil, 0o600)
 	writeInitFile(t, project, "mise.toml", []byte(existing), 0o600)
 	code, stdout, stderr := invokeInitWithFlag(t, bin, project, "--no-json")
-	if code != 82 || stdout != "" || !strings.Contains(stderr, "mise.toml already exists") {
-		t.Fatalf("expected init to exit 82 naming mise.toml on stderr, got %d; stdout %s, stderr %s", code, stdout, stderr)
+	if code != 0 {
+		t.Fatalf("expected init to exit 0, got %d; stdout %s, stderr %s", code, stdout, stderr)
 	}
 	data, err := os.ReadFile(filepath.Join(project, "mise.toml"))
-	if err != nil || string(data) != existing {
-		t.Fatalf("init changed mise.toml: %q, %v", data, err)
-	}
-	entries, err := os.ReadDir(project)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 2 {
-		t.Errorf("init left partial configuration: %v", entries)
+	for _, want := range []string{existing, "# anti-slop init: managed by init", "[tasks.lint]"} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("mise.toml lacks %q:\n%s", want, data)
+		}
 	}
 }
 
@@ -143,7 +142,7 @@ func TestInitializeKeepsExistingConfiguration(t *testing.T) {
 	}
 	const existing = "custom configuration\n"
 	writeInitFile(t, project, "mise.toml", []byte(existing), 0o600)
-	checkInitConfigurationFailure(t, bin, project, "mise.toml already exists")
+	checkInitConfigurationFailure(t, bin, project, "mise.toml cannot be parsed as TOML")
 	data, err := os.ReadFile(filepath.Join(project, "mise.toml"))
 	if err != nil || string(data) != existing {
 		t.Fatalf("init changed mise.toml: %q, %v", data, err)
@@ -512,4 +511,72 @@ func packageIntegrityFixture(mode string) string {
 	default:
 		return "sha512-" + digest
 	}
+}
+
+func TestInitializePinsNodeOnlyWhenTheProjectPinsNone(t *testing.T) {
+	bin := initBinary(t)
+	installLockResolver(t)
+	t.Setenv(lockResolverFixture, "pinned-mixed-lock")
+	nodeLine := regexp.MustCompile(`(?m)^node *=`)
+	initialized := func(t *testing.T, files map[string]string) string {
+		t.Helper()
+		project := t.TempDir()
+		writeInitFile(t, project, "index.ts", nil, 0o600)
+		for name, contents := range files {
+			writeInitFile(t, project, name, []byte(contents), 0o600)
+		}
+		if code, stdout, stderr := invokeInit(t, bin, project); code != 0 {
+			t.Fatalf("init exited %d; stdout %s, stderr %s", code, stdout, stderr)
+		}
+		return project
+	}
+	read := func(t *testing.T, project, name string) string {
+		t.Helper()
+		data, err := os.ReadFile(filepath.Join(project, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	t.Run("no pin of the project's", func(t *testing.T) {
+		got := read(t, initialized(t, nil), "mise.toml")
+		if !strings.Contains(got, "# anti-slop init:") || len(nodeLine.FindAllString(got, -1)) != 1 {
+			t.Errorf("init pinned node %d times, want once, marked:\n%s", len(nodeLine.FindAllString(got, -1)), got)
+		}
+	})
+	t.Run(".node-version", func(t *testing.T) {
+		got := read(t, initialized(t, map[string]string{".node-version": "24\n"}), "mise.toml")
+		if nodeLine.MatchString(got) {
+			t.Errorf("init pinned node beside .node-version:\n%s", got)
+		}
+	})
+	t.Run("a pin in mise.toml", func(t *testing.T) {
+		got := read(t, initialized(t, map[string]string{"mise.toml": "[tools]\nnode = \"24.1.0\"\n"}), "mise.toml")
+		if len(nodeLine.FindAllString(got, -1)) != 1 || !strings.Contains(got, `node = "24.1.0"`) {
+			t.Errorf("init did not leave the project's one node pin:\n%s", got)
+		}
+	})
+	t.Run("a pin made after init's", func(t *testing.T) {
+		project := initialized(t, nil)
+		writeInitFile(t, project, ".node-version", []byte("24\n"), 0o600)
+		if code, stdout, stderr := invokeInit(t, bin, project); code != 0 {
+			t.Fatalf("init exited %d; stdout %s, stderr %s", code, stdout, stderr)
+		}
+		if got := read(t, project, "mise.toml"); nodeLine.MatchString(got) {
+			t.Errorf("init kept its node pin beside .node-version:\n%s", got)
+		}
+	})
+	t.Run("a tool the project pins itself", func(t *testing.T) {
+		own := "[tools]\n\"npm:oxlint\" = \"1.92.0\"\n"
+		project := initialized(t, map[string]string{"mise.toml": own})
+		if got := read(t, project, "mise.toml"); strings.Count(got, `"npm:oxlint" =`) != 1 || !strings.Contains(got, own) {
+			t.Errorf("init changed the project's oxlint pin:\n%s", got)
+		}
+		if got := read(t, project, "mise.lock"); strings.Contains(got, `"npm:oxlint"`) {
+			t.Errorf("init wrote a lock entry for the project's oxlint:\n%s", got)
+		}
+		if _, err := os.Stat(filepath.Join(project, ".mise", "locks", "npm-oxlint")); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("init wrote a sidecar for the project's oxlint: %v", err)
+		}
+	})
 }

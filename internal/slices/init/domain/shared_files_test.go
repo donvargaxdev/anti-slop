@@ -179,9 +179,10 @@ func TestInitPortSurfaceIsFixed(t *testing.T) {
 var portNamesTheDomainMay = []string{"Project", "Stacks", "Failure", "Hooks", "Invalid", "Cancelled", "Unsupported", "Failed", "DocCaps", "DocCap"}
 
 // headingsOfInitDoc are the sections docs/init.md holds. The section of a check is its file in
-// docs/init-checks. Merging into a project's own golangci-lint configuration is init itself, not
-// a check: it is not registered and writes no file of a check's own, so it keeps its section here.
-var headingsOfInitDoc = []string{"An existing golangci-lint configuration", "Local lint and pre-commit", "GitHub pull requests", "Verify the executable fixtures"}
+// docs/init-checks. Merging into a project's own golangci-lint or mise configuration is init
+// itself, not a check: it is not registered and writes no file of a check's own, so it keeps its
+// section here.
+var headingsOfInitDoc = []string{"An existing golangci-lint configuration", "An existing mise configuration", "Local lint and pre-commit", "GitHub pull requests", "Verify the executable fixtures"}
 
 func TestInitSharedFilesNameNoCheck(t *testing.T) {
 	t.Run("the domain names no check's values", func(t *testing.T) {
