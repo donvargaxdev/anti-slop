@@ -34,17 +34,21 @@ jobs:
       - run: go vet ./...
       - run: go mod verify
       - run: go mod tidy -diff
-      # THIRD_PARTY_NOTICES.md holds the notices of the modules the binary links and of Go: a new
-      # dependency fails here until the file is written again.
-      - run: go run ./tools/bin/notices -check
-      - run: tools/bin/pinned golangci-lint run ./...
+      # The tools anti-slop init pinned in mise.toml, at the checksums of mise.lock.
+      - uses: ./.github/actions/mise
+      # The lint task compares the tree with the merge base of HEAD and the default branch,
+      # which a checkout does not name until origin/HEAD is set.
+      - run: git remote set-head origin --auto
+      # golangci-lint with the anti-slop analyzers, go-arch-lint, govulncheck and the prose
+      # checks, each reported on the lines the change touches.
+      - run: mise run lint
+      # The import rules themselves, which the lint task reports and does not fail on.
+      - run: mise exec -- go-arch-lint check --arch-file .anti-slop/go-arch-lint.yml --project-path . --output-color=false
+      # The licences of the modules the binary links, saved to third_party/licenses.
+      - run: mise run notices
       # The release's config, kos section included, stays valid while the image is off.
       - run: tools/bin/pinned goreleaser check
-      - run: tools/bin/architecture-check
-      - run: tools/bin/pre-commit-check
-      - run: go run ./tools/bin/pre-push-check
       - run: go tool actionlint
-      - run: tools/bin/govulncheck
       # The commits this run judges: from the pull request's base or the push's before, and the
       # whole history when before is all zeros, a branch's first push.
       - name: Credential scan of the pushed commits
@@ -53,9 +57,9 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           if [ -z "${BASE//0/}" ]; then
-            tools/bin/pinned gitleaks git --redact
+            mise run secrets
           else
-            tools/bin/pinned gitleaks git --redact --log-opts="$BASE..$HEAD"
+            mise run secrets -- --log-opts="$BASE..$HEAD"
           fi
 
   test:
@@ -78,12 +82,21 @@ jobs:
       # bumps to, the module-path refusal, what moved beneath the binary and the notes it writes,
       # over example repositories. The platform jobs run them too, in go test ./....
       - run: go test ./tools/bin/release-version ./tools/bin/release-notes
-      - run: tools/bin/domain-coverage
+      # itos-cc, as anti-slop init pinned it in mise.toml, at the checksum of mise.lock.
+      - uses: ./.github/actions/mise
+        with:
+          tools: github:donvargax/itos-cc
+      # Each package held to its floor in itos-cc.yaml, by the unit tests and the scenarios
+      # through the binary together; RAPID_CHECKS=1 as the push's unit tests run.
+      - name: Coverage floors
+        run: mise run coverage
+        env:
+          RAPID_CHECKS: 1
       # The features build the binary they run, which Go's test cache cannot track, so they
       # always run.
       - run: go test ./features -count=1
       # The live scenarios and which drivers run them, with no itos.
-      - run: tools/bin/scenario-list
+      - run: mise run scenario-list
       # Mutation runs fresh on each push, over the commits this run judges: from the pull
       # request's base or the push's before, seeded by it. A branch's first push (before is
       # all zeros) runs the packages with no --since, seeded by the head. --report-only: a
@@ -96,9 +109,9 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           if [ -z "${BASE//0/}" ]; then
-            tools/bin/pinned itos-cc mutation run --count 10 --seed "$HEAD" --all-tests --report-only cmd internal
+            mise exec -- itos-cc mutation run --count 10 --seed "$HEAD" --all-tests --report-only cmd internal
           else
-            tools/bin/pinned itos-cc mutation run --count 10 --since "$BASE" --seed "$BASE" --all-tests --fail-uncovered=lines --report-only cmd internal
+            mise exec -- itos-cc mutation run --count 10 --since "$BASE" --seed "$BASE" --all-tests --fail-uncovered=lines --report-only cmd internal
           fi
 
   # What a push judges on each platform (decision 15): Linux runs every test, the import rules'
@@ -133,9 +146,13 @@ jobs:
         run: go test ${{ matrix.packages }} -count=1
         env:
           RAPID_CHECKS: 1
-      - name: Import boundary self-test
+      - uses: ./.github/actions/mise
         if: ${{ runner.os == 'Linux' }}
-        run: tools/bin/architecture-check
+        with:
+          tools: github:fe3dback/go-arch-lint
+      - name: Import rules
+        if: ${{ runner.os == 'Linux' }}
+        run: mise exec -- go-arch-lint check --arch-file .anti-slop/go-arch-lint.yml --project-path . --output-color=false
 
   # A push to main whose static, test and platform jobs are green cuts a release when its commits
   # since the last tag carry a feat, a fix or a breaking change, or the binary is built from what

@@ -5,9 +5,10 @@ test command. Add an entry for each slice or domain; say where to look, not what
 
 ## Import rules
 
-- Start: `.golangci.yml`, each package's role by its path, and `tools/architecture`, the graph
-  check for arrows depguard cannot hold; fixtures: `tools/testdata/architecture/cases.json`.
-- Test: `tools/bin/architecture-check`.
+- Start: `.golangci.yml`, each package's role by its path, and `anti-slop.yaml`, the declared
+  roles, from which `anti-slop init` writes `.anti-slop/go-arch-lint.yml`, the owner-scoped
+  arrows depguard cannot hold.
+- Test: `mise exec -- go-arch-lint check --arch-file .anti-slop/go-arch-lint.yml --project-path .`
 
 ## CLI
 
@@ -19,12 +20,16 @@ test command. Add an entry for each slice or domain; say where to look, not what
 ## Release
 
 - Start: `release.yml`, `.goreleaser.yaml` (kos: the image, off); `tools/bin/`
-  `release-version`, `release-notes`, `notices` (`-check` in CI); library: `internal/release`.
-- Test: `go test ./tools/bin/release-version/`, likewise `release-notes`, `notices`
+  `release-version`, `release-notes`; library: `internal/release`. `mise run notices` saves the
+  dependencies' licences.
+- Test: `go test ./tools/bin/release-version/`, likewise `release-notes`
 
 ## Pinned tools
 
-- Start: `tools/bin/pinned`, the launcher gates run scanners and linters through.
+- Start: `mise.toml` and `mise.lock`, which `anti-slop init` writes (`mise run lint`, `coverage`,
+  `notices`, `secrets`; `.mise.toml` holds `scenario-list`, this repository's own task), and
+  `.github/actions/mise`, which CI installs them with. `tools/bin/pinned` still launches GoReleaser
+  and the nightly's tools until their steps move.
 - Test: `go test ./tools/pinned/...`, against a local release server.
 
 ## Nightly

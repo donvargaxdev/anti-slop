@@ -49,8 +49,9 @@ archives:
         info: { owner: root, group: root, mode: 0644, mtime: "{{ .CommitDate }}" }
       - src: README.md
         info: { owner: root, group: root, mode: 0644, mtime: "{{ .CommitDate }}" }
-      # The notices of the modules the binary links and of Go, written by tools/bin/notices and
-      # checked in CI: MIT, BSD and Apache ask them to travel with every copy.
+      # The notices of the modules the binary links and of Go: MIT, BSD and Apache ask them to
+      # travel with every copy. The file is kept by hand until the release moves onto the
+      # notices task (`mise run notices`, which saves the licences to third_party/licenses).
       - src: THIRD_PARTY_NOTICES.md
         info: { owner: root, group: root, mode: 0644, mtime: "{{ .CommitDate }}" }
 

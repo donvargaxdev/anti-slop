@@ -76,7 +76,7 @@ Keep #6, #7 and #12 open.
   the spec.
 - Treat every input as hostile: a file, a flag, an environment variable, a path or a checkout.
 - No credentials in fixtures, logs or committed files. Go vulnerability checks are not
-  credential scans; the pinned gitleaks is, `tools/bin/pinned gitleaks dir . --redact`.
+  credential scans; the pinned gitleaks is, `mise run secrets`.
 - Preserve third-party license notices, `CONTRIBUTORS.md` and the comments naming where
   harvested code came from. The project's license does not change its dependencies' licenses.
 

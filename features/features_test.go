@@ -32,7 +32,7 @@
 // of it. With GOCOVERDIR set, the binary is built with -cover -coverpkg=./...
 // and uses the test binary's counter mode so Go can merge their coverage.
 // When the test binary has no coverage instrumentation, use atomic counters
-// to match tools/bin/e2e-coverage. A -cover binary run without GOCOVERDIR
+// to match itos-cc coverage floors. A -cover binary run without GOCOVERDIR
 // writes "warning: GOCOVERDIR not set, no coverage data emitted" to its
 // stderr, which breaks every scenario that reads stderr, and only
 // GOCOVERDIR's being set guarantees every command a scenario starts has it.

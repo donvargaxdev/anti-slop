@@ -1,0 +1,161 @@
+# Written by anti-slop init from the roles in anti-slop.yaml. Edit them there.
+version: 3
+workdir: .
+allow:
+  depOnAnyVendor: true
+exclude:
+  - ".anti-slop"
+  - "third_party/licenses"
+components:
+  "slice-clockpoll":
+    in:
+      - "internal/slices/clockpoll/command"
+  "slice-comments":
+    in:
+      - "internal/slices/comments/command"
+      - "internal/slices/comments/loader"
+  "slice-conditions":
+    in:
+      - "internal/slices/conditions/command"
+  "slice-funclen":
+    in:
+      - "internal/slices/funclen/command"
+  "slice-init":
+    in:
+      - "internal/slices/init/command"
+      - "internal/slices/init/domain"
+      - "internal/slices/init/domain/testdata/projectcontract"
+      - "internal/slices/init/port"
+      - "internal/slices/init/port/porttest"
+      - "internal/slices/init/project"
+  "slice-new-tools":
+    in:
+      - "internal/slices/new-tools/command"
+      - "internal/slices/new-tools/domain"
+      - "internal/slices/new-tools/domain/testdata/changescontract"
+      - "internal/slices/new-tools/gitrepo"
+      - "internal/slices/new-tools/port"
+      - "internal/slices/new-tools/port/porttest"
+  "slice-recursion":
+    in:
+      - "internal/slices/recursion/command"
+  "slice-suppressions":
+    in:
+      - "internal/slices/suppressions/command"
+  "slice-unitslast":
+    in:
+      - "internal/slices/unitslast/command"
+      - "internal/slices/unitslast/loader"
+  "role-domain":
+    in:
+      - "internal/engine/checking/port"
+      - "internal/engine/checking/port/porttest"
+      - "internal/engine/roles/domain"
+      - "internal/engine/roles/port"
+      - "internal/engine/roles/port/porttest"
+  "role-adapters":
+    in:
+      - "internal/engine/checking/loader"
+      - "internal/engine/roles/config"
+  "unassigned":
+    in:
+      - "features"
+      - "internal/cli"
+      - "internal/release"
+      - "internal/release/releasetest"
+      - "internal/rules/clockpoll"
+      - "internal/rules/clockpoll/testdata/src/catch"
+      - "internal/rules/clockpoll/testdata/src/leave"
+      - "internal/rules/comments"
+      - "internal/rules/comments/testdata/src/catch"
+      - "internal/rules/comments/testdata/src/leave"
+      - "internal/rules/conditions"
+      - "internal/rules/conditions/testdata/src/catch"
+      - "internal/rules/conditions/testdata/src/leave"
+      - "internal/rules/funclen"
+      - "internal/rules/funclen/testdata/src/catch"
+      - "internal/rules/funclen/testdata/src/leave"
+      - "internal/rules/recursion"
+      - "internal/rules/recursion/testdata/src/catch"
+      - "internal/rules/recursion/testdata/src/leave"
+      - "internal/rules/suppressions"
+      - "internal/rules/unitslast"
+      - "internal/rules/unitslast/testdata/src/catch"
+      - "internal/rules/unitslast/testdata/src/leave"
+      - "internal/version"
+      - "tools/bin/nightly-report"
+      - "tools/bin/release-notes"
+      - "tools/bin/release-version"
+      - "tools/pinned"
+  "role-cmd":
+    in:
+      - "cmd/anti-slop"
+deps:
+  "slice-clockpoll":
+    mayDependOn:
+      - "slice-clockpoll"
+      - "role-domain"
+      - "role-adapters"
+      - "unassigned"
+  "slice-comments":
+    mayDependOn:
+      - "slice-comments"
+      - "role-domain"
+      - "role-adapters"
+      - "unassigned"
+  "slice-conditions":
+    mayDependOn:
+      - "slice-conditions"
+      - "role-domain"
+      - "role-adapters"
+      - "unassigned"
+  "slice-funclen":
+    mayDependOn:
+      - "slice-funclen"
+      - "role-domain"
+      - "role-adapters"
+      - "unassigned"
+  "slice-init":
+    mayDependOn:
+      - "slice-init"
+      - "role-domain"
+      - "role-adapters"
+      - "unassigned"
+  "slice-new-tools":
+    mayDependOn:
+      - "slice-new-tools"
+      - "role-domain"
+      - "role-adapters"
+      - "unassigned"
+  "slice-recursion":
+    mayDependOn:
+      - "slice-recursion"
+      - "role-domain"
+      - "role-adapters"
+      - "unassigned"
+  "slice-suppressions":
+    mayDependOn:
+      - "slice-suppressions"
+      - "role-domain"
+      - "role-adapters"
+      - "unassigned"
+  "slice-unitslast":
+    mayDependOn:
+      - "slice-unitslast"
+      - "role-domain"
+      - "role-adapters"
+      - "unassigned"
+  "role-domain":
+    mayDependOn:
+      - "role-domain"
+      - "role-adapters"
+      - "unassigned"
+  "role-adapters":
+    mayDependOn:
+      - "role-domain"
+      - "role-adapters"
+      - "unassigned"
+  "unassigned":
+    anyProjectDeps: true
+  "role-cmd":
+    anyProjectDeps: true

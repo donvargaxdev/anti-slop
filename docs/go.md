@@ -94,8 +94,8 @@ Around them:
 Commands share the checking engine through its port. A context carries cancellation and
 deadlines only, always as the first parameter and never in a struct or as a value.
 
-The rules are taken from itos-container's `.golangci.yml` and its `tools/architecture`, and are
-default-deny: Go code under `internal` that no role names is refused.
+The rules are taken from itos-container's `.golangci.yml`, and are default-deny: Go code under
+`internal` that no role names is refused.
 
 - `unclassified` refuses a package under `internal` or `pkg` that is not a role below, so a new
   package needs its role before lint accepts it.
@@ -123,10 +123,11 @@ default-deny: Go code under `internal` that no role names is refused.
   reported.
 - gochecksumtype: see below.
 
-`tools/bin/architecture-check` runs the graph check, which the import prefixes of depguard
-cannot express: a domain imports no adapter, an adapter imports no other owner's adapter, a
-slice imports no other slice, only cmd imports a slice from outside the slices, test support is
-never linked into a binary, and a `//nolint` of depguard is refused.
+go-arch-lint checks the owner arrows that the import prefixes of depguard cannot express, from
+the roles declared in `anti-slop.yaml`: a slice's packages import no other slice's, and a
+package no slice owns imports no slice. `anti-slop init` writes `.anti-slop/go-arch-lint.yml`
+from the roles, so edit the roles and run init, never that file. The `suppressions` analyzer
+refuses a `//nolint` of depguard.
 
 ### Adding a package
 
@@ -137,14 +138,12 @@ the package is in the wrong role; move it, never loosen a rule.
 
 - A command: add its slice as `internal/slices/<command>/command`, using engines through their
   ports. Add it to `cmd`'s bindings and give it scenarios.
-- A new engine needs no edit to the rules. Its `domain` is measured by `tools/bin/domain-coverage`
-  from then on, held to 80%.
+- A new engine needs no edit to the depguard rules, and the `anti-slop.yaml` globs
+  (`internal/engine/*/domain/**`, `internal/engine/*/port/**`, `internal/engine/**`) already
+  name it, so `mise run coverage` holds it to 80% from then on.
 - A new adapter is a folder beside `domain` and `port`; it imports its owner's port.
-- Then add the cases the rules must accept and refuse to `tools/testdata/architecture/cases.json`:
-  `Kind` `lint` names the depguard rules that must refuse an import, `graph` the check's
-  violation, and `allow` an arrow both must accept. The check runs the pinned linter and itself
-  over each case in a module of its own, so a rule that stops matching fails there instead of
-  passing silently.
+- A new slice is declared in `anti-slop.yaml` (`anti-slop init --roles slices:<name>=internal/slices/<name>/**`),
+  and a second `anti-slop init` writes its import rules and its coverage floor.
 
 A new sealed failure set, an interface with an unexported marker method like
 `port.CheckFailure`, is annotated `//sumtype:decl` and given its problems, with their codes, in one
@@ -186,14 +185,15 @@ with each platform's paths, shell and line endings.
 
 `.github/workflows/nightly.yml` runs once a day and by hand. Nothing waits on it.
 
-- `platform`: every test, the architecture check's fixtures and the scenarios through the binary
+- `platform`: every test, the import rules (go-arch-lint, through mise) and the scenarios through the binary
   driver on Linux, macOS and Windows, Windows's scenarios in two shards (`-shard=i/n`), each
   `go test -json` kept for the report.
 - `explore`, on Linux, every step run whatever an earlier one said: the race detector;
   `tools/bin/nightly-fuzz`, each `Fuzz` target for a minute; `tools/bin/nightly-properties`, the
   packages whose tests import rapid at a thousand checks under a seed drawn and printed;
   `tools/bin/e2e-coverage`, which holds each package outside the domain, the ports and test
-  support to 80% of its statements, unit tests and scenarios together, the domain read from `architecture-check --domains`.
+  support to 80% of its statements, unit tests and scenarios together. It reads the domain from
+  the `architecture-check --domains` that `mise run coverage` replaced, so it waits for its own move (#54, part 2).
 - `mutation`, on Linux, sharded: one job per path group (`cmd` with `internal/cli`, `engine`,
   `release` and `version`; `internal/rules`; `internal/slices`), each running
   `itos-cc mutation run --all-tests --report-only <paths>` with its own 360-minute limit and its
@@ -290,26 +290,28 @@ CI's `static` and `test` jobs run these checks in order:
 - golangci-lint: the standard linters plus depguard, forbidigo, nolintlint, gosec on non-test
   code, revive's file-length limit and gochecksumtype, which refuses a type switch over a sealed set that
   leaves a kind out, a default arm not counting.
-- `tools/bin/architecture-check`, which inspects the packages against the rules above and runs
-  the fixtures that prove the rules refuse what they should.
+- `mise run lint`: golangci-lint with the anti-slop analyzers, go-arch-lint, govulncheck and the
+  prose checks, which reviewdog reports on the lines a change touches. It is the task `anti-slop
+  init` wrote; the tools it runs are pinned in `mise.toml`, with their checksums in `mise.lock`.
+  CI first sets the default branch (`git remote set-head origin --auto`) that the task compares
+  with.
+- `go-arch-lint check --arch-file .anti-slop/go-arch-lint.yml --project-path .`, through
+  `mise exec`, which fails on an import the roles in `anti-slop.yaml` do not allow, where the
+  lint task only reports it.
 - `go tool actionlint`, which checks the workflows.
-- `tools/bin/govulncheck`, which runs `go tool govulncheck -test ./...` with the toolchain
-  `go.mod` names, covering the dependencies in use, test-only ones and the standard library.
-- `go run ./tools/bin/notices -check`, which holds `THIRD_PARTY_NOTICES.md` to the modules
-  `./cmd/anti-slop` links on the platforms `.goreleaser.yaml` builds and to Go's own
-  `LICENSE`. A new dependency fails it until `go run ./tools/bin/notices` writes the file again;
-  every archive ships it.
-- `tools/bin/pinned gitleaks git --redact`, a credential scan of the commits a push or pull
-  request brings.
+- `mise run notices`, which saves the licences of the dependencies to `third_party/licenses`.
+- `mise run secrets`, a credential scan of the commits a push or pull request brings (the
+  task's gitleaks run, narrowed with `--log-opts`).
 - The unit tests of `cmd` and `internal` with `RAPID_CHECKS=1`, then the release helpers'
   tests, over example repositories.
-- `tools/bin/domain-coverage`, which requires each domain package to reach 80% statement
-  coverage from its own tests.
+- `mise run coverage`, which is `itos-cc coverage floors`: the unit tests and the scenarios
+  through the binary (`coverage.scenario_command` in `itos-cc.yaml`) together hold each package
+  of the declared roles and slices to 80% of its statements.
 - The scenarios in process, with the unit tests, and through the binary,
   `go test ./features -count=1` with `ANTI_SLOP_FEATURES_BINARY_DRIVER=1`, which builds
-  the binary Go's test cache cannot track; then `tools/bin/scenario-list`, which lists the live
-  scenarios with no itos.
-- `tools/bin/pinned itos-cc mutation run --count 10 --since <base> --seed <base> --all-tests
+  the binary Go's test cache cannot track; then `mise run scenario-list`, which lists the live
+  scenarios with no itos (a task of this repository, in `.mise.toml`).
+- `mise exec -- itos-cc mutation run --count 10 --since <base> --seed <base> --all-tests
   --fail-uncovered=lines --report-only cmd internal`, run fresh on each push. The base is the pull request's
   base or the push's before; a branch's first push has no base and runs the packages with no
   `--since` and no `--fail-uncovered`, seeded by the head. `--report-only` makes the step log a
@@ -321,9 +323,12 @@ CI's `static` and `test` jobs run these checks in order:
 Tools are pinned:
 
 - The Go toolchain is pinned in `go.mod`, and govulncheck is a `tool` dependency there.
-- `tools/bin/pinned` fetches golangci-lint, itos-cc, gitleaks, GoReleaser and git-cliff at
-  fixed versions and checks each against a pinned SHA-256, copied from its release's own
-  checksums or, for git-cliff, taken once the archive matched its release's `.sha512`.
+- `mise.toml` pins golangci-lint, go-arch-lint, govulncheck, go-licenses, itos-cc, gitleaks,
+  reviewdog and vale, with their checksums in `mise.lock`, as `anti-slop init` writes them;
+  `.github/actions/mise` installs them in CI with `mise install --locked`.
+- `tools/bin/pinned` still fetches GoReleaser and git-cliff at fixed versions and checks each
+  against a pinned SHA-256, copied from its release's own checksums or, for git-cliff, taken
+  once the archive matched its release's `.sha512`.
 - Workflow actions are pinned by digest.
 
 `docs/upgrading.md` says how to move any of these pins.

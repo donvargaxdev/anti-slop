@@ -1,0 +1,48 @@
+# Roles of the Go packages, read by the layer and coverage checks.
+# A role lists globs of package directories, written from this file's folder with
+# "/": * and ? match inside one directory name and a whole ** segment matches any
+# number of directories. A package has the first listed role that names it, and
+# the first slice that names it owns it. Nothing is guessed from a directory's
+# name: role-based rules only report until a role or a slice is declared here.
+version: 1
+go:
+  module: github.com/donvargaxdev/anti-slop
+  roles:
+    - name: domain
+      paths:
+        - internal/engine/*/domain/**
+        - internal/engine/*/port/**
+    - name: adapters
+      paths:
+        - internal/engine/**
+    - name: cmd
+      paths:
+        - cmd/**
+  slices:
+    - name: clockpoll
+      paths:
+        - internal/slices/clockpoll/**
+    - name: comments
+      paths:
+        - internal/slices/comments/**
+    - name: conditions
+      paths:
+        - internal/slices/conditions/**
+    - name: funclen
+      paths:
+        - internal/slices/funclen/**
+    - name: init
+      paths:
+        - internal/slices/init/**
+    - name: new-tools
+      paths:
+        - internal/slices/new-tools/**
+    - name: recursion
+      paths:
+        - internal/slices/recursion/**
+    - name: suppressions
+      paths:
+        - internal/slices/suppressions/**
+    - name: unitslast
+      paths:
+        - internal/slices/unitslast/**

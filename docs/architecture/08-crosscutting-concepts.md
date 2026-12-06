@@ -47,7 +47,7 @@ A build-tagged file holds only a call one OS lacks, with no mutation site.
 - **Unit tests** exercise the domain with the `porttest` fake, assert outcomes and typed
   failures, and keep what the scenarios cannot reach. Domain tests can use `pgregory.net/rapid`
   for properties.
-- Each domain reaches 80% statement coverage from its own tests (`tools/bin/domain-coverage`).
+- Each domain reaches 80% statement coverage from its own tests (`mise run coverage`, which holds each package of `itos-cc.yaml` to its floor).
 - Mutation runs fresh in CI on each push. A surviving mutant is a missing test or scenario,
   never an exception.
 
@@ -55,9 +55,9 @@ A build-tagged file holds only a call one OS lacks, with no mutation site.
 
 | Tier | Where | What runs | Why there |
 | --- | --- | --- | --- |
-| Commit | `tools/hooks/pre-commit` | gofmt over the staged Go files | a fraction of a second, no network |
-| Push | `tools/hooks/pre-push` | `go vet ./...` over the working tree | compiles every package and its tests in seconds |
-| CI, per push | `.github/workflows/ci.yml` | lint, the architecture check, vulnerability and credential scans, tests, coverage, mutation, the scenarios under both drivers; macOS and Windows run `cmd` and `internal` and the scenarios in process | what a green push means (decision 15) |
+| Commit | `.anti-slop/hooks.gitconfig` | gofmt over the staged Go files, then a credential scan of what is staged | a fraction of a second, no network |
+| Push | `.anti-slop/hooks.gitconfig` | `go vet ./...` over the working tree | compiles every package and its tests in seconds |
+| CI, per push | `.github/workflows/ci.yml` | `mise run lint`, the import rules, `mise run notices`, `mise run secrets`, tests, `mise run coverage`, mutation, the scenarios under both drivers; macOS and Windows run `cmd` and `internal` and the scenarios in process | what a green push means (decision 15) |
 | Nightly | `.github/workflows/nightly.yml` | every test and the binary driver on three systems, the race detector, fuzz, properties at a thousand checks, a coverage floor, a whole-tree mutation run | slow checks that nothing waits on; a red night opens one issue (decision 15) |
 | Release | `.github/workflows/release.yml` | the release, from a push to `main` once CI passes there | the only workflow that cuts one |
 
@@ -72,13 +72,13 @@ is fixed in the work, never by weakening the check. Tools are pinned (`docs/upgr
    its kong struct, `Query`, `Handler` and `Classify`. Use engines through their ports.
 3. Bind it in `cmd/anti-slop/main.go` and hand its classifier to the UI.
 4. Add a port to `adapters` on disk and in process if the command needs a new one.
-5. Add the cases the rules must accept and refuse to `tools/testdata/architecture/cases.json`,
-   and an entry to `MAP.md`.
+5. Declare the slice in `anti-slop.yaml` (`anti-slop init --roles slices:<command>=internal/slices/<command>/**`)
+   so init writes its import rules and its coverage floor, and add an entry to `MAP.md`.
 
 ## Recipe: moving code into a slice
 
 Move a package in the task that makes it part of a slice. Move its scenarios first, so they
 hold the move, then the code with the same bytes and exit codes. Failures are classified by
-type, never by text. Anything a second slice needs goes to an engine first. Add the fixtures
-for each rule the move touches to `tools/testdata/architecture/cases.json`, never loosening a
-rule. `docs/go.md`'s "Adding a package" has the detail.
+type, never by text. Anything a second slice needs goes to an engine first. Declare the new
+slice in `anti-slop.yaml`, never loosening a rule. `docs/go.md`'s "Adding a package" has the
+detail.

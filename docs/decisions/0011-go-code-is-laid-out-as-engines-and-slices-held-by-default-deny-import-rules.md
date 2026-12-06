@@ -22,7 +22,7 @@ itos-container's layout under default-deny rules (the migration plan, approved b
 
 ### Consequences
 
-Every new package needs a role before lint accepts it. A second command reuses a domain only through an engine's port. The rules come from itos-container's .golangci.yml and its tools/architecture check.
+Every new package needs a role before lint accepts it. A second command reuses a domain only through an engine's port. The rules come from itos-container's .golangci.yml and its architecture check (go-arch-lint through mise since #89).
 
 ## More Information
 

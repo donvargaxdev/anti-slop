@@ -68,7 +68,9 @@ for each pull request and push; `docs/init-checks/secret-scanning.md` shows the 
 
 Read the current branch's configuration and tool comments before moving a pin. Preserve verified
 checksums when upgrading the tools fetched by `tools/bin/pinned`; never update only a version
-beside stale hashes.
+beside stale hashes. The tools in `mise.toml` and `mise.lock` come from `anti-slop init`: move
+them by upgrading anti-slop and running `anti-slop init` again, never by editing those two files,
+which init refuses to replace once they differ.
 
 Go dependencies are locked in go.mod/go.sum. Use the project's gates to check module
 verification and tidy-diff, and review code and vulnerability results before an update lands.
