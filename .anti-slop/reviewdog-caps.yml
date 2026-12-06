@@ -1,0 +1,10 @@
+runner:
+  doc-caps:
+    cmd: >-
+      styles=$(mise where http:ai-tells) &&
+      link=.anti-slop/vale/ai-tells &&
+      test -d "$styles/ai-tells" &&
+      mkdir -p .anti-slop/vale &&
+      { [ "$link" -ef "$styles/ai-tells" ] || { test ! -e "$link" && test ! -L "$link" && ln -s "$styles/ai-tells" "$link"; }; } &&
+      vale --config=.vale.ini --no-global --no-exit --output=line --filter='.Name matches "^Cap[0-9]"' .
+    errorformat: ["%f:%l:%c:%m"]

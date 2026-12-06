@@ -4,6 +4,10 @@
 # number of directories. A package has the first listed role that names it, and
 # the first slice that names it owns it. Nothing is guessed from a directory's
 # name: role-based rules only report until a role or a slice is declared here.
+#
+# doc_caps maps the path of a document to the most characters it may hold, which
+# is its size in bytes for ASCII text. The lint task reports a document over its
+# cap and skips one that is absent. Edit the sizes and add or remove paths here.
 version: 1
 go:
   module: github.com/donvargaxdev/anti-slop
@@ -46,3 +50,9 @@ go:
     - name: unitslast
       paths:
         - internal/slices/unitslast/**
+doc_caps:
+  AGENTS.md: 8192
+  MAP.md: 2048
+  docs/architecture/01-introduction-and-goals.md: 2048
+  docs/architecture/02-architecture-constraints.md: 2048
+  docs/architecture/09-architecture-decisions.md: 2048

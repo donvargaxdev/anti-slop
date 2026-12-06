@@ -1,0 +1,6 @@
+extends: occurrence
+message: "is %d characters, over its cap of 8192: shorten it"
+level: error
+scope: raw
+max: 8192
+token: '(?s).'
