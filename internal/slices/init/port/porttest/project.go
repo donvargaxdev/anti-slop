@@ -23,7 +23,17 @@ type Project struct {
 	// supplies the disk adapter's merge, as it does Render, so the fake imports no adapter.
 	// When nil, an existing floors file stays as it is.
 	MergeFloors func(existing, generated []byte) ([]byte, bool, error)
+	// MergeMise merges init's mise.toml and mise.lock into the project's, which are nil when
+	// it has none, and returns the merged files and the folders of the generated sidecars to
+	// leave out. The contract suite supplies the disk adapter's merge.
+	// When nil, the files are written whole.
+	MergeMise func(existingMise, existingLock, generatedMise, generatedLock []byte) (mise, lock []byte, unlocked []string, err error)
 }
+
+const (
+	miseFile = "mise.toml"
+	lockFile = "mise.lock"
+)
 
 // floorsFile is the itos-cc.yaml init merges its coverage floors into, with the merge
 // the wiring supplies, so the fake keeps what the project set as the adapter does.
@@ -66,6 +76,10 @@ func (p *Project) Configure(ctx context.Context, stacks port.Stacks) port.Failur
 	if failure != nil {
 		return failure
 	}
+	mise, failure := p.planMise(generated)
+	if failure != nil {
+		return failure
+	}
 	targets := slices.Sorted(maps.Keys(generated))
 	dirs := directories(p.Files)
 	for _, name := range targets {
@@ -81,6 +95,7 @@ func (p *Project) Configure(ctx context.Context, stacks port.Stacks) port.Failur
 	if floors != nil {
 		p.Files[floorsFile] = floors
 	}
+	maps.Copy(p.Files, mise)
 	existing, exists := p.Files[port.LayerFile]
 	if exists && stacks.Layers != nil && generated[port.LayerFile] == nil && port.Regenerable(port.LayerFile, existing) {
 		delete(p.Files, port.LayerFile)
@@ -115,6 +130,35 @@ func (p *Project) planFloors(generated map[string][]byte, stacks port.Stacks) ([
 		return nil, nil
 	}
 	return merged, nil
+}
+
+// planMise takes the mise files out of generated, and the sidecars of the tools the project
+// pins itself, when p merges them. It returns what the files hold once init's entries are
+// in, nothing when p writes them whole.
+func (p *Project) planMise(generated map[string][]byte) (map[string][]byte, port.Failure) {
+	if p.MergeMise == nil {
+		return nil, nil
+	}
+	mise, lock := generated[miseFile], generated[lockFile]
+	delete(generated, miseFile)
+	delete(generated, lockFile)
+	for _, name := range []string{miseFile, lockFile} {
+		if directories(p.Files)[name] {
+			return nil, port.Failed{Detail: name + " already exists and is not a regular file"}
+		}
+	}
+	mergedMise, mergedLock, unlocked, err := p.MergeMise(p.Files[miseFile], p.Files[lockFile], mise, lock)
+	if err != nil {
+		return nil, port.Failed{Detail: err.Error()}
+	}
+	for name := range generated {
+		for _, folder := range unlocked {
+			if strings.HasPrefix(name, folder+"/") {
+				delete(generated, name)
+			}
+		}
+	}
+	return map[string][]byte{miseFile: bytes.Clone(mergedMise), lockFile: bytes.Clone(mergedLock)}, nil
 }
 
 func directories(files map[string][]byte) map[string]bool {

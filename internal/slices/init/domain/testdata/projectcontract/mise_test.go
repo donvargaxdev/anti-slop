@@ -1,10 +1,17 @@
 package projectcontract
 
 import (
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
+	rolesconfig "github.com/donvargaxdev/anti-slop/internal/engine/roles/config"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/port/porttest"
+	"github.com/donvargaxdev/anti-slop/internal/slices/init/project"
 )
 
 const (
@@ -136,6 +143,13 @@ func checkMiseRefusesWhatIsNotTOML(t *testing.T, open func(*testing.T, map[strin
 		"manifest": {miseFile, "[tools\nnode = \"24\"\n"},
 		"lock":     {lockFile, "not a lock\n"},
 		"no value": {miseFile, "[tools]\nnode\n"},
+		// Each of these has every line shaped like a header or a key with a value, so only a
+		// parser finds what is wrong.
+		"an unclosed string":    {miseFile, "[tools]\nnode = \"24\n"},
+		"two values":            {miseFile, "[tools]\nnode = 24 25\n"},
+		"a table twice":         {miseFile, "[tools]\nnode = \"24\"\n\n[tools]\npnpm = \"10\"\n"},
+		"a key twice":           {miseFile, "[env]\nA = \"1\"\nA = \"2\"\n"},
+		"a lock with a bad key": {lockFile, "lockfile_version = 3\n\n[[tools.node]]\nversion = \n"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			p := open(t, map[string][]byte{"fixture.go": nil, tc.file: []byte(tc.contents)})
@@ -144,5 +158,105 @@ func checkMiseRefusesWhatIsNotTOML(t *testing.T, open func(*testing.T, map[strin
 			assertConfigurationFailure(t, failure, tc.file+" cannot be parsed as TOML")
 			assertSnapshot(t, p, before)
 		})
+	}
+}
+
+// checkMiseReadsAStringThatEndsInAQuote holds an adapter to reading a multi-line string whose
+// last character is a quote, which ends at the last three quotes of the four, so that the
+// project's table after it stays the project's.
+func checkMiseReadsAStringThatEndsInAQuote(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	own := "[tasks.build]\ndepends = [\"\"\"a\"\"\"\", \"b\"]\n\n[tasks.lint]\nrun = \"echo project lint\"\n"
+	p := open(t, map[string][]byte{"fixture.go": nil, miseFile: []byte(own)})
+	got := configureGo(t, p)
+	for _, kept := range []string{"[tasks.build]\ndepends = [\"\"\"a\"\"\"\", \"b\"]\n", "run = \"echo project lint\""} {
+		if !strings.Contains(got[miseFile], kept) {
+			t.Errorf("the project's %q is gone from\n%s", kept, got[miseFile])
+		}
+	}
+	if strings.Count(got[miseFile], "[tasks.lint]") != 1 {
+		t.Errorf("init wrote a second lint task:\n%s", got[miseFile])
+	}
+}
+
+// checkMiseRefusesATableAndAString holds an adapter to refusing a project whose key init
+// would write as a table beside the project's own value for it, and to writing nothing.
+func checkMiseRefusesATableAndAString(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	p := open(t, map[string][]byte{"fixture.go": nil, miseFile: []byte("[[tasks]]\nlint = \"echo project lint\"\n")})
+	before := p.snapshot()
+	assertConfigurationFailure(t, p.Configure(t.Context(), port.Stacks{Go: true}), "cannot be parsed as TOML")
+	assertSnapshot(t, p, before)
+}
+
+// checkMiseRefusesADirectory holds an adapter to refusing a mise.toml that is not a file.
+func checkMiseRefusesADirectory(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	p := open(t, map[string][]byte{"fixture.go": nil, miseFile + "/inside": []byte("x")})
+	before := p.snapshot()
+	assertConfigurationFailure(t, p.Configure(t.Context(), port.Stacks{Go: true}), miseFile)
+	assertSnapshot(t, p, before)
+}
+
+// fakeMiseFixture is the fake with its mise merge wired, which the contract holds to the
+// disk adapter's. The merge is the disk adapter's, run on a scratch project, so that the fake
+// imports no adapter. The hook is set by name, as it is the fake's own field.
+func fakeMiseFixture(t *testing.T, sources map[string][]byte) fixture {
+	t.Helper()
+	opened := fakeFixture(t, sources)
+	fake := opened.Project.(*porttest.Project)
+	if hook := reflect.ValueOf(fake).Elem().FieldByName("MergeMise"); hook.IsValid() {
+		hook.Set(reflect.ValueOf(mergeOnDisk(t)))
+	}
+	return opened
+}
+
+// mergeOnDisk merges init's mise files into the project's by running the disk adapter over
+// a scratch Go project that holds them.
+func mergeOnDisk(t *testing.T) func(existingMise, existingLock, generatedMise, generatedLock []byte) ([]byte, []byte, []string, error) {
+	return func(existingMise, existingLock, _, _ []byte) ([]byte, []byte, []string, error) {
+		root := t.TempDir()
+		files := map[string][]byte{"fixture.go": []byte("package fixture\n"), miseFile: existingMise, lockFile: existingLock}
+		for name, data := range files {
+			if data == nil {
+				continue
+			}
+			if err := os.WriteFile(filepath.Join(root, name), data, 0o600); err != nil {
+				return nil, nil, nil, err
+			}
+		}
+		t.Chdir(root)
+		if failure := (project.Disk{Roles: rolesconfig.Store{}}).Configure(t.Context(), port.Stacks{Go: true}); failure != nil {
+			var failed port.Failed
+			if errors.As(failure, &failed) {
+				return nil, nil, nil, errors.New(failed.Detail)
+			}
+			return nil, nil, nil, failure
+		}
+		mise, err := os.ReadFile(filepath.Join(root, miseFile))
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		lock, err := os.ReadFile(filepath.Join(root, lockFile))
+		return mise, lock, nil, err
+	}
+}
+
+// checkMiseKeepsValuesOfEveryShape holds an adapter to keeping the project's empty and
+// nested values, arrays of tables, and values of every type in mise.toml and mise.lock.
+func checkMiseKeepsValuesOfEveryShape(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	own := "empty = {}\nnone = []\nlist = [1, 2]\n\n[env]\nA = \"1\"\nB = 2\nC = true\nD = 1.5\n\n" +
+		"[tasks.test.env]\nX = \"y\"\n\n[tasks.empty]\n"
+	lock := "lockfile_version = 3\n\n[[tools.node]]\nversion = \"24.1.0\"\n\n[[tools.node]]\nversion = \"22.1.0\"\n\n[tools.other]\nlist = [\"a\"]\n"
+	p := open(t, map[string][]byte{"fixture.go": nil, miseFile: []byte(own), lockFile: []byte(lock)})
+	got := configureGo(t, p)
+	for _, kept := range []string{"empty = {}", "none = []", "list = [1, 2]", "B = 2", "C = true", "D = 1.5", "[tasks.test.env]", "[tasks.empty]"} {
+		if !strings.Contains(got[miseFile], kept) {
+			t.Errorf("the project's %q is gone from\n%s", kept, got[miseFile])
+		}
+	}
+	if !strings.Contains(got[lockFile], "[[tools.node]]\nversion = \"24.1.0\"\n\n[[tools.node]]\nversion = \"22.1.0\"\n") {
+		t.Errorf("the project's lock entries were changed:\n%s", got[lockFile])
 	}
 }

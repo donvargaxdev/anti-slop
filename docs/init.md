@@ -75,8 +75,8 @@ and the message says what to change. `.custom-gcl.yml` is merged the same way.
 
 ## An existing mise configuration
 
-A project's own `mise.toml` is merged into, never refused, so long as it parses as TOML. Init refuses,
-exit 82, a file that does not, and a file that sets one of its tables with a dotted or inline key
+A project's own `mise.toml` and `mise.lock` are merged into, never refused, so long as they parse as TOML. Init refuses,
+exit 82 and writing nothing, a file that does not, and a file that sets one of its tables with a dotted or inline key
 (`tools.node = "24"`, `tasks = { ... }`); the message says what to change.
 
 - **Marked entries:** each entry init writes has a comment above it that names anti-slop init: `min_version`,
@@ -98,6 +98,12 @@ exit 82, a file that does not, and a file that sets one of its tables with a dot
   entry and no `.mise/locks/` sidecar; run `mise lock` to lock it.
 - **Formatting:** the files are read and written as lines, so comments, order and blank lines stay. A
   file that needs no entry is not rewritten.
+- **Checked by a parser:** no Go library edits TOML and keeps its comments, so the merge edits text. A TOML
+  parser (`github.com/pelletier/go-toml/v2`) checks it twice. It reads the project's `mise.toml` and
+  `mise.lock` before the merge, and exit 82 refuses one that does not parse. It reads the merged file
+  before init writes it, and exit 82 refuses a merge whose result does not parse, or that has lost or
+  changed a key the project had outside the entries init owns, such as a `[[tasks]]` array of the project's
+  that init's `[tasks.lint]` table would collide with. Either refusal writes nothing.
 
 ## Local lint and pre-commit
 

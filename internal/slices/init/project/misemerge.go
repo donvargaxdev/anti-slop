@@ -46,16 +46,19 @@ func markOwned(generated string) string {
 // in place while it still has init's marker. The lock follows the manifest: it keeps the
 // entries of the tools the project pins, and replaces those of the tools init pins.
 func MergeMise(existingMise, existingLock, generatedMise, generatedLock []byte) (MiseMerge, error) {
+	haveMise, err := existingKeys(miseFile, existingMise)
+	if err != nil {
+		return MiseMerge{}, err
+	}
+	haveLock, err := existingKeys(lockFile, existingLock)
+	if err != nil {
+		return MiseMerge{}, err
+	}
 	merge := miseMerger{have: parseTOML(string(existingMise))}
-	if err := merge.have.check(miseFile); err != nil {
-		return MiseMerge{}, err
-	}
 	miseBefore := merge.have.String()
-	heldLock := parseTOML(string(existingLock))
-	if err := heldLock.check(lockFile); err != nil {
-		return MiseMerge{}, err
-	}
-	lockBefore := heldLock.String()
+	lockBefore := parseTOML(string(existingLock)).String()
+	ownedBefore := ownedPaths(merge.have)
+	lockOwned := toolPaths(merge.owned())
 	want := parseTOML(string(generatedMise))
 	for _, table := range want.tables {
 		if err := merge.table(table); err != nil {
@@ -65,6 +68,12 @@ func MergeMise(existingMise, existingLock, generatedMise, generatedLock []byte) 
 	merge.drop(want)
 	lock, unlocked := mergeLock(string(existingLock), string(generatedLock), merge.owned(), merge.dropped)
 	mise := merge.have.String()
+	if err := verifyMerged(miseFile, haveMise, mise, ownedBefore); err != nil {
+		return MiseMerge{}, err
+	}
+	if err := verifyMerged(lockFile, haveLock, lock, lockOwned); err != nil {
+		return MiseMerge{}, err
+	}
 	return MiseMerge{
 		Mise: []byte(mise), Lock: []byte(lock), MiseChanged: mise != miseBefore, LockChanged: lock != lockBefore,
 		Notes: merge.notes, Unlocked: unlocked,
@@ -263,6 +272,15 @@ func (d *tomlDoc) removeTable(i int) {
 	previous := d.tables[i-1]
 	previous.tail = append(previous.tail, removed.head[:markerAt(removed.head)]...)
 	d.tables = slices.Delete(d.tables, i, i+1)
+}
+
+// toolPaths are the key paths of the lock entries of tools, which init may replace.
+func toolPaths(tools []string) [][]string {
+	paths := make([][]string, len(tools))
+	for i, tool := range tools {
+		paths[i] = []string{"tools", tool}
+	}
+	return paths
 }
 
 func toolOf(table *tomlTable) string {

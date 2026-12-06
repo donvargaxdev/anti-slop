@@ -1,7 +1,6 @@
 package project
 
 import (
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -81,8 +80,11 @@ func (s *tomlScan) insideMultiline(text string, i int) int {
 		return i + 2
 	}
 	if strings.HasPrefix(text[i:], s.multi) {
+		// A run of up to five quotes ends the string: the last three close it, and the
+		// one or two before them belong to the string.
+		run := len(text[i:]) - len(strings.TrimLeft(text[i:], s.multi[:1]))
 		s.multi = ""
-		return i + 3
+		return i + min(run, 5)
 	}
 	return i + 1
 }
@@ -326,33 +328,4 @@ func (t *tomlTable) body() string {
 		out = append(out, item.key+"="+item.value())
 	}
 	return strings.Join(out, "\n")
-}
-
-// check is an error naming the first line that is neither a key with a value nor a
-// well-formed table header, so that a merge never writes into a file that is not TOML.
-func (d *tomlDoc) check(name string) error {
-	for _, table := range d.tables {
-		if table.header != "" && !headerClosed(table.header) {
-			return fmt.Errorf("%s cannot be parsed as TOML: %q is not a table header. Fix the file, then run init again", name, table.header)
-		}
-		for _, item := range table.items {
-			_, rest := tomlKey(item.lines[0])
-			if !strings.HasPrefix(strings.TrimSpace(rest), "=") {
-				return fmt.Errorf("%s cannot be parsed as TOML: %q is not a key with a value. Fix the file, then run init again", name, item.lines[0])
-			}
-		}
-	}
-	return nil
-}
-
-func headerClosed(header string) bool {
-	name := strings.TrimSpace(header)
-	double := strings.HasPrefix(name, "[[")
-	name = strings.TrimPrefix(strings.TrimPrefix(name, "["), "[")
-	_, rest := tomlKey(name)
-	rest = strings.TrimSpace(rest)
-	if double {
-		return strings.HasPrefix(rest, "]]")
-	}
-	return strings.HasPrefix(rest, "]")
 }

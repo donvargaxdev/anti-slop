@@ -124,10 +124,21 @@ func TestProjectContract(t *testing.T) {
 }
 
 func TestProjectContractMergesMise(t *testing.T) {
-	t.Run("the project's own entries", func(t *testing.T) { checkMiseMergesTheProjectsEntries(t, diskFixture) })
-	t.Run("what init no longer writes", func(t *testing.T) { checkMiseDropsWhatInitNoLongerWrites(t, diskFixture) })
-	t.Run("an entry whose marker is gone", func(t *testing.T) { checkMiseKeepsAnEntryWithoutItsMarker(t, diskFixture) })
-	t.Run("what is not TOML", func(t *testing.T) { checkMiseRefusesWhatIsNotTOML(t, diskFixture) })
+	for name, open := range map[string]func(*testing.T, map[string][]byte) fixture{
+		"disk": diskFixture,
+		"fake": fakeMiseFixture,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Run("the project's own entries", func(t *testing.T) { checkMiseMergesTheProjectsEntries(t, open) })
+			t.Run("what init no longer writes", func(t *testing.T) { checkMiseDropsWhatInitNoLongerWrites(t, open) })
+			t.Run("an entry whose marker is gone", func(t *testing.T) { checkMiseKeepsAnEntryWithoutItsMarker(t, open) })
+			t.Run("what is not TOML", func(t *testing.T) { checkMiseRefusesWhatIsNotTOML(t, open) })
+			t.Run("values of every shape", func(t *testing.T) { checkMiseKeepsValuesOfEveryShape(t, open) })
+			t.Run("a string that ends in a quote", func(t *testing.T) { checkMiseReadsAStringThatEndsInAQuote(t, open) })
+			t.Run("a key that would be a table and a string", func(t *testing.T) { checkMiseRefusesATableAndAString(t, open) })
+			t.Run("a directory in place of a file", func(t *testing.T) { checkMiseRefusesADirectory(t, open) })
+		})
+	}
 }
 
 func TestProjectContractSharedConfiguration(t *testing.T) {
