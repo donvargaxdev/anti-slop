@@ -116,6 +116,9 @@ func TestProjectContract(t *testing.T) {
 			t.Run("floors merge into the project's file", func(t *testing.T) { checkFloorsMergeIntoTheProjectsFile(t, open) })
 			t.Run("floors follow the go.mod", func(t *testing.T) { checkFloorsFollowTheGoMod(t, open) })
 			t.Run("floors drop with the roles", func(t *testing.T) { checkFloorsDropWithTheRoles(t, open) })
+			t.Run("a file with init's header is replaced", func(t *testing.T) { checkHeaderedFilesAreReplaced(t, open) })
+			t.Run("a file with no header is refused", func(t *testing.T) { checkHeaderlessFilesAreRefused(t, open) })
+			t.Run("files that hold no comment follow go.mod", func(t *testing.T) { checkCompanionsFollowTheirHeader(t, open) })
 		})
 	}
 }
@@ -567,4 +570,77 @@ func checkForeignPolicy(t *testing.T, open func(*testing.T, map[string][]byte) f
 	if got := p.snapshot().files[policyFile]; got != owned {
 		t.Errorf("init changed a policy it did not write to %q", got)
 	}
+}
+
+const (
+	configHeader = "# Written by anti-slop init. Delete this line to make the file yours.\n"
+	refusal      = "A file from a release before headers can be deleted so init writes it again."
+)
+
+func checkHeaderedFilesAreReplaced(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	stacks := port.Stacks{Go: true}
+	generated := project.ConfigurationWithoutNPMLock(stacks)
+	for _, name := range []string{".reviewdog.yml", ".anti-slop/.gitignore", ".anti-slop/go/plugin.go", ".anti-slop/go/go.mod"} {
+		t.Run(name, func(t *testing.T) {
+			first, _, _ := strings.Cut(string(generated[name]), "\n")
+			if !strings.Contains(first, "anti-slop init") {
+				t.Fatalf("%s starts with %q, which does not name init", name, first)
+			}
+			p := open(t, map[string][]byte{"fixture.go": nil, name: []byte(first + "\nan older release\n")})
+			if failure := p.Configure(t.Context(), stacks); failure != nil {
+				t.Fatalf("configuring beside an older %s that has init's header: %v", name, failure)
+			}
+			if got := p.snapshot().files[name]; got != string(generated[name]) {
+				t.Errorf("%s = %q, want the generated file", name, got)
+			}
+		})
+	}
+}
+
+func checkHeaderlessFilesAreRefused(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	for _, name := range []string{".reviewdog.yml", ".anti-slop/.gitignore", ".anti-slop/go/plugin.go"} {
+		t.Run(name, func(t *testing.T) {
+			owned := "an older release's file, or the project's own\n"
+			p := open(t, map[string][]byte{"fixture.go": nil, name: []byte(owned)})
+			before := p.snapshot()
+			failure := p.Configure(t.Context(), port.Stacks{Go: true})
+			assertConfigurationFailure(t, failure, name+" already exists")
+			assertConfigurationFailure(t, failure, refusal)
+			assertSnapshot(t, p, before)
+		})
+	}
+}
+
+func checkCompanionsFollowTheirHeader(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	stacks := port.Stacks{Go: true}
+	generated := project.ConfigurationWithoutNPMLock(stacks)
+	const module, sum, licence = ".anti-slop/go/go.mod", ".anti-slop/go/go.sum", ".anti-slop/go/LICENSE"
+	t.Run("beside a go.mod that has the header", func(t *testing.T) {
+		if _, onDisk := open(t, nil).Project.(project.Disk); !onDisk {
+			t.Skip("the fake does not model the files that follow go.mod's header")
+		}
+		p := open(t, map[string][]byte{"fixture.go": nil, module: generated[module], sum: []byte("an older release\n"), licence: []byte("an older release\n")})
+		if failure := p.Configure(t.Context(), stacks); failure != nil {
+			t.Fatalf("configuring beside an older checksum file: %v", failure)
+		}
+		files := p.snapshot().files
+		if files[sum] != string(generated[sum]) || files[licence] != string(generated[licence]) {
+			t.Errorf("go.sum = %q and LICENSE = %q, want the generated files", files[sum], files[licence])
+		}
+	})
+	t.Run("with no go.mod", func(t *testing.T) {
+		p := open(t, map[string][]byte{"fixture.go": nil, sum: []byte("the project's\n")})
+		before := p.snapshot()
+		assertConfigurationFailure(t, p.Configure(t.Context(), stacks), sum+" already exists")
+		assertSnapshot(t, p, before)
+	})
+	t.Run("beside a go.mod the project took", func(t *testing.T) {
+		p := open(t, map[string][]byte{"fixture.go": nil, module: []byte("module mine\n"), sum: []byte("an older release\n")})
+		before := p.snapshot()
+		assertConfigurationFailure(t, p.Configure(t.Context(), stacks), module+" already exists")
+		assertSnapshot(t, p, before)
+	})
 }
