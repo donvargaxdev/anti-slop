@@ -41,6 +41,7 @@ linters:
     rules:
       - path-except: '_test\.go$'
         linters: [forbidigo]
+        text: time\.Sleep
       - path: '_test\.go$'
         linters: [funlen]
 # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.

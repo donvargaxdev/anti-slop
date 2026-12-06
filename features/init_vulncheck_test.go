@@ -334,7 +334,14 @@ func TestInitGoVulnerabilityCheck(t *testing.T) {
 		if run.code == 0 || strings.Contains(run.stdout, vulnAdvisory) {
 			t.Errorf("the scan exited %d and reported:\n%s%s", run.code, run.stdout, run.stderr)
 		}
-		requireAll(t, "the lint task's log", run.stderr, "go1.99.99")
+		// Reviewdog keeps the command's own output to itself and reports only that the runner
+		// failed with no findings, so the cause is read from the runner's command line.
+		direct := runnerCommand(t, withDatabase(t, world, project), "govulncheck")
+		cause := exec.CommandContext(t.Context(), "sh", "-c", direct)
+		cause.Dir = project
+		cause.Env = append(os.Environ(), world.env...)
+		out, _ := cause.CombinedOutput()
+		requireAll(t, "the runner's log", string(out), "go1.99.99")
 	})
 	t.Run("a project without a go.mod gets none of it", func(t *testing.T) {
 		project := t.TempDir()

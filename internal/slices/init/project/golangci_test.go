@@ -65,7 +65,7 @@ func TestGolangciMergeAddsInitsEntriesToAnAbsentSection(t *testing.T) {
 				t.Fatal(failure)
 			}
 			merged := readFile(t, dir, ".golangci.yml")
-			for _, want := range []string{"anti-slop", "usetesting", `pattern: ^time\.Sleep$`, "path-except", "max-same-issues: 0", "default"} {
+			for _, want := range []string{"anti-slop", "usetesting", `pattern: ^time\.Sleep$`, "path-except", `text: time\.Sleep`, "max-same-issues: 0", "default"} {
 				if want == "default" {
 					if strings.Contains(merged, "default:") {
 						t.Errorf("init set linters.default:\n%s", merged)
@@ -112,7 +112,7 @@ linters:
 			t.Errorf("the project's %q is gone:\n%s", kept, merged)
 		}
 	}
-	for _, once := range []string{"- funlen", "time\\.Sleep", "path: '_test"} {
+	for _, once := range []string{"- funlen", "^time\\.Sleep$", "path: '_test"} {
 		if n := strings.Count(merged, once); n != 1 {
 			t.Errorf("%q appears %d times:\n%s", once, n, merged)
 		}
