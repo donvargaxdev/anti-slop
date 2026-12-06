@@ -155,7 +155,7 @@ Feature: Initialize lint configuration
 
   # A project that ran init with one release runs it again after upgrading: a file that still
   # begins with init's header is init's own, and a later init replaces it.
-  @wip @init @ID-INIT-18
+  @init @ID-INIT-18
   Scenario: Replace a file that still begins with init's header
     Given the file "fixture.go" contains "package fixture"
     And the file ".reviewdog.yml" holds:
@@ -166,7 +166,7 @@ Feature: Initialize lint configuration
     When anti-slop runs with "init"
     Then it exits with code 0
 
-  @wip @init @ID-INIT-19
+  @init @ID-INIT-19
   Scenario: Refuse a file with no header and say how to have init write it again
     Given the file "fixture.go" contains "package fixture"
     And the file ".reviewdog.yml" contains "runner: {}"

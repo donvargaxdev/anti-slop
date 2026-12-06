@@ -1,3 +1,4 @@
+# Written by anti-slop init from the doc_caps in anti-slop.yaml. Edit them there.
 extends: occurrence
 message: "is %d characters, over its cap of 2048: shorten it"
 level: error

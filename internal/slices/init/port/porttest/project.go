@@ -74,7 +74,7 @@ func (p *Project) Configure(ctx context.Context, stacks port.Stacks) port.Failur
 		}
 	}
 	for name, data := range generated {
-		if existing, exists := p.Files[name]; !exists || port.Regenerable(name, existing) {
+		if existing, exists := p.Files[name]; !exists || p.initWrote(name, existing) {
 			p.Files[name] = bytes.Clone(data)
 		}
 	}
@@ -136,8 +136,8 @@ func (p *Project) checkTarget(name string, generated []byte, dirs map[string]boo
 		}
 	}
 	existing, exists := p.Files[name]
-	if dirs[name] || (exists && !bytes.Equal(existing, generated) && !port.Regenerable(name, existing)) {
-		return port.Failed{Detail: name + " already exists and differs from the generated file"}
+	if dirs[name] || (exists && !bytes.Equal(existing, generated) && !p.initWrote(name, existing)) {
+		return port.Failed{Detail: name + " already exists and differs from the generated file. A file from a release before headers can be deleted so init writes it again."}
 	}
 	return nil
 }
@@ -167,4 +167,13 @@ func (p *Project) RoleStore() rolesport.Store {
 		p.Roles = &rolestest.Store{}
 	}
 	return p.Roles
+}
+
+// initWrote is whether existing, the contents of the file called name, is one init wrote
+// and the project has not taken: it still has init's header. The fake does not model the
+// files that hold no comment and follow another file's header, as go.sum follows go.mod:
+// it refuses them whenever they differ, which the disk adapter does only for a go.mod
+// that has lost its header.
+func (p *Project) initWrote(name string, existing []byte) bool {
+	return port.Regenerable(name, existing)
 }

@@ -204,7 +204,7 @@ type configurationRoot interface {
 
 func save(ctx context.Context, root configurationRoot, generated files) error {
 	targets := slices.Sorted(maps.Keys(generated))
-	var missing []string
+	actions := make(map[string]change)
 	for _, name := range targets {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -212,23 +212,77 @@ func save(ctx context.Context, root configurationRoot, generated files) error {
 		if err := checkParents(root, name); err != nil {
 			return err
 		}
-		present, err := identical(root, name, generated[name])
+		action, err := planWhole(root, name, generated[name])
 		if err != nil {
 			return err
 		}
-		if !present {
-			missing = append(missing, name)
-		}
+		actions[name] = action
 	}
-	for _, name := range missing {
+	for _, name := range targets {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if err := publish(root, name, generated[name]); err != nil {
-			return err
+		switch actions[name] {
+		case create:
+			if err := publish(root, name, generated[name]); err != nil {
+				return err
+			}
+		case replace:
+			if err := overwrite(root, name, generated[name]); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
+}
+
+// refusal is the sentence a refusal of a file init writes whole ends with. A file from a
+// release before init wrote headers has none, so the project cannot tell it from an edit.
+const refusal = "A file from a release before headers can be deleted so init writes it again."
+
+// planWhole is what writing the file called name, which init writes whole as data, has to
+// do: create it, replace the one init wrote earlier, or keep an identical one. A file that
+// differs and is not init's is refused.
+func planWhole(root configurationRoot, name string, data []byte) (change, error) {
+	info, err := root.Lstat(name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return create, nil
+	}
+	if err != nil {
+		return keep, err
+	}
+	if info.Mode().IsRegular() {
+		existing, err := root.ReadFile(name)
+		if err != nil {
+			return keep, err
+		}
+		switch {
+		case bytes.Equal(existing, data):
+			return keep, nil
+		case initWrote(root, name, existing):
+			return replace, nil
+		}
+	}
+	return keep, fmt.Errorf("%s already exists and differs from the generated file. %s", name, refusal)
+}
+
+// initWrote is whether existing, the contents of the file called name, is one init wrote
+// and the project has not taken: it still begins with init's header, or it can hold no
+// header and follows the header of the file init writes with it.
+func initWrote(root configurationRoot, name string, existing []byte) bool {
+	if port.Regenerable(name, existing) {
+		return true
+	}
+	leader, follows := companions[name]
+	if !follows {
+		return false
+	}
+	info, err := root.Lstat(leader)
+	if err != nil || !info.Mode().IsRegular() {
+		return false
+	}
+	head, err := root.ReadFile(leader)
+	return err == nil && port.Regenerable(leader, head)
 }
 
 func checkParents(root configurationRoot, name string) error {
@@ -334,7 +388,7 @@ func plan(root configurationRoot, name string, p policy) (change, error) {
 	case p.data == nil, bytes.Equal(existing, p.data):
 		return keep, nil
 	case !ours:
-		return keep, fmt.Errorf("%s already exists and differs from the generated file", name)
+		return keep, fmt.Errorf("%s already exists and differs from the generated file. %s", name, refusal)
 	}
 	return replace, nil
 }
