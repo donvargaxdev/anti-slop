@@ -91,7 +91,6 @@ linters:
             - "**/pkg/**"
             - "!**/internal/cli/**"
             - "!**/internal/version/**"
-            - "!**/internal/release/**"
             - "!**/internal/rules/**"
             - "!**/internal/slices/*/*/**"
             - "!**/internal/engine/*/*/**"
@@ -308,25 +307,6 @@ linters:
             - "$gostd"
             - "github.com/donvargaxdev/anti-slop/internal/version$"
             - "github.com/donvargaxdev/anti-slop/internal/version/"
-        release:
-          list-mode: strict
-          files:
-            - "**/internal/release/**"
-            - "!$test"
-            - "!**/internal/release/releasetest/**"
-          allow:
-            - "$gostd"
-            - "github.com/donvargaxdev/anti-slop/internal/release$"
-        release-tests:
-          list-mode: strict
-          files:
-            - "**/internal/release/*_test.go"
-            - "**/internal/release/**/*_test.go"
-            - "**/internal/release/releasetest/**"
-          allow:
-            - "$gostd"
-            - "github.com/donvargaxdev/anti-slop/internal/release$"
-            - "github.com/donvargaxdev/anti-slop/internal/release/releasetest"
         # kong is the UI's, harvested from itos-template's kong rule: here the
         # UI is cmd, internal/cli and each slice's command package.
         kong:

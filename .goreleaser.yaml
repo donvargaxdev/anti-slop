@@ -1,7 +1,7 @@
-# GoReleaser (https://goreleaser.com), run by tools/bin/pinned at the version pinned there: the
+# GoReleaser (https://goreleaser.com), run through mise at the version mise.local.toml pins: the
 # one way a release is built (T-5). The release workflow (.github/workflows/release.yml) runs
 # `goreleaser release` at the tag it computed, which publishes a draft;
-# `tools/bin/pinned goreleaser release --snapshot --clean` builds the same archives locally and
+# `mise exec -- goreleaser release --snapshot --clean` builds the same archives locally and
 # publishes nothing. Harvested from itos's .goreleaser.yaml (its T-069), less its config schema.
 #
 # What it publishes: for linux and darwin on amd64 and arm64 and windows on amd64, as itos builds,
@@ -81,7 +81,7 @@ checksum:
   name_template: checksums.txt
   algorithm: sha256
 
-# The notes are tools/bin/release-notes', set by the workflow once the archives are attested.
+# The notes are git-cliff's, from cliff.toml, set by the workflow once the archives are attested.
 changelog:
   disable: true
 
