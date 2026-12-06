@@ -15,7 +15,21 @@ body = """
 {%- if last -%}{%- set_global since = last -%}{%- endif -%}
 {%- set feats = commits | filter(attribute="group", value="<!-- 00 -->Features") | length -%}
 {%- set fixes = commits | filter(attribute="group", value="<!-- 01 -->Fixes") | length -%}
-{%- set breaking = commits | filter(attribute="breaking", value=true) | length -%}
+{%- set_global breaking = 0 -%}
+{%- for commit in commits -%}
+{%- if commit.breaking -%}
+{%- set_global breaking = breaking + 1 -%}
+{%- elif not commit.conventional -%}
+{#- git-cliff parses footers only of a conventional commit; a free-form commit's last paragraph is read here. -#}
+{%- set_global found = false -%}
+{%- for line in commit.message | split(pat="\n\n") | last | split(pat="\n") -%}
+{%- if line is matching("^BREAKING[ -]CHANGE: ") and not found -%}
+{%- set_global found = true -%}
+{%- set_global breaking = breaking + 1 -%}
+{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+{%- endfor -%}
 # anti-slop {{ number }}
 
 Cut by CI from the {{ commits | length }} commit(s) since {{ since }}: {{ feats }} feat(s), {{ fixes }} fix(es) and {{ breaking }} breaking change(s), where a breaking change makes a major release (a minor before 1.0), a feat a minor one and a fix a patch.{% if last %} Every change: https://github.com/{{ repository }}/compare/{{ last }}...v{{ number }}{% endif %}
@@ -40,6 +54,30 @@ Cut by CI from the {{ commits | length }} commit(s) since {{ since }}: {{ feats 
 {%- if footer.token == "Upgrading" and not footer.breaking and footer.value | trim | trim_end_matches(pat=".") | lower != "none" %}
 {%- set_global asked = true %}
 - `{{ commit.id | truncate(length=7, end="") }}` `{{ commit.message | split(pat="\n") | first | trim }}`: {{ footer.value | trim | replace(from="\n", to=" ") }}
+{%- endif %}
+{%- endfor %}
+{%- elif not commit.conventional %}
+{#- A free-form commit has no parsed footers: read its last paragraph, a footer running to the next "Token: " line. -#}
+{%- set lines = commit.message | split(pat="\n\n") | last | split(pat="\n") %}
+{%- for line in lines %}
+{%- set start = loop.index0 %}
+{%- set breaks = line is matching("^BREAKING[ -]CHANGE: ") %}
+{%- if breaks or line is matching("^Upgrading: ") %}
+{%- set_global text = line | split(pat=": ") | slice(start=1) | join(sep=": ") %}
+{%- set_global stopped = false %}
+{%- for more in lines %}
+{%- if loop.index0 > start and not stopped %}
+{%- if more is matching("^([A-Z][A-Za-z-]*|BREAKING CHANGE): ") %}
+{%- set_global stopped = true %}
+{%- else %}
+{%- set_global text = text ~ " " ~ more %}
+{%- endif %}
+{%- endif %}
+{%- endfor %}
+{%- if breaks or text | trim | trim_end_matches(pat=".") | lower != "none" %}
+{%- set_global asked = true %}
+- {% if breaks %}Breaking, {% endif %}`{{ commit.id | truncate(length=7, end="") }}` `{{ commit.message | split(pat="\n") | first | trim }}`: {{ text | trim | replace(from="\n", to=" ") }}
+{%- endif %}
 {%- endif %}
 {%- endfor %}
 {%- endif %}
