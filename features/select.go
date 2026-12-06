@@ -149,7 +149,7 @@ var idTag = regexp.MustCompile(`^@(ID-[A-Z]+-\d+)$`)
 // List lists the live scenarios of the feature files under dir, in file and
 // then reading order, with no itos: a scenario with a @wip tag is not live,
 // and a scenario with no @ID-... tag is an error, since nothing could name
-// it. tools/bin/scenario-list prints it.
+// it. The scenario-list mise task prints it.
 func List(dir string) ([]Listed, error) {
 	files, err := filepath.Glob(filepath.Join(dir, "*.feature"))
 	if err != nil {

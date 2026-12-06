@@ -10,11 +10,11 @@ import (
 
 var scenarioListOutput = flag.String("scenario-list-output", "", "write the live scenarios, one ID, file and driver set per tab-separated line, to this file")
 
-// TestScenarioList is the entry point of tools/bin/scenario-list: it lists
+// TestScenarioList is the entry point of the scenario-list mise task: it lists
 // the live scenarios with no itos, and runs no step.
 func TestScenarioList(t *testing.T) {
 	if *scenarioListOutput == "" {
-		t.Skip("invoked only by tools/bin/scenario-list")
+		t.Skip("invoked only by the scenario-list mise task")
 	}
 	listed, err := List(".")
 	if err != nil {

@@ -1,6 +1,64 @@
 lockfile_version = 3
 
 
+[[tools."github:reviewdog/reviewdog"]]
+version = "0.21.0"
+backend = "github:reviewdog/reviewdog"
+specifiers = ["0.21.0"]
+
+[tools."github:reviewdog/reviewdog"."platforms.linux-x64"]
+checksum = "sha256:ad5ce7d5ffa52aaa7ec8710a8fa764181b6cecaab843cc791e1cce1680381569"
+url = "https://github.com/reviewdog/reviewdog/releases/download/v0.21.0/reviewdog_0.21.0_Linux_x86_64.tar.gz"
+
+[tools."github:reviewdog/reviewdog"."platforms.linux-arm64"]
+checksum = "sha256:b6aff657b39e9267a258e8fa66d616f7221aec5975d0251dac76043bad0fa177"
+url = "https://github.com/reviewdog/reviewdog/releases/download/v0.21.0/reviewdog_0.21.0_Linux_arm64.tar.gz"
+
+[tools."github:reviewdog/reviewdog"."platforms.macos-x64"]
+checksum = "sha256:9baadb110c87f22c55688cf4a966acce3006c7a4a962732d6c8b45234c454c6e"
+url = "https://github.com/reviewdog/reviewdog/releases/download/v0.21.0/reviewdog_0.21.0_Darwin_x86_64.tar.gz"
+
+[tools."github:reviewdog/reviewdog"."platforms.macos-arm64"]
+checksum = "sha256:c28def83af6c5aa8728d6d18160546afd3e5a219117715a2c6c023bd16f14d10"
+url = "https://github.com/reviewdog/reviewdog/releases/download/v0.21.0/reviewdog_0.21.0_Darwin_arm64.tar.gz"
+
+[tools."github:reviewdog/reviewdog"."platforms.windows-x64"]
+checksum = "sha256:97c733e492dec1fd83b9342c25a384d5ab6ebfa72b6978346e9a436cad1853f6"
+url = "https://github.com/reviewdog/reviewdog/releases/download/v0.21.0/reviewdog_0.21.0_Windows_x86_64.tar.gz"
+
+[tools."github:reviewdog/reviewdog"."platforms.windows-arm64"]
+checksum = "sha256:72abe9907454c5697777cfff1d0d03db8f5a9fd6950c609ca397a90d41ab65d7"
+url = "https://github.com/reviewdog/reviewdog/releases/download/v0.21.0/reviewdog_0.21.0_Windows_arm64.tar.gz"
+
+[[tools."github:golangci/golangci-lint"]]
+version = "2.14.0"
+backend = "github:golangci/golangci-lint"
+specifiers = ["2.14.0"]
+
+[tools."github:golangci/golangci-lint"."platforms.linux-x64"]
+checksum = "sha256:ab90aeb7b066f92a33415b638a50fe5344bbb75a0d32ad30cc248d88f81032ab"
+url = "https://github.com/golangci/golangci-lint/releases/download/v2.14.0/golangci-lint-2.14.0-linux-amd64.tar.gz"
+
+[tools."github:golangci/golangci-lint"."platforms.linux-arm64"]
+checksum = "sha256:ee7ec5f3453d15ddf106fae5a4d6c71737712348a979d1fe9cd52ec7ea299bae"
+url = "https://github.com/golangci/golangci-lint/releases/download/v2.14.0/golangci-lint-2.14.0-linux-arm64.tar.gz"
+
+[tools."github:golangci/golangci-lint"."platforms.macos-x64"]
+checksum = "sha256:a5667c1c3536be1740133213e1e822bfb8f0d98ea12903174d6d5f635e4ed68d"
+url = "https://github.com/golangci/golangci-lint/releases/download/v2.14.0/golangci-lint-2.14.0-darwin-amd64.tar.gz"
+
+[tools."github:golangci/golangci-lint"."platforms.macos-arm64"]
+checksum = "sha256:5ef5f36a7147e91dc58ef9ef4d11bb7bad5ead0c76eb6c01327a73c641d1dcc3"
+url = "https://github.com/golangci/golangci-lint/releases/download/v2.14.0/golangci-lint-2.14.0-darwin-arm64.tar.gz"
+
+[tools."github:golangci/golangci-lint"."platforms.windows-x64"]
+checksum = "sha256:b15f903d1649283a2ab6e8d2f0c317eaf1f9f6b3763950e7e8b7e72a43dd724f"
+url = "https://github.com/golangci/golangci-lint/releases/download/v2.14.0/golangci-lint-2.14.0-windows-amd64.zip"
+
+[tools."github:golangci/golangci-lint"."platforms.windows-arm64"]
+checksum = "sha256:6399496aef883e5d2f77ea93e6e54fdd05bc2695f64071d8de0b0579cad92274"
+url = "https://github.com/golangci/golangci-lint/releases/download/v2.14.0/golangci-lint-2.14.0-windows-arm64.zip"
+
 [[tools."github:donvargax/itos-cc"]]
 version = "0.60.1"
 backend = "github:donvargax/itos-cc"
@@ -25,3 +83,122 @@ url = "https://github.com/donvargax/itos-cc/releases/download/v0.60.1/itos-cc-0.
 [tools."github:donvargax/itos-cc"."platforms.windows-x64"]
 checksum = "sha256:d9c3ba86728e6bc8b154e0e9beb1030c64540002640ba3a1a436b3b40d34bab4"
 url = "https://github.com/donvargax/itos-cc/releases/download/v0.60.1/itos-cc-0.60.1-windows-amd64.zip"
+
+[[tools."github:fe3dback/go-arch-lint"]]
+version = "1.19.2"
+backend = "github:fe3dback/go-arch-lint"
+specifiers = ["1.19.2"]
+
+[tools."github:fe3dback/go-arch-lint"."platforms.linux-x64"]
+checksum = "sha256:09bbdb8f2e8a578806e20e1dd28dba04b47026e21ae520cdb3157f95d9b2e23b"
+url = "https://github.com/fe3dback/go-arch-lint/releases/download/v1.19.2/go-arch-lint_1.19.2_linux_amd64.tar.gz"
+
+[tools."github:fe3dback/go-arch-lint"."platforms.linux-arm64"]
+checksum = "sha256:41f6dea32cfe0cc03ffe5fd1cf7cfb4137f1fe8f183ae0a9139bf96d1bd1a6bf"
+url = "https://github.com/fe3dback/go-arch-lint/releases/download/v1.19.2/go-arch-lint_1.19.2_linux_arm64.tar.gz"
+
+[tools."github:fe3dback/go-arch-lint"."platforms.macos-x64"]
+checksum = "sha256:e2d8e398b41d2b4232bb58cf7d15379438b74a011e0fc51f7931aea2f9beb633"
+url = "https://github.com/fe3dback/go-arch-lint/releases/download/v1.19.2/go-arch-lint_1.19.2_darwin_amd64.tar.gz"
+
+[tools."github:fe3dback/go-arch-lint"."platforms.macos-arm64"]
+checksum = "sha256:b5a63ead2d0b04b2e70ea4ac51d4bdab65c47d1d7c0907009ff3741c590a4251"
+url = "https://github.com/fe3dback/go-arch-lint/releases/download/v1.19.2/go-arch-lint_1.19.2_darwin_arm64.tar.gz"
+
+[tools."github:fe3dback/go-arch-lint"."platforms.windows-x64"]
+checksum = "sha256:2e074e849b847c6700aff4d8f38a288d4cfa4809f36c50ccf6128691e21a819e"
+url = "https://github.com/fe3dback/go-arch-lint/releases/download/v1.19.2/go-arch-lint_1.19.2_windows_amd64.zip"
+
+[tools."github:fe3dback/go-arch-lint"."platforms.windows-arm64"]
+checksum = "sha256:3f2d7314eb7a4955a9c9978ee32a1875e032047f5d530e52f18ee0d6222aefd8"
+url = "https://github.com/fe3dback/go-arch-lint/releases/download/v1.19.2/go-arch-lint_1.19.2_windows_arm64.zip"
+
+[[tools."go:golang.org/x/vuln/cmd/govulncheck"]]
+version = "1.9.0"
+backend = "go:golang.org/x/vuln/cmd/govulncheck"
+specifiers = ["1.9.0"]
+
+[[tools."go:github.com/google/go-licenses/v2"]]
+version = "2.0.1"
+backend = "go:github.com/google/go-licenses/v2"
+specifiers = ["2.0.1"]
+
+[[tools."github:gitleaks/gitleaks"]]
+version = "8.30.1"
+backend = "github:gitleaks/gitleaks"
+specifiers = ["8.30.1"]
+
+[tools."github:gitleaks/gitleaks"."platforms.linux-x64"]
+checksum = "sha256:551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+url = "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
+
+[tools."github:gitleaks/gitleaks"."platforms.linux-arm64"]
+checksum = "sha256:e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080"
+url = "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_arm64.tar.gz"
+
+[tools."github:gitleaks/gitleaks"."platforms.macos-x64"]
+checksum = "sha256:dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709"
+url = "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_darwin_x64.tar.gz"
+
+[tools."github:gitleaks/gitleaks"."platforms.macos-arm64"]
+checksum = "sha256:b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5"
+url = "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_darwin_arm64.tar.gz"
+
+[tools."github:gitleaks/gitleaks"."platforms.windows-x64"]
+checksum = "sha256:d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e"
+url = "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_windows_x64.zip"
+
+[tools."github:gitleaks/gitleaks"."platforms.windows-arm64"]
+checksum = "sha256:b95f5e4f5c425cedca7ee203d9afd29597e692c4924a12ed42f970537c72cc0f"
+url = "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_windows_arm64.zip"
+
+[[tools."github:vale-cli/vale"]]
+version = "3.15.2"
+backend = "github:vale-cli/vale"
+specifiers = ["3.15.2"]
+
+[tools."github:vale-cli/vale"."platforms.linux-x64"]
+checksum = "sha256:fc72e64454d6bd7af91905d4faebbf411bae3eec17bb572f4101311212bc0d9e"
+url = "https://github.com/vale-cli/vale/releases/download/v3.15.2/vale_3.15.2_Linux_64-bit.tar.gz"
+
+[tools."github:vale-cli/vale"."platforms.linux-arm64"]
+checksum = "sha256:e8240a3304e2c07b0476d30423f241a80296865cf6d2b78b128fb7e4e14cbb69"
+url = "https://github.com/vale-cli/vale/releases/download/v3.15.2/vale_3.15.2_Linux_arm64.tar.gz"
+
+[tools."github:vale-cli/vale"."platforms.macos-x64"]
+checksum = "sha256:5d56b292f1612758f6d9e8d735dd739aec4e475830d0ba8c1e0ef7d8f08fa198"
+url = "https://github.com/vale-cli/vale/releases/download/v3.15.2/vale_3.15.2_macOS_64-bit.tar.gz"
+
+[tools."github:vale-cli/vale"."platforms.macos-arm64"]
+checksum = "sha256:d3f613ff9226935ace08895fc8557206f309cdbd3a81881d86b6ab5b8b408757"
+url = "https://github.com/vale-cli/vale/releases/download/v3.15.2/vale_3.15.2_macOS_arm64.tar.gz"
+
+[tools."github:vale-cli/vale"."platforms.windows-x64"]
+checksum = "sha256:062834458ab700ffb3a9fbb02099762efc9f48a62e1a88b835674d729af03ddc"
+url = "https://github.com/vale-cli/vale/releases/download/v3.15.2/vale_3.15.2_Windows_64-bit.zip"
+
+[[tools."http:ai-tells"]]
+version = "1.37.0"
+backend = "http:ai-tells"
+specifiers = ["1.37.0"]
+options = { strip_components = "0" }
+
+[tools."http:ai-tells"."platforms.linux-x64"]
+checksum = "sha256:f8d1e981abbfbac1aa092d1623a1ac9bc935f0b15e8071e7a072915abddf0570"
+url = "https://github.com/tbhb/vale-ai-tells/releases/download/v1.37.0/ai-tells.zip"
+
+[tools."http:ai-tells"."platforms.linux-arm64"]
+checksum = "sha256:f8d1e981abbfbac1aa092d1623a1ac9bc935f0b15e8071e7a072915abddf0570"
+url = "https://github.com/tbhb/vale-ai-tells/releases/download/v1.37.0/ai-tells.zip"
+
+[tools."http:ai-tells"."platforms.macos-x64"]
+checksum = "sha256:f8d1e981abbfbac1aa092d1623a1ac9bc935f0b15e8071e7a072915abddf0570"
+url = "https://github.com/tbhb/vale-ai-tells/releases/download/v1.37.0/ai-tells.zip"
+
+[tools."http:ai-tells"."platforms.macos-arm64"]
+checksum = "sha256:f8d1e981abbfbac1aa092d1623a1ac9bc935f0b15e8071e7a072915abddf0570"
+url = "https://github.com/tbhb/vale-ai-tells/releases/download/v1.37.0/ai-tells.zip"
+
+[tools."http:ai-tells"."platforms.windows-x64"]
+checksum = "sha256:f8d1e981abbfbac1aa092d1623a1ac9bc935f0b15e8071e7a072915abddf0570"
+url = "https://github.com/tbhb/vale-ai-tells/releases/download/v1.37.0/ai-tells.zip"

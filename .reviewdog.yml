@@ -1,0 +1,22 @@
+runner:
+  golangci-lint:
+    cmd: GOWORK=off golangci-lint custom >&2 && ./.anti-slop/custom-gcl run --config .golangci.yml --issues-exit-code=0 --output.text.colors=false ./...
+    errorformat: ["%f:%l:%c: %m"]
+  go-arch-lint:
+    cmd: >-
+      if test -f .anti-slop/go-arch-lint.yml;
+      then go-arch-lint check --arch-file .anti-slop/go-arch-lint.yml --project-path . --output-color=false;
+      else echo "No roles are declared in anti-slop.yaml, so role-based rules only report." >&2;
+      fi
+    errorformat: ["Component %m in %f:%l"]
+  vale:
+    cmd: >-
+      styles=$(mise where http:ai-tells) &&
+      link=.anti-slop/styles &&
+      test -d "$styles/ai-tells" &&
+      { [ "$link" -ef "$styles" ] || { test ! -e "$link" && test ! -L "$link" && ln -s "$styles" "$link"; }; } &&
+      vale --config=.vale.ini --no-global --no-exit --output=line .
+    errorformat: ["%f:%l:%c:%m"]
+  govulncheck:
+    cmd: govulncheck ./... || [ $? -eq 3 ]
+    errorformat: ["%.%#: %f:%l:%c: %m"]

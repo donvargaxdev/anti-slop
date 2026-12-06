@@ -65,11 +65,15 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/results"
           go test -json -count=1 ./cmd/... ./internal/... ./tools/... | tee "$RUNNER_TEMP/results/${{ matrix.label }}.json" | go run ./tools/bin/nightly-report text
-      # The fixtures that prove the import rules still refuse what they should, which a push runs
-      # on Linux alone: they check paths and diagnostics that differ by platform.
-      - name: Import boundary self-test
+      # The import rules on each platform, which a push checks on Linux alone: go-arch-lint reads
+      # paths that differ by platform.
+      - uses: ./.github/actions/mise
         if: ${{ !cancelled() && (!matrix.shard || startsWith(matrix.shard, '1/')) }}
-        run: tools/bin/architecture-check
+        with:
+          tools: github:fe3dback/go-arch-lint
+      - name: Import rules
+        if: ${{ !cancelled() && (!matrix.shard || startsWith(matrix.shard, '1/')) }}
+        run: mise exec -- go-arch-lint check --arch-file .anti-slop/go-arch-lint.yml --project-path . --output-color=false
       # The features build the binary they run, which Go's test cache cannot track, so they
       # always run. -timings writes where the run spent its time (features/timings.go), which the
       # next step prints, so a platform that slows down says what it pays for.
@@ -201,8 +205,12 @@ jobs:
           # itos-cc's runs build with Go offline, so the modules are fetched first.
           go mod download
           mkdir -p "$RUNNER_TEMP/mutation"
+      # itos-cc, as anti-slop init pinned it in mise.toml, at the checksum of mise.lock.
+      - uses: ./.github/actions/mise
+        with:
+          tools: github:donvargax/itos-cc
       - name: Mutation
-        run: tools/bin/pinned itos-cc mutation run --all-tests --report-only ${{ matrix.paths }} 2>&1 | tee "$RUNNER_TEMP/mutation/${{ matrix.shard }}.log"
+        run: mise exec -- itos-cc mutation run --all-tests --report-only ${{ matrix.paths }} 2>&1 | tee "$RUNNER_TEMP/mutation/${{ matrix.shard }}.log"
       - name: Keep the results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

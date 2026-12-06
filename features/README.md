@@ -62,7 +62,7 @@ go test ./features -count=1 -scenarios='^@ID-CLI-'   # the live scenarios with a
 go test ./features -count=1 -shard=1/3               # the first of three shares of them
 go test ./features -count=1 -timings=timings.txt     # where the run spent its time
 GOCOVERDIR=$d go test ./features -count=1            # built with -cover, its coverage in $d
-tools/bin/scenario-list                              # the live scenarios
+mise run scenario-list                               # the live scenarios
 ```
 
 `-scenarios`, `-shard=i/n` and `-timings=<file>` work under both drivers. A scenario belongs to

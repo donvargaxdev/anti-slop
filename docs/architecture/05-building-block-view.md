@@ -6,10 +6,10 @@ through their ports. `docs/go.md` lists the packages and the import rules that h
 
 | Block | Path | What it holds | May import | Held by |
 | --- | --- | --- | --- | --- |
-| Assembly | `cmd/anti-slop` | `main` and `run`: the context, the interrupts, the adapters and kong's command model | everything of ours | `kong`; `architecture-check` lets it in |
+| Assembly | `cmd/anti-slop` | `main` and `run`: the context, the interrupts, the adapters and kong's command model | everything of ours | `kong`; go-arch-lint lets it in |
 | UI | `internal/cli` | `Precedence`, problems, flags, the JSON and plain answers, completion, interrupts | nothing of ours | `ui` |
-| Rule | `internal/rules/comments` | The first rule, a `go/analysis` pass: a comment may only be one a tool reads | the standard library, the analysis framework | `rule`, `architecture-check` |
-| Slice | `internal/slices/comments/command` | The `comments` command line, its `Query` and `Handler`, `Classify` and `Patterns` (the checked arguments) | `internal/cli`, the checker port | `command`, `architecture-check` |
+| Rule | `internal/rules/comments` | The first rule, a `go/analysis` pass: a comment may only be one a tool reads | the standard library, the analysis framework | `rule`, go-arch-lint |
+| Slice | `internal/slices/comments/command` | The `comments` command line, its `Query` and `Handler`, `Classify` and `Patterns` (the checked arguments) | `internal/cli`, the checker port | `command`, go-arch-lint |
 | Checker port | `internal/engine/checking/port` | `Checker`, `Finding` and the sealed failures `Failed` and `Cancelled` | the standard library | `port`, `store-ports-io` |
 | Checker fake and suite | `internal/engine/checking/port/porttest` | The in-memory `Checker` and `CheckerContract` | the standard library, the checker port | `porttest` |
 | Slice adapter | `internal/slices/comments/loader` | Loads original source files with go list and runs a syntax rule | the checker port, a rule | `adapter` |

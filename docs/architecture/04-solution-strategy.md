@@ -32,8 +32,7 @@ The diagram shows the internal imports of the `comments` command.
   It is the one place that knows them all, and with `internal/cli` and a slice's `command`
   package the only importer of kong.
 - **Default-deny rules hold each arrow.** `.golangci.yml` gives each package a role by its path
-  and refuses Go code under `internal` that has none. `tools/bin/architecture-check` holds what
-  import prefixes cannot say: an engine's domain imports no adapter, no slice imports another,
-  only `cmd` imports a slice from outside the slices, and test support is never linked into the
-  binary. Fixtures in `tools/testdata/architecture/cases.json` prove each rule refuses what it
-  should.
+  and refuses Go code under `internal` that has none. go-arch-lint holds what import prefixes
+  cannot say, from the roles declared in `anti-slop.yaml`: no slice imports another, and a
+  shared package imports no slice. `mise run lint` reports it and CI runs
+  `go-arch-lint check` through mise.

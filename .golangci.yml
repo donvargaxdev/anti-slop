@@ -8,6 +8,12 @@ linters:
     - gosec
     - nolintlint
     - revive
+    # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+    - anti-slop
+    # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+    - funlen
+    # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+    - usetesting
   settings:
     # forbidigo refuses identifiers, each pattern naming the decision it holds.
     # Patterns and comments are taken from
@@ -56,6 +62,10 @@ linters:
         # meets a case it must panic on. Tests are left out (below).
         - pattern: ^panic$
           msg: "a bug exits 70, never as a panic (itos-template's docs/CLI.md rule 31): return an error, or take a value checked at its edge"
+        # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+        - pattern: ^time\.Sleep$
+          pkg: ^time$
+          msg: Wait for the operation to signal readiness instead of sleeping.
     # An exception is one finding, excepted on its line with the linter it
     # silences named and why; one that silences nothing is reported, so an
     # exception goes when its finding does. Taken from itos-template.
@@ -68,10 +78,9 @@ linters:
     # module's paths and decision 11. A shared domain is an engine,
     # internal/engine/<name>/{domain,port,port/porttest,<adapter>}. Go code
     # under internal that no role names is refused, and the domain and port
-    # import only what their exact lists name. The graph check, tools/architecture
-    # (tools/bin/architecture-check), resolves the owner and layer arrows that
-    # depguard's import prefixes cannot express, and its fixtures prove these
-    # rules refuse what they should. The template's own bans on mocks and
+    # import only what their exact lists name. go-arch-lint, from the roles in
+    # anti-slop.yaml (.anti-slop/go-arch-lint.yml), resolves the owner arrows
+    # that depguard's import prefixes cannot express. The template's own bans on mocks and
     # rapid follow.
     depguard:
       rules:
@@ -318,15 +327,6 @@ linters:
             - "$gostd"
             - "github.com/donvargaxdev/anti-slop/internal/release$"
             - "github.com/donvargaxdev/anti-slop/internal/release/releasetest"
-        # tools/bin/notices writes THIRD_PARTY_NOTICES.md from go list and Go's LICENSE: it
-        # imports the standard library alone, as its header says, so a dependency of its own
-        # would be a module whose notice it must itself carry.
-        notices:
-          list-mode: strict
-          files:
-            - "**/tools/bin/notices/**"
-          allow:
-            - "$gostd"
         # kong is the UI's, harvested from itos-template's kong rule: here the
         # UI is cmd, internal/cli and each slice's command package.
         kong:
@@ -372,6 +372,23 @@ linters:
             - max: 600
               skipComments: true
               skipBlankLines: true
+    # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+    custom:
+      anti-slop:
+        type: module
+        description: Anti-slop Go analyzers
+    # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+    funlen:
+      lines: 70
+      statements: -1
+      ignore-comments: false
+    # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+    usetesting:
+      os-chdir: true
+      os-create-temp: true
+      os-mkdir-temp: true
+      os-setenv: true
+      os-temp-dir: true
   exclusions:
     rules:
       - path: _test\.go$
@@ -391,6 +408,18 @@ linters:
       - path: ^tools/
         linters: [forbidigo]
         text: os\.Exit|fmt\.Print
+      # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+      - path-except: '_test\.go$'
+        linters: [forbidigo]
+        text: time\.Sleep
+      # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+      - path: '_test\.go$'
+        linters: [funlen]
 formatters:
   enable:
     - gofmt
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

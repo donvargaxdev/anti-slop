@@ -60,44 +60,38 @@ go test ./...
 ANTI_SLOP_FEATURES_BINARY_DRIVER=1 go test ./features -count=1
 ```
 
-Its other gates are formatting, vet, golangci-lint, the architecture check,
-govulncheck, domain coverage of at least 80 percent and a fresh mutation run over the pushed
-commits; [docs/go.md](docs/go.md) describes each. `.github/workflows/ci.yml` runs them.
+Its other gates are formatting, vet, `mise run lint` (golangci-lint, go-arch-lint, govulncheck
+and the prose checks), `mise run coverage` (each package held to its floor), `mise run notices`,
+`mise run secrets` and a fresh mutation run over the pushed commits; [docs/go.md](docs/go.md)
+describes each. `.github/workflows/ci.yml` runs them with the tools `anti-slop init` pinned in
+`mise.toml` (`mise install --locked`; [docs/init.md](docs/init.md)).
 
 golangci-lint's `funlen` supports a 70-line function limit and has no setting to exempt case
 data in table-driven tests. anti-slop keeps `funclen` to provide that exemption.
 
 ## Hooks
 
-A clone runs the hooks it declares in its own `.git/config`, so a fresh clone has none until it
-declares them, and every worktree of the clone runs what the clone declares. Git 2.54 or later
-runs hooks declared in config. The project has two, each a few lines of `sh`:
-
-- [`tools/hooks/pre-commit`](tools/hooks/pre-commit) runs gofmt over the staged version of each
-  Go file a commit adds, copies, modifies or renames, and names each one gofmt would change. It
-  reads the index, not the working tree, so it refuses an unformatted staged file whose working
-  copy was fixed later and accepts a formatted one with unstaged edits beside it. It formats
-  nothing, stages nothing and skips deleted files; a commit with no staged Go file runs no gofmt.
-- [`tools/hooks/pre-push`](tools/hooks/pre-push) refuses a push, with vet's output, when
-  `go vet ./...` fails: vet compiles every package and its tests. A plain `git push` pushes
-  HEAD, and the hook vets the checked-out tree, which is HEAD's only when the tree is clean; when
-  it is not, the hook says so.
-
-Declare both once in each clone, from the top of the working tree:
+The hooks are the two `anti-slop init` writes into [`.anti-slop/hooks.gitconfig`](.anti-slop/hooks.gitconfig),
+which Git runs from its own configuration (Git 2.54 or later) with no script. A clone's local
+configuration does not read the file until it includes it, and every worktree of the clone shares
+what the clone includes. Include it once in each clone, from the top of the working tree:
 
 ```sh
-git config hook.anti-slop-pre-commit.event pre-commit
-git config hook.anti-slop-pre-commit.command tools/hooks/pre-commit
-git config hook.anti-slop-pre-push.event pre-push
-git config hook.anti-slop-pre-push.command tools/hooks/pre-push
+git config --local --add include.path "$(pwd)/.anti-slop/hooks.gitconfig"
 ```
 
-`git hook list pre-commit` and `git hook list pre-push` name what a clone runs.
-`tools/bin/pre-commit-check` and `go run ./tools/bin/pre-push-check` prove the hooks: each builds
-a scratch repository (the second with a local bare remote), declares the hook as above and makes
-real commits or pushes, accepted and refused. CI runs both. Neither proves another clone has
-declared the hooks; that clone's `git config` does. golangci-lint, govulncheck and the tests
-stay in CI only.
+Running `anti-slop init` in the clone adds the same include. `git hook list pre-commit` and
+`git hook list pre-push` name what a clone runs:
+
+- `anti-slop-pre-commit` runs gofmt over each staged Go file, staging the result, and refuses a
+  file that is not formatted and has changes not staged. It then scans the staged changes for
+  credentials with gitleaks through mise, so run `mise install --locked` first.
+- `anti-slop-pre-push` refuses a push, with vet's output, when `go vet ./...` fails: vet compiles
+  every package and its tests. A plain `git push` pushes HEAD, and the hook vets the checked-out
+  tree.
+
+[docs/init-checks/git-hooks.md](docs/init-checks/git-hooks.md) says what each runs and how init's
+tests prove them. golangci-lint, govulncheck and the tests stay in CI and in `mise run lint`.
 
 ## Initialize project linting
 

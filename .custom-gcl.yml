@@ -1,0 +1,10 @@
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+version: v2.14.0
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+name: custom-gcl
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+destination: .anti-slop
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+plugins:
+  - module: github.com/donvargaxdev/anti-slop-lint
+    path: ./.anti-slop/go
