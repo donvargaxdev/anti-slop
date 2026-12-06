@@ -11,12 +11,12 @@ import (
 // rules, the coverage task, the vulnerability check, the notices, the secret scan. Each lives
 // in a file of its own and registers itself there, so adding a check adds files and edits no
 // list that another check also edits: not this registry, not the init port, not the domain,
-// not MAP.md and not docs/init.md.
+// and not docs/init.md.
 type check struct {
 	// name orders the checks, so the files they write do not depend on the order Go
 	// initializes the package's files in. It is unique.
 	name string
-	// doc is the name of the check's file in docs/init-checks: its lines for MAP.md and
+	// doc is the name of the check's file in docs/init-checks: its start and test lines and
 	// its section of the documentation. Every check has one.
 	doc string
 	// plan is what the check gives a project with stacks, nil when it gives none.

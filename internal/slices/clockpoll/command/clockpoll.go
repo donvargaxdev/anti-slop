@@ -1,4 +1,4 @@
-// Package command implements the clockpoll subcommand.
+// Package command implements the clockpoll subcommand: start with clockpoll.go, its kong struct and Run. The rule is internal/rules/clockpoll.
 package command
 
 import (

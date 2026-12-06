@@ -45,7 +45,7 @@ func TestChecksRegisterThemselves(t *testing.T) {
 }
 
 // TestEveryCheckHasItsFileInTheChecksDocs holds the registry and docs/init-checks to each
-// other: each registered check names a file there that holds its lines for MAP.md, and each
+// other: each registered check names a file there that holds its start and test lines, and each
 // file there but the README belongs to a registered check. A check's docs are its own file,
 // not a section of a file the other checks share.
 func TestEveryCheckHasItsFileInTheChecksDocs(t *testing.T) {
@@ -67,7 +67,7 @@ func TestEveryCheckHasItsFileInTheChecksDocs(t *testing.T) {
 		}
 		for _, line := range []string{"- Start:", "- Test:"} {
 			if !bytes.Contains(data, []byte("\n"+line)) {
-				t.Errorf("%s has no %q line for MAP.md", doc, line)
+				t.Errorf("%s has no %q line", doc, line)
 			}
 		}
 	}

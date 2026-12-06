@@ -1,4 +1,4 @@
-// Package command implements the conditions subcommand.
+// Package command implements the conditions subcommand: start with conditions.go, its kong struct and Run. The rule is internal/rules/conditions.
 package command
 
 import (

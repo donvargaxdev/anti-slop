@@ -1,4 +1,9 @@
-// Command anti-slop runs static checks on Go code.
+// Command anti-slop runs static checks on Go code: start with this file, which assembles the
+// commands and binds each slice to its adapters.
+//
+// The UI every command shares is in internal/cli. Scenarios are in features/cli.feature and
+// features/completion.feature, and both drivers share features/steps.go. Run
+// `go test ./cmd/anti-slop ./internal/cli`.
 package main
 
 import (

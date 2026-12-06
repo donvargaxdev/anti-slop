@@ -1,8 +1,12 @@
-// Package suppressions reports the //nolint comments that switch off an import
-// rule: one that names depguard, and one that names no linter at all and so
-// switches off every rule. The import rules themselves are native
-// configuration of the upstream tools, which cannot report a comment that
-// silences them.
+// Package suppressions reports the //nolint comments that switch off an import rule: start
+// with this file and its catch and leave fixtures.
+//
+// It reports one that names depguard, and one that names no linter at all and so switches off
+// every rule. The import rules themselves are native configuration of the upstream tools, which
+// cannot report a comment that silences them.
+//
+// The command is internal/slices/suppressions/command, bound like conditions. Scenarios are in
+// features/suppressions.feature. Run `go test ./internal/rules/suppressions/... ./cmd/anti-slop -run Suppressions`.
 package suppressions
 
 import (

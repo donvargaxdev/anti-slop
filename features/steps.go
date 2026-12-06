@@ -1,4 +1,4 @@
-// The steps, shared by the two drivers (decision 14). A Driver is where a
+// The steps, shared by the two drivers (decision 14); start with this file and the scenarios beside it. A Driver is where a
 // scenario's folders and files live and how anti-slop runs: the
 // binary driver (features_test.go) builds the program and starts it as a
 // process, and the in-process driver (cmd/anti-slop's

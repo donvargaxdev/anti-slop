@@ -1,4 +1,4 @@
-// Package command implements the recursion subcommand.
+// Package command implements the recursion subcommand: start with recursion.go, its kong struct and Run. The rule is internal/rules/recursion.
 package command
 
 import (

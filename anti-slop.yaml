@@ -52,7 +52,6 @@ go:
         - internal/slices/unitslast/**
 doc_caps:
   AGENTS.md: 8192
-  MAP.md: 2048
   docs/architecture/01-introduction-and-goals.md: 2048
   docs/architecture/02-architecture-constraints.md: 2048
   docs/architecture/09-architecture-decisions.md: 2048

@@ -6,7 +6,9 @@ needs.
 This project is a Go command line, `anti-slop`, for static analysis of Go code. Godog runs its
 black-box scenarios in `features/` against the built binary.
 
-Where to start in each part of the code is in `MAP.md`. Read it first, then the architecture
+Run `mise run map` first: it lists each package with its doc comment, which says where to
+start in it. When you had to dig to find where something starts, add a line to that
+package's doc comment. Then read the architecture
 document's sections 1, 2 and 9: `docs/architecture/01-introduction-and-goals.md`,
 `docs/architecture/02-architecture-constraints.md` and
 `docs/architecture/09-architecture-decisions.md`, which indexes the decision records. Before
