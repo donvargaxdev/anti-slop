@@ -25,6 +25,7 @@ default_ref=$(git symbolic-ref --quiet refs/remotes/origin/HEAD) || {
   exit 1
 }
 merge_base=$(git merge-base HEAD "$default_ref")
+test ! -f .anti-slop/reviewdog-caps.yml || reviewdog -conf .anti-slop/reviewdog-caps.yml -filter-mode=nofilter -reporter=local
 export ANTI_SLOP_MERGE_BASE=$merge_base
 exec reviewdog -conf .reviewdog.yml -diff="git diff $merge_base" -reporter=local
 """
