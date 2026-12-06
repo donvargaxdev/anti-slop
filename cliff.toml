@@ -1,0 +1,117 @@
+# git-cliff's configuration for a release's notes. git-cliff is pinned through mise (mise.local.toml)
+# and run by the release workflow over the range from the last release's tag: the notes' title, the
+# commits grouped by type, each with its short SHA linked to this project's repository, and the
+# Upgrading section. Harvested with the owner's permission (CONTRIBUTORS.md) from itos-template's
+# release-notes configuration (its T-5), which took it from itos's, its groups and their order
+# kept; it was tools/bin/release-notes/cliff.toml here before the release moved to the pinned tools.
+# The workflow gives it LAST, the last release's tag ("" for none). TOML until #80 settles the format.
+
+[changelog]
+body = """
+{%- set repository = "donvargaxdev/anti-slop" -%}
+{%- set last = get_env(name="LAST", default="") -%}
+{%- set number = version | default(value="") | trim_start_matches(pat="v") -%}
+{%- set_global since = "the first commit" -%}
+{%- if last -%}{%- set_global since = last -%}{%- endif -%}
+{%- set feats = commits | filter(attribute="group", value="<!-- 00 -->Features") | length -%}
+{%- set fixes = commits | filter(attribute="group", value="<!-- 01 -->Fixes") | length -%}
+{%- set_global breaking = 0 -%}
+{%- for commit in commits -%}
+{%- if commit.breaking -%}
+{%- set_global breaking = breaking + 1 -%}
+{%- elif not commit.conventional -%}
+{#- git-cliff parses footers only of a conventional commit; a free-form commit's last paragraph is read here. -#}
+{%- set_global found = false -%}
+{%- for line in commit.message | split(pat="\n\n") | last | split(pat="\n") -%}
+{%- if line is matching("^BREAKING[ -]CHANGE: ") and not found -%}
+{%- set_global found = true -%}
+{%- set_global breaking = breaking + 1 -%}
+{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+{%- endfor -%}
+# anti-slop {{ number }}
+
+Cut by CI from the {{ commits | length }} commit(s) since {{ since }}: {{ feats }} feat(s), {{ fixes }} fix(es) and {{ breaking }} breaking change(s), where a breaking change makes a major release (a minor before 1.0), a feat a minor one and a fix a patch.{% if last %} Every change: https://github.com/{{ repository }}/compare/{{ last }}...v{{ number }}{% endif %}
+
+## What changed
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first | trim | upper_first }} \
+  ([`{{ commit.id | truncate(length=7, end="") }}`](https://github.com/{{ repository }}/commit/{{ commit.id }}))
+{%- endfor %}
+{% endfor %}
+## Upgrading
+{% set_global asked = false %}
+{%- for commit in commits %}
+{%- if commit.breaking %}
+{%- set_global asked = true %}
+- Breaking, `{{ commit.id | truncate(length=7, end="") }}` `{{ commit.message | split(pat="\n") | first | trim }}`: {{ commit.breaking_description | default(value=commit.message | split(pat="\n") | first) | trim | replace(from="\n", to=" ") }}
+{%- endif %}
+{%- if commit.footers %}
+{%- for footer in commit.footers %}
+{%- if footer.token == "Upgrading" and not footer.breaking and footer.value | trim | trim_end_matches(pat=".") | lower != "none" %}
+{%- set_global asked = true %}
+- `{{ commit.id | truncate(length=7, end="") }}` `{{ commit.message | split(pat="\n") | first | trim }}`: {{ footer.value | trim | replace(from="\n", to=" ") }}
+{%- endif %}
+{%- endfor %}
+{%- elif not commit.conventional %}
+{#- A free-form commit has no parsed footers: read its last paragraph, a footer running to the next "Token: " line. -#}
+{%- set lines = commit.message | split(pat="\n\n") | last | split(pat="\n") %}
+{%- for line in lines %}
+{%- set start = loop.index0 %}
+{%- set breaks = line is matching("^BREAKING[ -]CHANGE: ") %}
+{%- if breaks or line is matching("^Upgrading: ") %}
+{%- set_global text = line | split(pat=": ") | slice(start=1) | join(sep=": ") %}
+{%- set_global stopped = false %}
+{%- for more in lines %}
+{%- if loop.index0 > start and not stopped %}
+{%- if more is matching("^([A-Z][A-Za-z-]*|BREAKING CHANGE): ") %}
+{%- set_global stopped = true %}
+{%- else %}
+{%- set_global text = text ~ " " ~ more %}
+{%- endif %}
+{%- endif %}
+{%- endfor %}
+{%- if breaks or text | trim | trim_end_matches(pat=".") | lower != "none" %}
+{%- set_global asked = true %}
+- {% if breaks %}Breaking, {% endif %}`{{ commit.id | truncate(length=7, end="") }}` `{{ commit.message | split(pat="\n") | first | trim }}`: {{ text | trim | replace(from="\n", to=" ") }}
+{%- endif %}
+{%- endif %}
+{%- endfor %}
+{%- endif %}
+{%- endfor %}
+{%- if not asked %}
+Nothing to change: no commit since {{ since }} is a breaking change, and every `feat` and `fix` says `Upgrading: none`.
+{%- endif %}
+
+**Check:** `anti-slop --version` prints `anti-slop {{ number }}`.
+
+The archives are attested by the workflow that built them: `gh attestation verify <archive> -R {{ repository }}` checks one, and `sha256sum --ignore-missing -c checksums.txt` checks the ones downloaded beside it.
+"""
+trim = true
+render_always = true
+
+[git]
+conventional_commits = true
+filter_unconventional = false
+split_commits = false
+protect_breaking_commits = false
+filter_commits = false
+sort_commits = "oldest"
+topo_order = false
+commit_parsers = [
+	{ message = "^feat", group = "<!-- 00 -->Features" },
+	{ message = "^fix", group = "<!-- 01 -->Fixes" },
+	{ message = "^perf", group = "<!-- 02 -->Performance" },
+	{ message = "^refactor", group = "<!-- 03 -->Refactoring" },
+	{ message = "^test", group = "<!-- 04 -->Tests" },
+	{ message = "^build", group = "<!-- 05 -->Build" },
+	{ message = "^ci", group = "<!-- 06 -->CI" },
+	{ message = "^docs", group = "<!-- 07 -->Documentation" },
+	{ message = "^chore", group = "<!-- 08 -->Chores" },
+	{ message = "^style", group = "<!-- 09 -->Style" },
+	{ message = "^[Rr]evert", group = "<!-- 10 -->Reverts" },
+	{ message = ".*", group = "<!-- 11 -->Other" },
+]

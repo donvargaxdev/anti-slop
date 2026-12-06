@@ -172,7 +172,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { shard: core, paths: "cmd internal/cli internal/engine internal/release internal/version" }
+          - { shard: core, paths: "cmd internal/cli internal/engine internal/version" }
           - { shard: rules, paths: "internal/rules" }
           - { shard: slices, paths: "internal/slices" }
     runs-on: ubuntu-latest
@@ -192,7 +192,7 @@ jobs:
       - name: Shards cover every package
         run: |
           shards=(
-            "cmd internal/cli internal/engine internal/release internal/version"
+            "cmd internal/cli internal/engine internal/version"
             "internal/rules"
             "internal/slices"
           )

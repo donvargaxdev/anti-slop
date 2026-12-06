@@ -1,9 +1,8 @@
 #!/bin/sh
 # Runs a release tool at the version and SHA-256 pinned below. Adapted from
 # github.com/donvargax/itos-container's tools/bin/pinned (itself adapted from
-# github.com/donvargax/itos-template, keeping its goreleaser and git-cliff
-# cases, which the release workflow runs, git-cliff through tools/bin/release-notes);
-# the lint, mutation-proof and credential-scan cases are the ones this branch's CI and
+# github.com/donvargax/itos-template, less its goreleaser and git-cliff cases, which mise pins
+# in mise.local.toml now); the lint, mutation-proof and credential-scan cases are the ones this branch's CI and
 # its renders need. govulncheck and actionlint are pinned as Go tools in go.mod.
 #
 # Each tool's "# renovate:" comment names the release Renovate tracks for its version.
@@ -74,38 +73,6 @@ golangci-lint)
 	esac
 	url=https://github.com/golangci/golangci-lint/releases/download/v$version/$asset
 	member=golangci-lint-$version-$platform/golangci-lint$exe
-	;;
-goreleaser)
-	# v2.18.2, 2026-09-17.
-	# renovate: depName=goreleaser/goreleaser
-	version=2.18.2
-	case "$platform" in
-	linux-amd64) asset=goreleaser_Linux_x86_64.tar.gz sum=0a96edc9d9bc594e4a41cc4d59467c182062910ab24d9d1f6dd7b667d32606d3 ;;
-	linux-arm64) asset=goreleaser_Linux_arm64.tar.gz sum=a71681b29194f08f057a68cfcaa5c6b15d907a83a2622c51900c4faff828f322 ;;
-	darwin-amd64) asset=goreleaser_Darwin_x86_64.tar.gz sum=5e97d6517f73a0b6f71675a2911b15d3136c03c8907650c2b18e114b1c0f5205 ;;
-	darwin-arm64) asset=goreleaser_Darwin_arm64.tar.gz sum=a811ff154fe136a0cfb55d00126c151fc39ec370a663d805a9ca5547445aa70c ;;
-	*) die "no pinned $tool for $platform" ;;
-	esac
-	url=https://github.com/goreleaser/goreleaser/releases/download/v$version/$asset
-	member=goreleaser exe=
-	;;
-git-cliff)
-	# v2.14.2, 2026-09-18, as itos-template pins it. git-cliff publishes a
-	# .sha512 file per archive and no Windows one: each SHA-256 below is the
-	# archive's, computed after it matched that .sha512. A release is cut on
-	# Linux.
-	# renovate: depName=orhun/git-cliff
-	version=2.14.2
-	case "$platform" in
-	linux-amd64) target=x86_64-unknown-linux-gnu sum=24f397c733add5390fdceee3a2088588ab0d5f944ce00d34cb7029b888cf2db4 ;;
-	linux-arm64) target=aarch64-unknown-linux-gnu sum=69e208f6e4baef3a0f9b759d5f44223aa9336b86c691072a3d0c98d35a816e69 ;;
-	darwin-amd64) target=x86_64-apple-darwin sum=4e647d2deb152aca1e987f225cf42b080b991dd98f3bce4027ef95446d982ac3 ;;
-	darwin-arm64) target=aarch64-apple-darwin sum=a0be97e237d440d34c5e508ec21d070b2c85cbb8be48a46a56f9a4e8bd247f05 ;;
-	*) die "no pinned $tool for $platform" ;;
-	esac
-	asset=git-cliff-$version-$target.tar.gz
-	url=https://github.com/orhun/git-cliff/releases/download/v$version/$asset
-	member=git-cliff-$version/git-cliff exe=
 	;;
 itos-cc)
 	# renovate: depName=donvargax/itos-cc

@@ -1,5 +1,6 @@
-# Installs mise and the tools mise.toml pins, at the checksums mise.lock holds. The tasks and the
-# tools are those anti-slop init wrote (docs/init.md): a job installs them here and then calls
+# Installs mise and the tools mise.toml pins, at the checksums mise.lock holds, and the release's
+# tools mise.local.toml pins, at the checksums mise.local.lock holds. The tasks and the tools of
+# mise.toml are those anti-slop init wrote (docs/init.md): a job installs them here and then calls
 # `mise run <task>`. Run it after the checkout and after the go-toolchain action, since two of
 # the tools are built with the project's Go.
 name: Pinned tools through mise
@@ -25,5 +26,6 @@ runs:
       run: |
         mise trust ./mise.toml
         mise trust ./.mise.toml
+        mise trust ./mise.local.toml
         # shellcheck disable=SC2086 # one argument per tool
         mise install --locked $TOOLS

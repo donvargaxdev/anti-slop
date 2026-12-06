@@ -19,17 +19,17 @@ test command. Add an entry for each slice or domain; say where to look, not what
 
 ## Release
 
-- Start: `release.yml`, `.goreleaser.yaml` (kos: the image, off); `tools/bin/`
-  `release-version`, `release-notes`; library: `internal/release`. `mise run notices` saves the
+- Start: `release.yml`, `.goreleaser.yaml` (kos: the image, off), `cliff.toml` (the notes).
+  svu, git-cliff and GoReleaser are pinned in `mise.local.toml`. `mise run notices` saves the
   dependencies' licences.
-- Test: `go test ./tools/bin/release-version/`, likewise `release-notes`
+- Test: the release runs in CI only; `goreleaser check` in `ci.yml` checks its config.
 
 ## Pinned tools
 
 - Start: `mise.toml` and `mise.lock`, which `anti-slop init` writes (`mise run lint`, `coverage`,
   `notices`, `secrets`; `.mise.toml` holds `scenario-list`, this repository's own task), and
-  `.github/actions/mise`, which CI installs them with. `tools/bin/pinned` still launches GoReleaser
-  and the nightly's tools until their steps move.
+  `.github/actions/mise`, which CI installs them with. `tools/bin/pinned` still launches the
+  nightly's tools until their steps move.
 - Test: `go test ./tools/pinned/...`, against a local release server.
 
 ## Nightly

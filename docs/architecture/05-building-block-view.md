@@ -15,8 +15,7 @@ through their ports. `docs/go.md` lists the packages and the import rules that h
 | Slice adapter | `internal/slices/comments/loader` | Loads original source files with go list and runs a syntax rule | the checker port, a rule | `adapter` |
 | Features | `features` | The scenarios and the harness of both drivers | the harness's own packages | the scenarios, not lint |
 
-`internal/version` says what the build is, and `internal/release` is the library of the release
-tools in `tools/bin`. Neither is a command.
+`internal/version` says what the build is. It is not a command.
 
 Analyzer slices call the shared `Checker` port. They pass a context for cancellation
 (decisions 7 and 8) and classify the port's failures for the shared UI. The UI prints the

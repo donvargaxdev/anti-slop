@@ -1,0 +1,9 @@
+# The release's tools, pinned beside the ones anti-slop init writes to mise.toml. Init owns that
+# file and refuses to replace a changed one, so these pins live here, which mise reads with it and
+# locks in mise.local.lock: a later `anti-slop init` leaves both alone. The release workflow and
+# ci.yml's goreleaser check run them through mise (`mise exec -- <tool>`). Bump a version here, then
+# run `mise lock` to refresh the checksums.
+[tools]
+"github:caarlos0/svu" = "3.4.4"
+"github:orhun/git-cliff" = "2.14.2"
+"github:goreleaser/goreleaser" = "2.18.2"

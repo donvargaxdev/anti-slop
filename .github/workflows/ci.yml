@@ -46,8 +46,9 @@ jobs:
       - run: mise exec -- go-arch-lint check --arch-file .anti-slop/go-arch-lint.yml --project-path . --output-color=false
       # The licences of the modules the binary links, saved to third_party/licenses.
       - run: mise run notices
-      # The release's config, kos section included, stays valid while the image is off.
-      - run: tools/bin/pinned goreleaser check
+      # The release's config, kos section included, stays valid while the image is off. GoReleaser
+      # is the version mise.local.toml pins, installed with the tools above.
+      - run: mise exec -- goreleaser check
       - run: go tool actionlint
       # The commits this run judges: from the pull request's base or the push's before, and the
       # whole history when before is all zeros, a branch's first push.
@@ -78,10 +79,6 @@ jobs:
         run: go test ./cmd/... ./internal/...
         env:
           RAPID_CHECKS: 1
-      # The release helpers' tests, harvested with them from itos-template: the version a range
-      # bumps to, the module-path refusal, what moved beneath the binary and the notes it writes,
-      # over example repositories. The platform jobs run them too, in go test ./....
-      - run: go test ./tools/bin/release-version ./tools/bin/release-notes
       # itos-cc, as anti-slop init pinned it in mise.toml, at the checksum of mise.lock.
       - uses: ./.github/actions/mise
         with:
@@ -155,8 +152,7 @@ jobs:
         run: mise exec -- go-arch-lint check --arch-file .anti-slop/go-arch-lint.yml --project-path . --output-color=false
 
   # A push to main whose static, test and platform jobs are green cuts a release when its commits
-  # since the last tag carry a feat, a fix or a breaking change, or the binary is built from what
-  # moved beneath it (release.yml says how). Harvested from itos-template's ci.yml, which calls
+  # since the last tag carry a feat, a fix or a breaking change (release.yml says how). Harvested from itos-template's ci.yml, which calls
   # its release as itos's does. The only job with write access, granted here and to nothing else;
   # a pull request or a Renovate branch never releases. The template's branches are never main,
   # so it never runs in the template. The platform jobs skip a push to main, since the pull

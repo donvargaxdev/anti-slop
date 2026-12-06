@@ -87,9 +87,7 @@ Around them:
   (decision 8).
 - `cmd/anti-slop` assembles everything: it makes the context, feeds the interrupts to
   `internal/cli` and passes each slice its checker and context.
-- `internal/version` says what the build is, and `internal/release` is the library of the
-  release tools that `tools/bin/release-version` and `tools/bin/release-notes` run. Neither is
-  a command.
+- `internal/version` says what the build is.
 
 Commands share the checking engine through its port. A context carries cancellation and
 deadlines only, always as the first parameter and never in a struct or as a value.
@@ -109,9 +107,8 @@ The rules are taken from itos-container's `.golangci.yml`, and are default-deny:
 - `adapter`: an adapter imports its owner's port and domain and other engines' APIs, no other
   package of ours. Its tests may use `porttest`.
 - `porttest`: the fakes import the standard library and engines only.
-- `ui`, `version` and `release`: `internal/cli` imports the standard library and kong,
-  `internal/version` the standard library, and `internal/release` itself and the standard
-  library.
+- `ui` and `version`: `internal/cli` imports the standard library and kong, and
+  `internal/version` the standard library.
 - `mocks`: no mocking library anywhere. Fakes live in `porttest`.
 - `rapid`: the property library only in a domain's own tests.
 - `kong`: kong only in `cmd`, `internal/cli` and a slice's `command` package.
@@ -195,8 +192,8 @@ with each platform's paths, shell and line endings.
   itself and prints the failing seed); `mise run coverage`, which holds each package under a floor
   in `itos-cc.yaml` to 80% of its statements, unit tests and scenarios (`coverage.scenario_command`)
   merged by statement. Each run's `go test -json` goes through `itos-cc tests report`.
-- `mutation`, on Linux, sharded: one job per path group (`cmd` with `internal/cli`, `engine`,
-  `release` and `version`; `internal/rules`; `internal/slices`), each running
+- `mutation`, on Linux, sharded: one job per path group (`cmd` with `internal/cli`, `engine`
+  and `version`; `internal/rules`; `internal/slices`), each running
   `itos-cc mutation run --all-tests --report-only <paths>` with its own 360-minute limit and its
   own artifact. The whole of `cmd` and `internal` does not fit one job. A first step fails if the
   groups leave a package out. `--all-tests` because `cmd` is reached only through the scenarios;
@@ -327,9 +324,13 @@ Tools are pinned:
 - `mise.toml` pins golangci-lint, go-arch-lint, govulncheck, go-licenses, itos-cc, gitleaks,
   reviewdog and vale, with their checksums in `mise.lock`, as `anti-slop init` writes them;
   `.github/actions/mise` installs them in CI with `mise install --locked`.
-- `tools/bin/pinned` still fetches GoReleaser and git-cliff at fixed versions and checks each
-  against a pinned SHA-256, copied from its release's own checksums or, for git-cliff, taken
-  once the archive matched its release's `.sha512`.
+- `mise.local.toml` pins the release's tools, svu, git-cliff and GoReleaser, with their
+  checksums in `mise.local.lock`. Init owns `mise.toml` and `mise.lock` and refuses to replace a
+  changed one, so a project's own pins live in this second pair, which mise reads beside the
+  first and a later `anti-slop init` leaves alone. `.github/actions/mise` trusts and installs it, and `release.yml` and `ci.yml`
+  run the tools as `mise exec -- <tool>`.
+- `tools/bin/pinned` still fetches the nightly's tools at fixed versions and checks each against
+  a pinned SHA-256.
 - Workflow actions are pinned by digest.
 
 `docs/upgrading.md` says how to move any of these pins.
@@ -341,13 +342,14 @@ A new project needs no itos. `itos-template new` prints one setup step, the move
 runs the Go steps, the scenarios and the Linux, macOS and Windows tests on the project's own
 `main`, and the release job after them, as `docs/CLI.md` describes.
 
-The release job runs plain commands, with no itos. `tools/bin/release-version` reads the
-commits' Conventional Commit headers: a breaking change makes a major release, a minor one before
-1.0; a feat a minor one; a fix a patch. A commit whose header is not a Conventional Commit counts
-as a patch, and the run names it by short hash and header; a merge with Git's or GitHub's
-default header is skipped. `tools/bin/release-notes` quotes every `BREAKING-CHANGE` and
-`Upgrading` footer from each commit's last paragraph, and the job verifies the attestation on
-the built linux amd64 archive before it publishes, then asks proxy.golang.org for the version.
+The release job runs pinned tools and plain commands, with no itos. svu reads the commits'
+Conventional Commit headers since the last `vX.Y.Z` tag: a breaking change makes a major release,
+a minor one before 1.0 (`--v0`); a feat a minor one; a fix a patch; a range with none of them
+cuts no release, and neither does a commit whose header is not a Conventional Commit. The job
+refuses a version whose major does not match the module path of `go.mod`, since Go's module proxy
+would refuse the tag. git-cliff writes the notes from `cliff.toml`: the commits grouped by type
+and every `BREAKING-CHANGE` and `Upgrading` footer. The job verifies the attestation on the built
+linux amd64 archive before it publishes, then asks proxy.golang.org for the version.
 
 The release can publish a container image through `.goreleaser.yaml`'s `kos` section (decision
 17). It is off; `disable: false` turns it on. ko builds the same static binary into an image with
@@ -357,9 +359,9 @@ tagged with the version only and keeps ko's SBOM. When `dist/goreleaser/artifact
 image, `release.yml` attests its digest, then verifies it with `gh attestation verify
 oci://<image>@<digest>` before it publishes; with none listed both steps say so and pass. The
 release job holds `packages: write` for the push, and `ci.yml`'s static job runs
-`tools/bin/pinned goreleaser check` so the section stays valid while it is off.
+`mise exec -- goreleaser check` so the section stays valid while it is off.
 
 The project starts with no mutation results and commits none. A branch's first push mutates the
 whole packages, judging survivors only, and each later push the functions it changes; a surviving mutant is reported and is a test to write.
-`itos-cc.yaml` comes with the template's reviewed exceptions, whose hashes cover a function's
-body and so hold in a render.
+`itos-cc.yaml` holds the coverage floors and lists no mutation exceptions; one added later
+carries a hash of the function's body, which refuses it once the function changes.

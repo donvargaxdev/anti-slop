@@ -61,8 +61,6 @@ components:
     in:
       - "features"
       - "internal/cli"
-      - "internal/release"
-      - "internal/release/releasetest"
       - "internal/rules/clockpoll"
       - "internal/rules/clockpoll/testdata/src/catch"
       - "internal/rules/clockpoll/testdata/src/leave"
@@ -83,8 +81,6 @@ components:
       - "internal/rules/unitslast/testdata/src/catch"
       - "internal/rules/unitslast/testdata/src/leave"
       - "internal/version"
-      - "tools/bin/release-notes"
-      - "tools/bin/release-version"
       - "tools/pinned"
   "role-cmd":
     in:
