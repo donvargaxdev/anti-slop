@@ -137,7 +137,7 @@ func (p *Project) checkTarget(name string, generated []byte, dirs map[string]boo
 	}
 	existing, exists := p.Files[name]
 	if dirs[name] || (exists && !bytes.Equal(existing, generated) && !p.initWrote(name, existing)) {
-		return port.Failed{Detail: name + " already exists and differs from the generated file. A file from a release before headers can be deleted so init writes it again."}
+		return port.Failed{Detail: name + " already exists and differs from the generated file. A file from a release before headers can be deleted so init writes it again"}
 	}
 	return nil
 }

@@ -574,7 +574,7 @@ func checkForeignPolicy(t *testing.T, open func(*testing.T, map[string][]byte) f
 
 const (
 	configHeader = "# Written by anti-slop init. Delete this line to make the file yours.\n"
-	refusal      = "A file from a release before headers can be deleted so init writes it again."
+	refusal      = "A file from a release before headers can be deleted so init writes it again"
 )
 
 func checkHeaderedFilesAreReplaced(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {

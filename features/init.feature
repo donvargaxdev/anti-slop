@@ -173,4 +173,5 @@ Feature: Initialize lint configuration
     When anti-slop runs with "init"
     Then it exits with code 82
     And its error output says ".reviewdog.yml already exists and differs from the generated file"
-    And its error output says "A file from a release before headers can be deleted so init writes it again."
+    And its error output says "A file from a release before headers can be deleted so init writes it again"
+    And its error output does not say ".."
