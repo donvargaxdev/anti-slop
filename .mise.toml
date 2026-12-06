@@ -11,4 +11,4 @@ run = "RAPID_CHECKS=1000 go test -json -count=1 ./cmd/... ./internal/..."
 
 [tasks.map]
 description = "List each Go package with the first sentence of its doc comment: where to start in it"
-run = "go list -f '{{.ImportPath}}: {{.Doc}}' ./..."
+run = "go list -f '{% raw %}{{.ImportPath}}: {{.Doc}}{% endraw %}' ./..."
