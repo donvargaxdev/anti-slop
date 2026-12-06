@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	roles "github.com/donvargaxdev/anti-slop/internal/engine/roles/domain"
@@ -83,6 +84,7 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 	stacks.GoModule = gomod != nil
 	var layers rolesport.Layers
 	if gomod != nil {
+		dirs = withoutNotices(dirs)
 		layers = roles.Layering(merged, dirs)
 		layers.Globs = roles.Globs(merged)
 		stacks.Layers = &layers
@@ -102,6 +104,17 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 		report.Packages = append(report.Packages, Package{Dir: dir, Role: a.Role, Slice: a.Slice})
 	}
 	return report, nil
+}
+
+// noticesFolder is where the notices task of a Go project copies the sources of the
+// dependencies it saves licences for. They are not the project's packages.
+const noticesFolder = "third_party/licenses"
+
+// withoutNotices is dirs without the notices folder and what is under it.
+func withoutNotices(dirs []string) []string {
+	return slices.DeleteFunc(slices.Clone(dirs), func(dir string) bool {
+		return dir == noticesFolder || strings.HasPrefix(dir, noticesFolder+"/")
+	})
 }
 
 func loadRoles(ctx context.Context, store rolesport.Store) (rolesport.Config, bool, port.Failure) {

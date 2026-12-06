@@ -22,12 +22,13 @@ const layerRunner = `  go-arch-lint:
 
 // renderLayers is the go-arch-lint configuration of layers: a component for
 // each owner and the components each may import. Imports of other modules are
-// allowed, and init's own folder is not a part of the project.
+// allowed. init's own folder and the licence sources the notices task copies are
+// not a part of the project; only a Go project gets either the policy or the task.
 func renderLayers(layers rolesport.Layers) []byte {
 	var b strings.Builder
 	b.WriteString(port.LayerHeader)
 	b.WriteString("version: 3\nworkdir: .\nallow:\n  depOnAnyVendor: true\n")
-	b.WriteString("exclude:\n  - " + quote(".anti-slop") + "\n")
+	b.WriteString("exclude:\n  - " + quote(".anti-slop") + "\n  - " + quote(noticesDirectory) + "\n")
 	b.WriteString("components:\n")
 	for _, c := range layers.Components {
 		b.WriteString("  " + quote(c.Name) + ":\n    in:\n")
