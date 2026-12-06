@@ -26,11 +26,23 @@ func TestLintTaskExportsTheMergeBaseTheNewToolsReportReads(t *testing.T) {
 	for _, want := range []string{
 		"merge_base=$(git merge-base HEAD \"$default_ref\")\n",
 		"SHELL=$(command -v sh)",
-		"export SHELL\nexport ANTI_SLOP_MERGE_BASE=$merge_base\nexec reviewdog -conf .reviewdog.yml",
+		"export ANTI_SLOP_MERGE_BASE=$merge_base\nexec reviewdog -conf .reviewdog.yml",
 	} {
 		if !strings.Contains(manifest, want) {
 			t.Errorf("the lint task does not export the merge base, missing %q:\n%s", want, manifest)
 		}
+	}
+}
+
+func TestLintTaskSetsShellBeforeItsFirstReviewdogRun(t *testing.T) {
+	manifest := string(ConfigurationWithoutNPMLock(port.Stacks{Prose: true})["mise.toml"])
+	shell := strings.Index(manifest, "\nexport SHELL\n")
+	reviewdog := strings.Index(manifest, "reviewdog -conf")
+	if shell < 0 || reviewdog < 0 {
+		t.Fatalf("the lint task lacks an export of SHELL or a reviewdog run:\n%s", manifest)
+	}
+	if shell > reviewdog {
+		t.Errorf("the lint task runs reviewdog before it sets SHELL, so it fails on Windows:\n%s", manifest)
 	}
 }
 
