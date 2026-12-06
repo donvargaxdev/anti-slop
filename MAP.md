@@ -34,9 +34,11 @@ test command. Add an entry for each slice or domain; say where to look, not what
 
 ## Nightly
 
-- Start: `.github/workflows/nightly.yml` and the `tools/bin/nightly-*` and `e2e-coverage` it
-  runs; `nightly-report` writes the issue. Fuzz targets are `Fuzz*` tests.
-- Test: `go test ./tools/bin/nightly-report/`; the rest runs in the nightly.
+- Start: `.github/workflows/nightly.yml`, which calls `mise run coverage` and `properties`
+  (`.mise.toml`) and `itos-cc tests report`, which writes the issue body, and runs
+  `tools/bin/nightly-fuzz` until itos-cc runs the fuzz targets (donvargax/itos-cc#97). Fuzz
+  targets are `Fuzz*` tests.
+- Test: runs in the nightly.
 
 ## Comments rule
 

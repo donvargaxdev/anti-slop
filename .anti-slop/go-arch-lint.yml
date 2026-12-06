@@ -83,7 +83,6 @@ components:
       - "internal/rules/unitslast/testdata/src/catch"
       - "internal/rules/unitslast/testdata/src/leave"
       - "internal/version"
-      - "tools/bin/nightly-report"
       - "tools/bin/release-notes"
       - "tools/bin/release-version"
       - "tools/pinned"
