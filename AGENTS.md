@@ -68,6 +68,9 @@ Keep #6, #7 and #12 open.
 
 - Keep thin entry points over domain-owned behavior through ports. The domain knows no UI,
   filesystem implementation, JSON or exit codes.
+- Each init check keeps its constants and registration in its own file; the shared init port
+  (`internal/slices/init/port/project.go`) takes no per-check names. A PR that widens
+  `shared_files_test.go`'s lists says why in its body.
 - Test with fakes, never mocks, and give each port a contract suite that holds its fake and
   its adapters to the same behavior.
 - Code differing by OS takes the OS as a value. Build tags hold only a call unavailable on one
