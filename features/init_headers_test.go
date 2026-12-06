@@ -102,7 +102,7 @@ func TestInitReplacesWhatItWroteAndRefusesWhatTheProjectTook(t *testing.T) {
 		}
 		run := runInit(t, bin, project)
 		if run.code != 82 || !strings.Contains(run.stderr, ".reviewdog.yml already exists") ||
-			!strings.Contains(run.stderr, "A file from a release before headers can be deleted so init writes it again.") {
+			!strings.Contains(run.stderr, "A file from a release before headers can be deleted so init writes it again") {
 			t.Errorf("init exited %d, stderr %q, want 82 and a refusal that says the file can be deleted", run.code, run.stderr)
 		}
 		if got := readProjectFile(t, project, ".reviewdog.yml"); got != kept {

@@ -1,4 +1,3 @@
-# Written by anti-slop init. Delete this line to make the file yours.
 runner:
   golangci-lint:
     cmd: GOWORK=off golangci-lint custom >&2 && ./.anti-slop/custom-gcl run --config .golangci.yml --issues-exit-code=0 --output.text.colors=false ./...

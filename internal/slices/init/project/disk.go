@@ -238,7 +238,7 @@ func save(ctx context.Context, root configurationRoot, generated files) error {
 
 // refusal is the sentence a refusal of a file init writes whole ends with. A file from a
 // release before init wrote headers has none, so the project cannot tell it from an edit.
-const refusal = "A file from a release before headers can be deleted so init writes it again."
+const refusal = "A file from a release before headers can be deleted so init writes it again"
 
 // planWhole is what writing the file called name, which init writes whole as data, has to
 // do: create it, replace the one init wrote earlier, or keep an identical one. A file that
