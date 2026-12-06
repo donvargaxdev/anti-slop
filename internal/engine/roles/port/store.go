@@ -75,6 +75,10 @@ type Go struct {
 type Config struct {
 	Version int
 	Go      Go
+	// DocCaps maps the path of a document to the most characters it may hold. Nil
+	// when the file has no doc_caps key, which init fills with its defaults; empty
+	// when the project capped nothing.
+	DocCaps map[string]int
 }
 
 // Component is a group of package directories that share an owner: the packages

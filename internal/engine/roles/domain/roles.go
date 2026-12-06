@@ -7,6 +7,7 @@ package domain
 import (
 	"fmt"
 	"github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -89,7 +90,7 @@ func Validate(c port.Config) []string {
 		seen[slice.Name] = true
 		problems = append(problems, checkPaths(key, slice.Paths)...)
 	}
-	return problems
+	return append(problems, checkDocCaps(c.DocCaps)...)
 }
 
 func checkPaths(key string, paths []string) []string {
@@ -218,12 +219,17 @@ func Merge(base port.Config, module string, declared port.Go) port.Config {
 			merged.Go.Slices[at].Paths = slice.Paths
 		}
 	}
+	merged.DocCaps = maps.Clone(base.DocCaps)
+	if merged.DocCaps == nil {
+		merged.DocCaps = DefaultDocCaps()
+	}
 	return merged
 }
 
 // Equal is whether a and b say the same.
 func Equal(a, b port.Config) bool {
 	return a.Version == b.Version && a.Go.Module == b.Go.Module &&
+		(a.DocCaps == nil) == (b.DocCaps == nil) && maps.Equal(a.DocCaps, b.DocCaps) &&
 		slices.EqualFunc(a.Go.Roles, b.Go.Roles, func(x, y port.Role) bool {
 			return x.Name == y.Name && slices.Equal(x.Paths, y.Paths)
 		}) &&

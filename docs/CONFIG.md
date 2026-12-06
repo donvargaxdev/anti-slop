@@ -100,7 +100,7 @@ The rules are adapted from [itos-template](https://github.com/donvargax/itos-tem
 
 ## anti-slop.yaml
 
-`anti-slop init` writes `anti-slop.yaml` in the project's root for a Go project and reads it back
+`anti-slop init` writes `anti-slop.yaml` in the project's root for every project and reads it back
 on every run. It holds the roles the layer and coverage checks read (decision 19). Nothing in it
 is guessed from a directory's name: `init` detects only the language, the module path in `go.mod`
 and the tool configuration it writes, so a project that declares no role has none, and
@@ -116,11 +116,19 @@ role-based rules only report until it declares one.
 | `go.slices`        | list of objects  | no       | `[]`    | Slices, in order; a package belongs to the first slice that names it. |
 | `go.slices[].name` | string           | yes      |         | Letters, digits, `-` and `_`, each name once.                       |
 | `go.slices[].paths`| list of strings  | yes      |         | Globs of the package directories the slice owns.                     |
+| `doc_caps`         | map              | no       | five caps | Path of a document to the most characters it may hold. Absent: `init` writes `AGENTS.md: 8192`, `MAP.md: 2048` and 2048 for each of the three always-read architecture sections. `{}` caps nothing. |
 
 A package that no role names and a slice owns has the role `slices`. A glob is a package
 directory from the file's folder, written with `/` (rule 11): `*` and `?` match inside one
 directory name, a whole `**` segment matches any number of directories, none included, and `.`
 is the root directory. Brackets, braces, backslashes, `..` and empty segments are refused.
+
+`doc_caps` is a map from a path to a size, not a list of named objects (rule 9), because a path is
+unique and the size is its only attribute. A path is a file written from the root with `/`, in
+letters, digits and `-_./`, and a size is from 1 to 1073741824. The key is optional and
+`version` stays `1`, so a file written before it reads as before, and `init` adds the defaults to it
+once and then keeps what is there. The `go` key is left out when a project has no Go and declares
+nothing under it. See `docs/init-checks/doc-caps.md`.
 
 ```yaml
 version: 1

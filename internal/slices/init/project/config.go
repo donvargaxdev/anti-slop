@@ -85,13 +85,22 @@ const typeScriptRunner = `  oxlint:
       oxlint --config oxlintrc.json --format checkstyle .
     format: checkstyle
 `
+
+// valeStyles links the pinned ai-tells style into the folder of Vale's styles, beside the
+// rules init writes there for the document caps.
+const valeStyles = `styles=$(mise where http:ai-tells) &&
+      link=.anti-slop/vale/ai-tells &&
+      test -d "$styles/ai-tells" &&
+      mkdir -p .anti-slop/vale &&
+      { [ "$link" -ef "$styles/ai-tells" ] || { test ! -e "$link" && test ! -L "$link" && ln -s "$styles/ai-tells" "$link"; }; } &&
+      `
+
+// proseRunner leaves out the cap rules, which have a runner of their own that no diff
+// filters: a finding about a whole file would otherwise show only when the change touched
+// the line Vale puts it on.
 const proseRunner = `  vale:
     cmd: >-
-      styles=$(mise where http:ai-tells) &&
-      link=.anti-slop/styles &&
-      test -d "$styles/ai-tells" &&
-      { [ "$link" -ef "$styles" ] || { test ! -e "$link" && test ! -L "$link" && ln -s "$styles" "$link"; }; } &&
-      vale --config=.vale.ini --no-global --no-exit --output=line .
+      ` + valeStyles + `vale --config=.vale.ini --no-global --no-exit --output=line --filter='.Name not matches "^Cap[0-9]"' .
     errorformat: ["%f:%l:%c:%m"]
 `
 
@@ -173,7 +182,7 @@ func render(generated files, stacks port.Stacks, lock string) {
 	}
 	if stacks.Prose {
 		runners += proseRunner
-		generated[".vale.ini"] = valeConfig
+		generated[port.ValeFile] = valeIni(contributed)
 	}
 	tasks := lintTask
 	for _, c := range contributed {
@@ -219,4 +228,15 @@ func addGo(f files, layers bool) {
 	f[".anti-slop/go/funclen/cases.go"] = []byte(funclen.CasesSource)
 	f[".anti-slop/go/recursion/recursion.go"] = []byte(recursion.Source)
 	f[".anti-slop/go/unitslast/unitslast.go"] = []byte(unitslast.Source)
+}
+
+// valeIni is the prose configuration and then the sections the checks add to it. A section
+// that names a file comes after the prose one, because the last section that matches a file
+// sets its styles.
+func valeIni(contributed []contribution) []byte {
+	ini := string(valeConfig)
+	for _, c := range contributed {
+		ini += c.valeSections
+	}
+	return []byte(ini)
 }

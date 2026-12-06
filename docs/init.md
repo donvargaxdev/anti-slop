@@ -10,7 +10,7 @@ which it merges into. Projects without a supported file exit 82.
 | --- | --- |
 | Go | `.golangci.yml`, `.custom-gcl.yml`, and the analyzer source and module checksums under `.anti-slop/go/` |
 | TypeScript | `oxlintrc.json` extending the pinned landmines plugin |
-| Prose | `.vale.ini` using the pinned ai-tells styles |
+| Prose | `.vale.ini` using the pinned ai-tells styles, and the rules and sections of the document caps |
 
 Every project gets one `.reviewdog.yml`, `mise.toml`, `mise.lock`, and the Git hooks in
 `.anti-slop/hooks.gitconfig`. Init writes no script under `.anti-slop/`. Each check init configures beyond the languages' own is described in a file of its

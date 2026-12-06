@@ -80,6 +80,10 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 		return classify(ctx, err)
 	}
 	layers := policy{data: take(generated, port.LayerFile), wanted: stacks.Layers != nil}
+	vale := policy{data: take(generated, port.ValeFile)}
+	if _, err := plan(root, port.ValeFile, vale); err != nil {
+		return classify(ctx, err)
+	}
 	if _, err := plan(root, port.LayerFile, layers); err != nil {
 		return classify(ctx, err)
 	}
@@ -103,6 +107,9 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 		return classify(ctx, err)
 	}
 	if err := save(ctx, root, generated); err != nil {
+		return classify(ctx, err)
+	}
+	if err := refresh(ctx, root, port.ValeFile, vale); err != nil {
 		return classify(ctx, err)
 	}
 	if err := refresh(ctx, root, port.LayerFile, layers); err != nil {

@@ -148,10 +148,14 @@ var fixedPortSurface = []string{
 	// stay, and no field is added for a check: it reads what it needs from the project.
 	"Stacks", "Stacks.Go", "Stacks.TypeScript", "Stacks.Prose", "Stacks.GoModule",
 	"Stacks.Layers", "Stacks.Coverage", "Stacks.Vulncheck", "Stacks.Notices", "Stacks.Self",
+	// The document caps init reads from anti-slop.yaml for every project, as it reads the roles.
+	"Stacks.DocCaps", "DocCaps", "DocCaps.List", "DocCap", "DocCap.Path", "DocCap.Max",
 	// The Git hooks file and the two hooks init owns; the commands in them are the checks'.
 	"Stacks.Hooks", "Hooks", "Hooks.PreCommit", "Hooks.PrePush", "HooksFile", "PreCommitHook", "PrePushHook",
 	// The import policy file, which the roles write and init may replace.
 	"LayerFile", "LayerHeader", "Regenerable",
+	// The Vale configuration, which follows the document caps and which init may replace as well.
+	"ValeFile", "ValeHeader",
 }
 
 func TestInitPortSurfaceIsFixed(t *testing.T) {
@@ -172,7 +176,7 @@ func TestInitPortSurfaceIsFixed(t *testing.T) {
 // portNamesTheDomainMay are the identifiers of the init port the domain names: the port, what
 // init detects and the failures it reports. A constant or function that belongs to one check
 // is not among them.
-var portNamesTheDomainMay = []string{"Project", "Stacks", "Failure", "Hooks", "Invalid", "Cancelled", "Unsupported", "Failed"}
+var portNamesTheDomainMay = []string{"Project", "Stacks", "Failure", "Hooks", "Invalid", "Cancelled", "Unsupported", "Failed", "DocCaps", "DocCap"}
 
 // headingsOfInitDoc are the sections docs/init.md holds. The section of a check is its file in
 // docs/init-checks. Merging into a project's own golangci-lint configuration is init itself, not

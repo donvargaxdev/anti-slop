@@ -33,6 +33,8 @@ func parse(data []byte) (port.Config, []string) {
 			c.Version = integer(entry.value, "version", &problems)
 		case "go":
 			c.Go = readGo(entry.value, &problems)
+		case "doc_caps":
+			c.DocCaps = readDocCaps(entry.value, &problems)
 		default:
 			problems = append(problems, entry.key+": is not a key of the format")
 		}
@@ -182,6 +184,16 @@ func readGo(n *yaml.Node, problems *[]string) port.Go {
 		}
 	}
 	return g
+}
+
+// readDocCaps reads the map from a document's path to its cap. An empty map is kept, not
+// nil, so a project that caps nothing is told from one that has not said.
+func readDocCaps(n *yaml.Node, problems *[]string) map[string]int {
+	caps := map[string]int{}
+	for _, entry := range mapping(n, "doc_caps", problems) {
+		caps[entry.key] = integer(entry.value, "doc_caps."+entry.key, problems)
+	}
+	return caps
 }
 
 func readNamed(n *yaml.Node, path string, problems *[]string) (string, []string) {
