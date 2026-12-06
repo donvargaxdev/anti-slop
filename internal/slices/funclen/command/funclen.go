@@ -1,4 +1,4 @@
-// Package command implements the funclen subcommand.
+// Package command implements the funclen subcommand: start with funclen.go, its kong struct and Run. The rule is internal/rules/funclen.
 package command
 
 import (

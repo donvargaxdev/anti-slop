@@ -1,7 +1,7 @@
 # Init checks: where to start
 
-One file here for each check `anti-slop init` configures, holding that check's lines for
-`MAP.md` (where to start, the scenarios and the test command) and its section of the
+One file here for each check `anti-slop init` configures, holding its `- Start:` and `- Test:`
+lines (where to start, the scenarios and the test command) and its section of the
 documentation. A check adds its own file and edits no list the other checks share.
 
 A check is a file in `internal/slices/init/project` that calls `register` from its `init` with
@@ -20,7 +20,6 @@ extend `port.Stacks` when the check can read what it needs from the project, and
 - the init port (`internal/slices/init/port/project.go`): `TestInitPortSurfaceIsFixed`;
 - `internal/slices/init/domain/init.go`, which names no check's values:
   `TestInitSharedFilesNameNoCheck`;
-- the init entry of `MAP.md`, which names no check: `TestInitSharedFilesNameNoCheck`;
 - `docs/init.md`, which has no section for a check: `TestInitSharedFilesNameNoCheck`.
 
 No diff report runs in CI; decision 61 says why.

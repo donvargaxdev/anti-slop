@@ -2,6 +2,11 @@
 // read: which Go package directories are domain, adapters, slices or cmd, and
 // which slice owns each. Nothing is guessed from a directory's name; a role is
 // whatever the project's configuration, or an init flag, declares.
+//
+// Import rules: each package's role comes from its path and anti-slop.yaml, from which
+// `anti-slop init` writes .anti-slop/go-arch-lint.yml, the owner-scoped arrows depguard cannot
+// hold, beside .golangci.yml. Check them with
+// `mise exec -- go-arch-lint check --arch-file .anti-slop/go-arch-lint.yml --project-path .`.
 package domain
 
 import (

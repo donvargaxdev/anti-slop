@@ -1,11 +1,13 @@
-// Package command is the comments command, in the comments slice: its kong
-// struct and Run are the UI, and its Query and Handler the application.
+// Package command is the comments command, in the comments slice: start with comments.go, its kong struct and Run (the UI) and its Query and Handler (the application).
 //
 // Run checks the command line's patterns into Patterns, the one place they
 // are checked, hands them to Handle with the context cmd made, and writes
 // each finding as a line. The command is report-only: findings are its
 // output, never its failure, so it exits 0 with any number of them. A failure
 // is the port's, and Classify, beside it, gives it its problem.
+//
+// Scenarios are in features/comments.feature; the ones that load packages are @binary-only. Run
+// `go test ./internal/rules/... ./internal/slices/comments/... ./cmd/... -count=1`.
 package command
 
 import (

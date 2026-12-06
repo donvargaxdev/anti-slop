@@ -1,4 +1,4 @@
-// Package command implements the suppressions subcommand.
+// Package command implements the suppressions subcommand: start with suppressions.go, its kong struct and Run. The rule is internal/rules/suppressions.
 package command
 
 import (

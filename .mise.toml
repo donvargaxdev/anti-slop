@@ -8,3 +8,7 @@ run = "t=$(mktemp) && go test ./features -count=1 -run '^TestScenarioList$' -sce
 [tasks.properties]
 description = "Run the rapid property tests of cmd and internal at a thousand checks each, as go test -json events"
 run = "RAPID_CHECKS=1000 go test -json -count=1 ./cmd/... ./internal/..."
+
+[tasks.map]
+description = "List each Go package with the first sentence of its doc comment: where to start in it"
+run = "go list -f '{{.ImportPath}}: {{.Doc}}' ./..."

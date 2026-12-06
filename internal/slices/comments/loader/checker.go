@@ -1,4 +1,4 @@
-// Package loader loads Go packages for rules that only need their syntax.
+// Package loader is the syntax adapter of the comments slice: it loads Go packages for rules that only need their syntax. Its checker port, fake and contract suite are under internal/engine/checking/port.
 package loader
 
 import (

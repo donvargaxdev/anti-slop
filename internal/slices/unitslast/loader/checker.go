@@ -1,4 +1,4 @@
-// Package loader loads Go packages and checks their declarations.
+// Package loader is the loader of the unitslast slice: it loads Go packages and checks their declarations through the shared checker port and its contract suite.
 package loader
 
 import (

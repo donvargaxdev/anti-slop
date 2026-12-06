@@ -1,4 +1,4 @@
-// Package loader runs a typed analyzer on Go packages and their tests.
+// Package loader runs a typed analyzer on Go packages and their tests: start with checker.go, the adapter behind the checker port.
 package loader
 
 import (

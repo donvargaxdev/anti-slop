@@ -17,7 +17,7 @@ const why = `
 Decision (2026-12-01, issue #52, enforced by issue #61): adding a check touches no shared file.
 A check registers itself from files of its own: its plan, its hook commands and its file in
 docs/init-checks. The rejected alternative was a per-check list in a shared file (a constant in
-the init port, a command in the domain's hook list, a line in MAP.md, a section in docs/init.md),
+the init port, a command in the domain's hook list, a section in docs/init.md),
 which made every two init changes conflict. A decision that is not enforced regresses, as this
 one did a pull request later.
 
@@ -200,18 +200,6 @@ func TestInitSharedFilesNameNoCheck(t *testing.T) {
 			})
 		}
 	})
-	t.Run("the init entry of MAP.md names no check", func(t *testing.T) {
-		entry := section(read(t, "MAP.md"), "## Init slice")
-		if entry == "" {
-			t.Fatal("MAP.md has no ## Init slice entry")
-		}
-		entry = strings.ToLower(entry)
-		for _, name := range checkNames(t) {
-			if strings.Contains(entry, name) {
-				t.Errorf("the init entry of MAP.md names %q, a check. Its lines are its own file in docs/init-checks.\n%s", name, why)
-			}
-		}
-	})
 	t.Run("docs/init.md has no section for a check", func(t *testing.T) {
 		fenced := false
 		for line := range strings.Lines(read(t, "docs", "init.md")) {
@@ -225,59 +213,4 @@ func TestInitSharedFilesNameNoCheck(t *testing.T) {
 			}
 		}
 	})
-}
-
-// section is the entry of heading in a Markdown file, up to the next heading of its level.
-func section(text, heading string) string {
-	_, after, found := strings.Cut(text, "\n"+heading+"\n")
-	if !found {
-		return ""
-	}
-	entry, _, _ := strings.Cut(after, "\n## ")
-	return entry
-}
-
-// checkNames are the names by which a check may be called, lowercase: its file's name in
-// docs/init-checks, with and without the dashes, its title, and each long word of those.
-func checkNames(t *testing.T) []string {
-	t.Helper()
-	files, err := filepath.Glob(filepath.Join("..", "..", "..", "..", "docs", "init-checks", "*.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	names := make(map[string]bool)
-	for _, file := range files {
-		stem := strings.TrimSuffix(filepath.Base(file), ".md")
-		if stem == "README" {
-			continue
-		}
-		title, _, _ := strings.Cut(strings.TrimPrefix(readFile(t, file), "# "), "\n")
-		for _, name := range []string{stem, strings.ReplaceAll(stem, "-", " "), title} {
-			names[strings.ToLower(name)] = true
-		}
-		for _, word := range strings.FieldsFunc(strings.ToLower(stem+" "+title), func(r rune) bool { return r == '-' || r == ' ' }) {
-			if len(word) >= 7 {
-				names[word] = true
-			}
-		}
-	}
-	if len(names) == 0 {
-		t.Fatal("docs/init-checks holds no check")
-	}
-	return slices.Sorted(func(yield func(string) bool) {
-		for name := range names {
-			if !yield(name) {
-				return
-			}
-		}
-	})
-}
-
-func readFile(t *testing.T, name string) string {
-	t.Helper()
-	data, err := os.ReadFile(name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(data)
 }

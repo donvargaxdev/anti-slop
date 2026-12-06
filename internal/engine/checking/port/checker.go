@@ -1,4 +1,4 @@
-// Package port defines the checker for commands that report findings in Go packages.
+// Package port defines the checker for commands that report findings in Go packages; its fake is in porttest, and the contract suite holds the fake and the adapters to the same behavior.
 package port
 
 import (

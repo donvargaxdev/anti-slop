@@ -1,4 +1,4 @@
-// Package command implements the unitslast subcommand.
+// Package command implements the unitslast subcommand: start with unitslast.go, its kong struct and Run. The rule is internal/rules/unitslast.
 package command
 
 import (
