@@ -85,6 +85,9 @@ exit 82, a file that does not, and a file that sets one of its tables with a dot
   other line, comment and table, so the project adds its own tasks, tools and settings to the same file,
   and `mise run test` needs no environment variable. Delete the comment line to make an entry yours:
   init then leaves it alone and says on standard error where its value differs.
+- **Tool pinned another way:** a tool the project pins as a dotted key (`"github:x/y".version = "1"`) or in a
+  table of its own (`[tools."github:x/y"]`) is the project's. Init adds no second pin for it, which would not
+  be valid TOML, and says on standard error that it kept the project's.
 - **Node:** init pins `node` only when the project pins none of its own, in `mise.toml` or in
   `.node-version`. A pin of init's is dropped once the project adds `.node-version`.
 - **Lock:** init merges `mise.lock` and does not regenerate it with `mise lock`. A regeneration would need

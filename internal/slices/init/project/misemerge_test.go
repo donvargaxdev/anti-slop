@@ -125,3 +125,25 @@ func TestConfigureLeavesMiseFilesThatNeedNothing(t *testing.T) {
 		t.Errorf("init rewrote a mise.toml that already held its entries:\n%q", got)
 	}
 }
+
+func TestConfigureKeepsAToolTheProjectPinsAsADottedKeyOrTable(t *testing.T) {
+	for name, own := range map[string]string{
+		"dotted key": "[tools]\n\"github:reviewdog/reviewdog\".version = \"0.20.0\"\n",
+		"subtable":   "[tools.\"github:reviewdog/reviewdog\"]\nversion = \"0.20.0\"\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			run := goProject(t, map[string]string{miseName: own})
+			run.configure(t)
+			got := run.read(t, miseName)
+			if n := strings.Count(got, `"github:reviewdog/reviewdog"`); n != 1 {
+				t.Errorf("the tool is set %d times, which is not valid TOML:\n%s", n, got)
+			}
+			if !strings.Contains(got, "0.20.0") || strings.Contains(got, "0.21.0") {
+				t.Errorf("init did not keep the project's pin:\n%s", got)
+			}
+			if !strings.Contains(run.notes.String(), "kept tools.github:reviewdog/reviewdog") {
+				t.Errorf("no note about the kept pin:\n%s", run.notes.String())
+			}
+		})
+	}
+}

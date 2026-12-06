@@ -103,7 +103,7 @@ func (m *miseMerger) table(want *tomlTable) error {
 		if err := m.have.conflict(want); err != nil {
 			return err
 		}
-		m.have.add(want)
+		m.have.add(m.unshadowed(want))
 	case want.owned():
 		m.wholeTable(held, want)
 	default:
@@ -161,6 +161,9 @@ func (m *miseMerger) items(held, want *tomlTable) {
 	for _, item := range want.items {
 		at := held.find(item.key)
 		switch {
+		case at < 0 && m.shadowed(held, want, item):
+			m.note("kept %s as the project has it, as a dotted key or table; init sets %s",
+				displayID(tomlID(append(slices.Clone(want.parts), item.parts...))), item.value())
 		case at < 0:
 			held.items = append(held.items, cloneItem(item))
 		case held.items[at].owned():
@@ -171,6 +174,45 @@ func (m *miseMerger) items(held, want *tomlTable) {
 				displayID(tomlID(append(slices.Clone(want.parts), item.parts...))), held.items[at].value(), item.value())
 		}
 	}
+}
+
+// unshadowed is a table of init's without the items the project sets in tables of its own,
+// which a new table of init's would otherwise set a second time.
+func (m *miseMerger) unshadowed(want *tomlTable) *tomlTable {
+	kept := cloneTable(want)
+	kept.items = nil
+	for _, item := range want.items {
+		if m.shadowed(kept, want, item) {
+			m.note("kept %s as the project has it, as a dotted key or table; init sets %s",
+				displayID(tomlID(append(slices.Clone(want.parts), item.parts...))), item.value())
+			continue
+		}
+		kept.items = append(kept.items, item)
+	}
+	return kept
+}
+
+// shadowed is whether the project already sets item under another spelling, a dotted key
+// in the same table or a table of its own, which a second key of init's would collide with.
+func (m *miseMerger) shadowed(held, want *tomlTable, item tomlItem) bool {
+	for _, other := range held.items {
+		if sharesPrefix(other.parts, item.parts) {
+			return true
+		}
+	}
+	full := append(slices.Clone(want.parts), item.parts...)
+	for _, table := range m.have.tables[1:] {
+		if table != held && len(table.parts) > len(want.parts) && sharesPrefix(table.parts, full) {
+			return true
+		}
+	}
+	return false
+}
+
+// sharesPrefix is whether one key is the other's prefix, or they are the same key.
+func sharesPrefix(a, b []string) bool {
+	n := min(len(a), len(b))
+	return slices.Equal(a[:n], b[:n])
 }
 
 // drop removes what init wrote earlier and no longer writes: its tables and its items.
