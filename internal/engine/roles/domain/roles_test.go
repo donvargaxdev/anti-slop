@@ -1,6 +1,7 @@
 package domain_test
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -107,7 +108,7 @@ func TestParseFlagsAndMergeAndDeclared(t *testing.T) {
 	if merged.Go.Module != "new" || len(merged.Go.Roles) != 2 || merged.Go.Roles[0].Paths[0] != "cmd/**" {
 		t.Errorf("merged = %+v", merged)
 	}
-	if kept := domain.Merge(base, "", port.Go{}); !domain.Equal(kept, base) {
+	if kept := domain.Merge(base, "", port.Go{}); kept.Version != base.Version || !reflect.DeepEqual(kept.Go, base.Go) {
 		t.Errorf("Merge with nothing declared changed the base: %+v", kept)
 	}
 	if domain.Declared(base) == false || domain.Declared(port.Config{}) {

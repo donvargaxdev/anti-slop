@@ -49,6 +49,7 @@ go:
     - name: billing
       paths:
         - internal/billing/**
+doc_caps: {}
 `
 
 type initResult struct {

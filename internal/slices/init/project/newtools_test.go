@@ -23,9 +23,13 @@ func stacksPinning(t *testing.T, version string) port.Stacks {
 
 func TestLintTaskExportsTheMergeBaseTheNewToolsReportReads(t *testing.T) {
 	manifest := string(ConfigurationWithoutNPMLock(port.Stacks{Prose: true})["mise.toml"])
-	want := "merge_base=$(git merge-base HEAD \"$default_ref\")\nexport ANTI_SLOP_MERGE_BASE=$merge_base\n"
-	if !strings.Contains(manifest, want) {
-		t.Errorf("the lint task does not export the merge base:\n%s", manifest)
+	for _, want := range []string{
+		"merge_base=$(git merge-base HEAD \"$default_ref\")\n",
+		"export ANTI_SLOP_MERGE_BASE=$merge_base\nexec reviewdog -conf .reviewdog.yml",
+	} {
+		if !strings.Contains(manifest, want) {
+			t.Errorf("the lint task does not export the merge base, missing %q:\n%s", want, manifest)
+		}
 	}
 }
 
