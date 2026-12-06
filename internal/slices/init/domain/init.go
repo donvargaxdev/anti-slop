@@ -60,8 +60,7 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 		if len(request.Roles) > 0 {
 			return Report{}, port.Invalid{Problems: []string{"--roles needs Go source files in the project"}}
 		}
-		stacks.Hooks = &port.Hooks{}
-		return Report{}, project.Configure(ctx, stacks)
+		return Report{}, configureWithoutGo(ctx, project, stacks)
 	}
 	base, _, failure := loadRoles(ctx, store)
 	if failure != nil {
@@ -81,6 +80,7 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 	}
 	stacks.Hooks = &port.Hooks{}
 	stacks.GoModule = gomod != nil
+	stacks.DocCaps = docCaps(merged)
 	var layers rolesport.Layers
 	if gomod != nil {
 		layers = roles.Layering(merged, dirs)
@@ -102,6 +102,38 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 		report.Packages = append(report.Packages, Package{Dir: dir, Role: a.Role, Slice: a.Slice})
 	}
 	return report, nil
+}
+
+// configureWithoutGo writes the configuration of a project with no Go source. It has no roles,
+// but it has document caps, which anti-slop.yaml holds for every project.
+func configureWithoutGo(ctx context.Context, project port.Project, stacks port.Stacks) port.Failure {
+	store := project.RoleStore()
+	base, _, failure := loadRoles(ctx, store)
+	if failure != nil {
+		return failure
+	}
+	merged := roles.Merge(base, "", rolesport.Go{})
+	if problems := roles.Validate(merged); len(problems) > 0 {
+		return port.Invalid{Problems: problems}
+	}
+	stacks.Hooks = &port.Hooks{}
+	stacks.DocCaps = docCaps(merged)
+	if failure := project.Configure(ctx, stacks); failure != nil {
+		return failure
+	}
+	if failure := store.Save(ctx, merged); failure != nil {
+		return roleFailure(failure)
+	}
+	return nil
+}
+
+// docCaps are the caps the configuration holds, sorted by path.
+func docCaps(c rolesport.Config) *port.DocCaps {
+	caps := &port.DocCaps{}
+	for _, limit := range roles.SortedDocCaps(c) {
+		caps.List = append(caps.List, port.DocCap{Path: limit.Path, Max: limit.Max})
+	}
+	return caps
 }
 
 func loadRoles(ctx context.Context, store rolesport.Store) (rolesport.Config, bool, port.Failure) {

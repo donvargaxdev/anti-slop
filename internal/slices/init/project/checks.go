@@ -53,6 +53,10 @@ type contribution struct {
 	// and prose runners, as init has always ordered the import policy's. Without it the
 	// runner follows every language's.
 	runnerAfterGo bool
+	// valeSections are its sections of .vale.ini, whole lines, each after a blank line.
+	// A file in a section of its own takes that section's styles instead of the prose
+	// section's.
+	valeSections string
 	// tasks are its one-line mise tasks, whole tables of mise.toml.
 	tasks string
 	// preCommit and prePush are its commands in the Git hooks, run in the order of their

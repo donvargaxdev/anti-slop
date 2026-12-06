@@ -32,7 +32,20 @@ type Stacks struct {
 	// Self is the version of anti-slop that init pins for the new-tools report, which
 	// every project gets, and "" when the running binary knows no version to pin.
 	Self string
+	// DocCaps are the size caps of the documents, from anti-slop.yaml. Nil for a project
+	// whose configuration is not read, as in Initialize, which writes none.
+	DocCaps *DocCaps
 }
+
+// DocCap is the most characters one document may hold, which is its size in bytes for ASCII
+// text.
+type DocCap struct {
+	Path string
+	Max  int
+}
+
+// DocCaps are the caps of a project, sorted by path. They may be none.
+type DocCaps struct{ List []DocCap }
 
 // Hooks are the commands init registers for the Git events it owns. Each check
 // that needs one adds its own; a project that adds none still gets both events,
@@ -62,6 +75,14 @@ const LayerFile = ".anti-slop/go-arch-lint.yml"
 // LayerHeader is the first line of a LayerFile that init wrote.
 const LayerHeader = "# Written by anti-slop init from the roles in anti-slop.yaml. Edit them there.\n"
 
+// ValeFile is the Vale configuration init writes for prose. Like LayerFile it follows the
+// project's document caps, so a later init replaces it, but only while it begins with
+// ValeHeader.
+const ValeFile = ".vale.ini"
+
+// ValeHeader is the first line of a ValeFile that init wrote.
+const ValeHeader = "# Written by anti-slop init from the doc_caps in anti-slop.yaml. Edit them there.\n"
+
 // Regenerable is whether init may replace the existing file called name,
 // holding existing, with a newer generated one.
 //
@@ -71,6 +92,8 @@ func Regenerable(name string, existing []byte) bool {
 	switch name {
 	case LayerFile:
 		return strings.HasPrefix(string(existing), LayerHeader)
+	case ValeFile:
+		return strings.HasPrefix(string(existing), ValeHeader)
 	}
 	return false
 }
