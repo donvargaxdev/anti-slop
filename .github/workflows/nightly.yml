@@ -12,7 +12,7 @@ name: Nightly
 # Every step runs, whatever an earlier one said, so one night shows every failure. When the jobs
 # are done the report job reads how each ended and keeps one issue, "Nightly red on <branch>": the
 # first red night opens it, each red night after comments on it, naming each red job, its failed
-# steps and its failing tests from go test -json (tools/bin/nightly-report), and a green night
+# steps and its failing tests from go test -json (itos-cc tests report), and a green night
 # closes it. A push's CI opens nothing.
 on:
   schedule:
@@ -57,6 +57,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/go-toolchain
+      # itos-cc reads each run's go test -json events (tests report) and go-arch-lint checks the
+      # import rules, both as mise.toml pins them.
+      - uses: ./.github/actions/mise
+        with:
+          tools: github:donvargax/itos-cc github:fe3dback/go-arch-lint
       # RAPID_CHECKS=1 as a push's tests run: the property tests explore in the explore job.
       - name: Tests
         if: ${{ !matrix.shard || startsWith(matrix.shard, '1/') }}
@@ -64,13 +69,9 @@ jobs:
           RAPID_CHECKS: 1
         run: |
           mkdir -p "$RUNNER_TEMP/results"
-          go test -json -count=1 ./cmd/... ./internal/... ./tools/... | tee "$RUNNER_TEMP/results/${{ matrix.label }}.json" | go run ./tools/bin/nightly-report text
+          go test -json -count=1 ./cmd/... ./internal/... ./tools/... | tee "$RUNNER_TEMP/results/${{ matrix.label }}.json" | mise exec -- itos-cc tests report
       # The import rules on each platform, which a push checks on Linux alone: go-arch-lint reads
       # paths that differ by platform.
-      - uses: ./.github/actions/mise
-        if: ${{ !cancelled() && (!matrix.shard || startsWith(matrix.shard, '1/')) }}
-        with:
-          tools: github:fe3dback/go-arch-lint
       - name: Import rules
         if: ${{ !cancelled() && (!matrix.shard || startsWith(matrix.shard, '1/')) }}
         run: mise exec -- go-arch-lint check --arch-file .anti-slop/go-arch-lint.yml --project-path . --output-color=false
@@ -84,7 +85,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           mkdir -p "$RUNNER_TEMP/results"
-          go test -json ./features -count=1 ${SHARD:+-shard=$SHARD} -timings="$RUNNER_TEMP/features-timings.txt" | tee "$RUNNER_TEMP/results/${{ matrix.label }}-features.json" | go run ./tools/bin/nightly-report text
+          go test -json ./features -count=1 ${SHARD:+-shard=$SHARD} -timings="$RUNNER_TEMP/features-timings.txt" | tee "$RUNNER_TEMP/results/${{ matrix.label }}-features.json" | mise exec -- itos-cc tests report
       - name: Where the scenarios spent their time
         if: ${{ !cancelled() && (steps.features.outcome == 'success' || steps.features.outcome == 'failure') }}
         run: |
@@ -120,9 +121,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/explore"
           # itos-cc's runs build with Go offline, so the modules are fetched first.
           go mod download
+      # itos-cc, as anti-slop init pinned it in mise.toml, at the checksum of mise.lock: the
+      # coverage task and the report of each run's go test events.
+      - uses: ./.github/actions/mise
+        with:
+          tools: github:donvargax/itos-cc
       - name: Race detector
         if: ${{ !cancelled() }}
-        run: go test -race -json -count=1 ./cmd/... ./internal/... | tee "$RUNNER_TEMP/explore/race.json" | go run ./tools/bin/nightly-report text
+        run: go test -race -json -count=1 ./cmd/... ./internal/... | tee "$RUNNER_TEMP/explore/race.json" | mise exec -- itos-cc tests report
       # Each target for a minute (tools/bin/nightly-fuzz). A failing input is printed with its
       # bytes and how to commit it, and named in the issue.
       - name: Fuzz targets
@@ -130,18 +136,21 @@ jobs:
         env:
           NIGHTLY_FINDINGS: ${{ runner.temp }}/explore/findings.txt
         run: tools/bin/nightly-fuzz 60s
-      # The seed is drawn and printed (tools/bin/nightly-properties); to reproduce a failure, run
-      # that package's tests with RAPID_SEED set to it.
+      # A thousand checks for each property (the properties task of .mise.toml). rapid draws the
+      # seed and prints the failing one; to reproduce a failure, run that package's tests with
+      # RAPID_SEED set to it.
       - name: Property tests
         if: ${{ !cancelled() }}
-        run: tools/bin/nightly-properties -json | tee "$RUNNER_TEMP/explore/properties.json" | go run ./tools/bin/nightly-report text
-      # Each package outside the domain keeps 80% of its statements covered by the unit tests
-      # and the scenarios, through the binary, together. A package under it is given a
-      # test, never a lower floor. Before the mutation run, so a survivor cannot keep it from
-      # running.
+        run: mise run properties | tee "$RUNNER_TEMP/explore/properties.json" | mise exec -- itos-cc tests report
+      # Each package of cmd and internal keeps 80% of its statements covered by the unit tests
+      # and the scenarios, through the binary, together (itos-cc.yaml's coverage). A package
+      # under it is given a test, never a lower floor. RAPID_CHECKS=1 as a push's unit tests run.
+      # Before the mutation run, so a survivor cannot keep it from running.
       - name: Coverage floor
         if: ${{ !cancelled() }}
-        run: tools/bin/e2e-coverage
+        env:
+          RAPID_CHECKS: 1
+        run: mise run coverage
       - name: Keep the results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -230,12 +239,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: read # the checkout, for tools/bin/nightly-report
+      contents: read # the checkout, for the pins itos-cc is installed from
       actions: read # the run's jobs and the go test events the others kept
       issues: write # the Nightly red issue
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/go-toolchain
+      - uses: ./.github/actions/mise
+        with:
+          tools: github:donvargax/itos-cc
       # A night whose jobs died before keeping anything has none, and still reports.
       - name: Fetch the go test events
         continue-on-error: true
@@ -269,9 +280,37 @@ jobs:
           fi
           gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
           body="$RUNNER_TEMP/nightly-red.md"
-          go run ./tools/bin/nightly-report issue -branch "$BRANCH" -url "$RUN_URL" \
-            -jobs "$RUNNER_TEMP/jobs.json" -results "$RUNNER_TEMP/results" \
-            -findings "$RUNNER_TEMP/results/findings.txt" > "$body"
+          full="$RUNNER_TEMP/nightly-red-full.md"
+          {
+            echo "Nightly run $RUN_URL is red on $BRANCH."
+            # The red jobs, each with the steps that failed in it.
+            jq -rs '[.[].jobs[]? | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped")]
+              | if length == 0 then "\nNo job concluded red: see the run'"'"'s log." else .[] |
+                "\n### \(.name): \(.conclusion)\n\n" +
+                ([.steps[]? | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out") | "\u0060\(.name)\u0060"] as $failed |
+                  if ($failed | length) > 0 then "Failed steps: \($failed | join(", "))."
+                  else "No step of it failed: it was cancelled, timed out or its runner stopped." end) end' \
+              "$RUNNER_TEMP/jobs.json" ||
+              printf '\nIts jobs could not be read: see the run'"'"'s log.\n'
+            # The failing tests of each go test -json file, by the file's name.
+            reports=()
+            while IFS= read -r f; do
+              reports+=("$(basename "$f" .json)=$f")
+            done < <(find "$RUNNER_TEMP/results" -name '*.json' -size +0 2>/dev/null | sort)
+            if [ "${#reports[@]}" -gt 0 ]; then
+              printf '\n### Failing tests\n\n'
+              mise exec -- itos-cc tests report --nightly-red "${reports[@]}" ||
+                printf 'The go test results could not be read.\n'
+            fi
+            findings="$RUNNER_TEMP/results/findings.txt"
+            if [ -s "$findings" ]; then
+              printf '\n### Failing fuzz inputs\n\n'
+              sed 's/^fuzz input: /- /' "$findings"
+              printf '\nThe job'"'"'s log prints each input'"'"'s bytes. To keep one as a regression, commit that file at that path: go test replays it in every run.\n'
+            fi
+          } > "$full"
+          # GitHub's body limit is 65536.
+          head -c 60000 "$full" > "$body"
           cat "$body"
           if [ -n "$open" ]; then
             echo "Commenting on issue #$open"

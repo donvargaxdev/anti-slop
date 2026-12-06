@@ -8,8 +8,16 @@ coverage:
     # domains and adapters run them and no package measures them on its own, as the domain
     # coverage script this replaced never did. The first entry that matches gives the floor,
     # so this one comes before init's.
-    - paths: ["**/porttest"]
+    - paths: ["**/porttest", "**/releasetest"]
       floor: 0
+    # The packages outside the domain that no init floor names: the command line, the release,
+    # the rules and the version, which the nightly held to 80% before itos-cc did.
+    - paths:
+        - "internal/cli/**"
+        - "internal/release/**"
+        - "internal/rules/**"
+        - "internal/version/**"
+      floor: 80
     # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
     - paths:
         - "internal/engine/*/domain/**"
