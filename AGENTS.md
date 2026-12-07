@@ -50,6 +50,12 @@ Do the work yourself and start no other agents.
 
 ## Proposing lint rules
 
+anti-slop holds rules that run inside each language's linter: golangci-lint analyzers for Go,
+and an Oxlint JS plugin for TypeScript (#87), with upstream rules first.
+Cross-file and whole-repository analysis belongs to itos-cc, over its tree-sitter parsers:
+coverage floors, CRAP, duplication, mutation and test impact. A per-function limit a linter
+can hold, such as function length, conditions or recursion, stays a lint rule here.
+
 Before adding a lint rule, search the rule catalogs for golangci-lint, revive, go-critic,
 Staticcheck, Semgrep and landmines. Record the prior-art search in the proposal issue. Name
 the closest checks, the language and scope of each, and the concrete gap they leave. If an
