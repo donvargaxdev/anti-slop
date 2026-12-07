@@ -157,6 +157,9 @@ func stubNPMLock(generated files) string {
 		dir := ".mise/locks/" + pkg.directory + "/" + pkg.version
 		graph := fmt.Appendf(nil, "lockfileVersion: '9.0'\npackages:\n  %q:\n    resolution:\n      integrity: %s\n",
 			pkg.name+"@"+pkg.version, integrity)
+		if pkg.name == "@interfere/landmines" {
+			graph = fmt.Appendf(graph, "snapshots:\n  '%s@%s(oxlint@%s)': {}\n", pkg.name, pkg.version, oxlintVersion)
+		}
 		generated[dir+"/aube-lock.yaml"] = graph
 		generated[dir+"/package.json"] = []byte("{}\n")
 		digest := fmt.Sprintf("sha256:%x", sha256.Sum256(graph))
