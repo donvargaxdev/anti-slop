@@ -76,7 +76,7 @@ golangci-lint)
 	;;
 itos-cc)
 	# renovate: depName=donvargax/itos-cc
-	version=0.60.1
+	version=0.61.0
 	case "$platform" in
 	linux-amd64) sum=e64f5a1d69d47e3295e83a375c9b011522a542baca4d91295405efed5993cc46 ;;
 	linux-arm64) sum=9f27f95e5289f69b97793ce7cf7cde099f9623d8d4f83f0e38b2e95cad641d86 ;;
