@@ -76,6 +76,7 @@ func TestInitNativeGoHooks(t *testing.T) {
 		{"a project without a go.mod gets the events and no Go command", hooksWithoutGoMod},
 		{"other hooks and settings survive init", hooksKeepOthers},
 		{"a directory that is not a Git repository still gets the file", hooksOutsideGit},
+		{"a work tree without the hooks file runs no hook, and the main checkout still does", hooksSkipWithoutFile},
 	} {
 		t.Run(tc.name, func(t *testing.T) { tc.run(t, bin) })
 	}
@@ -259,4 +260,29 @@ func sameFile(t *testing.T, a, b string) bool {
 	}
 	second, err := os.Stat(filepath.FromSlash(b))
 	return err == nil && os.SameFile(first, second)
+}
+
+// hooksSkipWithoutFile has the tools fail, as in a checkout that lacks them: the
+// main checkout's hooks fail with them, and those of a work tree on a branch
+// without the hooks file, which reads the same shared configuration, do nothing.
+func hooksSkipWithoutFile(t *testing.T, bin string) {
+	project := hookProject(t, bin, map[string]string{"go.mod": hooksMod, "main.go": hooksMain})
+	other := filepath.Join(t.TempDir(), "other")
+	gitIn(t, project, "worktree", "add", "-q", "--orphan", "-b", "other-root", other)
+	tools := t.TempDir()
+	failing := "#!/bin/sh\nexit 1\n"
+	for _, name := range []string{"mise", "go"} {
+		if err := os.WriteFile(filepath.Join(tools, name), []byte(failing), 0o700); err != nil { //nolint:gosec // a stand-in tool the test runs
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", tools+string(os.PathListSeparator)+os.Getenv("PATH"))
+	for _, event := range []string{"pre-commit", "pre-push"} {
+		if out, ok := gitOutcome(t, other, "hook", "run", event); !ok {
+			t.Errorf("%s ran in a work tree without %s:\n%s", event, hooksFile, out)
+		}
+		if out, ok := gitOutcome(t, project, "hook", "run", event); ok {
+			t.Errorf("%s passed in the main checkout though its tools fail:\n%s", event, out)
+		}
+	}
 }

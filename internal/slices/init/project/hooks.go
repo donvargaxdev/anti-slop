@@ -25,6 +25,12 @@ const hookNoop = ":"
 // keeps the commands from taking them as theirs.
 const hookArguments = " #"
 
+// hookGuard starts every command. The include lives in the configuration every
+// checkout of a repository shares, so a checkout on a branch without the hooks file
+// runs these hooks too, without the tools they call; there they do nothing. Git runs a
+// hook from the top of the work tree, so the path is relative.
+const hookGuard = "test -f " + port.HooksFile + " || exit 0; "
+
 type hookBlock struct {
 	name, event string
 	commands    []string
@@ -48,7 +54,7 @@ func (b hookBlock) text() string {
 	if len(b.commands) > 0 {
 		command = strings.Join(b.commands, " && ")
 	}
-	return b.header() + "\n\tevent = " + b.event + "\n\tcommand = " + quoteConfig(command+hookArguments) + "\n"
+	return b.header() + "\n\tevent = " + b.event + "\n\tcommand = " + quoteConfig(hookGuard+command+hookArguments) + "\n"
 }
 
 // quoteConfig writes value as a double-quoted Git configuration value.

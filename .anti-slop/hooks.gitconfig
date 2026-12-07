@@ -2,7 +2,7 @@
 # anti-slop-pre-push (Git 2.54 or later); init rewrites those two and keeps the rest.
 [hook "anti-slop-pre-commit"]
 	event = pre-commit
-	command = "git diff --cached --name-only -z --diff-filter=ACMR -- '*.go' | xargs -0 sh -c 'for f; do if git diff --quiet -- \"$f\"; then gofmt -w -- \"$f\" && git add -- \"$f\" || exit 1; else out=$(git cat-file blob \":0:$f\" | gofmt -l 2>&1) || { echo \"$f has unstaged changes and gofmt failed on its staged version: $out\" >&2; exit 1; }; test -z \"$out\" || { echo \"$f is not gofmt-formatted and has unstaged changes\" >&2; exit 1; }; fi; done' sh && mise exec -- gitleaks git --staged --redact --verbose --no-banner --no-color #"
+	command = "test -f .anti-slop/hooks.gitconfig || exit 0; git diff --cached --name-only -z --diff-filter=ACMR -- '*.go' | xargs -0 sh -c 'for f; do if git diff --quiet -- \"$f\"; then gofmt -w -- \"$f\" && git add -- \"$f\" || exit 1; else out=$(git cat-file blob \":0:$f\" | gofmt -l 2>&1) || { echo \"$f has unstaged changes and gofmt failed on its staged version: $out\" >&2; exit 1; }; test -z \"$out\" || { echo \"$f is not gofmt-formatted and has unstaged changes\" >&2; exit 1; }; fi; done' sh && mise exec -- gitleaks git --staged --redact --verbose --no-banner --no-color #"
 [hook "anti-slop-pre-push"]
 	event = pre-push
-	command = "go vet ./... #"
+	command = "test -f .anti-slop/hooks.gitconfig || exit 0; go vet ./... #"

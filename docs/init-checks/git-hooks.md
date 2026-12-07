@@ -30,3 +30,8 @@ top directory of a Git work tree; elsewhere it writes the file and a later init,
 it. In a linked work tree the include goes in that work tree's own configuration, so pruning it leaves the
 others untouched. The include is local to a clone, so run init, or `git config --local --add include.path <path to the file>`,
 in each new clone.
+
+Every checkout of a repository shares one local configuration, so the include reaches a linked work tree too,
+including one on a branch that has no `.anti-slop/hooks.gitconfig` and none of the tools the hooks call. Both
+commands start with `test -f .anti-slop/hooks.gitconfig || exit 0`, which Git runs from the top of the work tree:
+a checkout without the file runs nothing and passes.
