@@ -14,9 +14,11 @@ const (
 		"# anti-slop-pre-push (Git 2.54 or later); init rewrites those two and keeps the rest.\n"
 	// secretScan is the command every project registers before a commit.
 	secretScan = "mise exec -- gitleaks git --staged --redact --verbose --no-banner --no-color"
+	// guard starts every command: a checkout without the hooks file does nothing.
+	guard = "test -f .anti-slop/hooks.gitconfig || exit 0; "
 	// noGoHooks are the two hooks of a project with no Go command.
-	noGoHooks = "[hook \"anti-slop-pre-commit\"]\n\tevent = pre-commit\n\tcommand = \"" + secretScan + " #\"\n" +
-		"[hook \"anti-slop-pre-push\"]\n\tevent = pre-push\n\tcommand = \": #\"\n"
+	noGoHooks = "[hook \"anti-slop-pre-commit\"]\n\tevent = pre-commit\n\tcommand = \"" + guard + secretScan + " #\"\n" +
+		"[hook \"anti-slop-pre-push\"]\n\tevent = pre-push\n\tcommand = \"" + guard + ": #\"\n"
 	docsReadme = "# Docs\n\nProse only.\n"
 )
 
@@ -53,9 +55,9 @@ func TestInitHooksFileIsNewOrMerged(t *testing.T) {
 				"[Hook \"anti-slop-pre-commit\"] # stale\n\tevent = pre-push\n\tcommand = \"old \\\n[hook \\\"anti-slop-pre-push\\\"]\"\n" +
 				"[core]\n\tabbrev = 12\n[hook \"anti-slop-pre-commit\"]\n\tcommand = duplicate\n"),
 			"# mine\n[hook \"mine\"]\n\tevent = pre-commit\n\tcommand = true\n" +
-				"[hook \"anti-slop-pre-commit\"]\n\tevent = pre-commit\n\tcommand = \"" + secretScan + " #\"\n" +
+				"[hook \"anti-slop-pre-commit\"]\n\tevent = pre-commit\n\tcommand = \"" + guard + secretScan + " #\"\n" +
 				"[core]\n\tabbrev = 12\n" +
-				"[hook \"anti-slop-pre-push\"]\n\tevent = pre-push\n\tcommand = \": #\"\n",
+				"[hook \"anti-slop-pre-push\"]\n\tevent = pre-push\n\tcommand = \"" + guard + ": #\"\n",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -100,7 +102,7 @@ func TestInitHooksCommandsReachGitWhole(t *testing.T) {
 		}
 		return strings.TrimSuffix(out, "\n")
 	}
-	if got := read("anti-slop-pre-push"); got != "go vet ./... #" {
+	if got := read("anti-slop-pre-push"); got != guard+"go vet ./... #" {
 		t.Errorf("the pre-push command is %q", got)
 	}
 	requireAll(t, "the pre-commit command", read("anti-slop-pre-commit"),
