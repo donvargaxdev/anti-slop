@@ -22,6 +22,9 @@ linters:
         - pattern: ^time\.Sleep$
           pkg: ^time$
           msg: Wait for the operation to signal readiness instead of sleeping.
+        - pattern: ^runtime\.GOOS$
+          pkg: ^runtime$
+          msg: Code that differs by OS takes the OS as a value. Read runtime.GOOS only at the edge that hands it in.
     funlen:
       lines: 70
       statements: -1

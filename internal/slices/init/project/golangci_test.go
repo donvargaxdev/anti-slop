@@ -65,7 +65,7 @@ func TestGolangciMergeAddsInitsEntriesToAnAbsentSection(t *testing.T) {
 				t.Fatal(failure)
 			}
 			merged := readFile(t, dir, ".golangci.yml")
-			for _, want := range []string{"anti-slop", "usetesting", `pattern: ^time\.Sleep$`, "path-except", `text: time\.Sleep`, "max-same-issues: 0", "default"} {
+			for _, want := range []string{"anti-slop", "usetesting", `pattern: ^time\.Sleep$`, `pattern: ^runtime\.GOOS$`, `pkg: ^runtime$`, "path-except", `text: time\.Sleep`, "max-same-issues: 0", "default"} {
 				if want == "default" {
 					if strings.Contains(merged, "default:") {
 						t.Errorf("init set linters.default:\n%s", merged)
@@ -119,6 +119,9 @@ linters:
 	}
 	if strings.Contains(merged, "statements: -1") || strings.Contains(merged, "require-explanation") {
 		t.Errorf("init added to settings the project holds:\n%s", merged)
+	}
+	if n := strings.Count(merged, `^runtime\.GOOS$`); n != 1 {
+		t.Errorf("init's runtime.GOOS pattern appears %d times:\n%s", n, merged)
 	}
 	if !strings.Contains(merged, "- anti-slop") || !strings.Contains(merged, "usetesting:") {
 		t.Errorf("init's own entries are missing:\n%s", merged)

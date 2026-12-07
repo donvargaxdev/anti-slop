@@ -33,3 +33,25 @@ go-arch-lint is pinned in `mise.toml` and `mise.lock` with the checksum of each 
 plugin also holds the `suppressions` rule, which reports a `//nolint:depguard` and a `//nolint`
 that names no linter, the two comments that would hide an import from the check. Run it alone with
 `anti-slop suppressions ./...`.
+
+## Code that differs by OS takes the OS as a value
+
+The generated `.golangci.yml` also holds a `forbidigo` pattern, `^runtime\.GOOS$`, beside the one for
+`time.Sleep`. It reports every read of `runtime.GOOS`, test files included. With `analyze-types: true`
+a read through an import alias, or a copy compared later, is reported too. Code that differs by OS
+takes the OS as a value, and only the edge that hands it in reads `runtime.GOOS`. Staticcheck's SA4032
+catches only impossible comparisons, so it does not cover this.
+
+A project allows its platform edge with an entry of its own under `linters.exclusions.rules`, which
+init's merge keeps:
+
+```yaml
+linters:
+  exclusions:
+    rules:
+      - path: ^internal/platform/
+        linters: [forbidigo]
+        text: runtime\.GOOS
+```
+
+A project that already forbids the same pattern in `linters.settings.forbidigo.forbid` keeps its own entry.

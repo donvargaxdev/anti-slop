@@ -81,7 +81,7 @@ func TestInitMergesAnExistingGolangciConfig(t *testing.T) {
 				t.Errorf("init's %q is missing from\n%s", added, got)
 			}
 		}
-		for _, once := range []string{"- funlen", `pattern: ^time\.Sleep$`, "default:", "version:"} {
+		for _, once := range []string{"- funlen", `pattern: ^time\.Sleep$`, `pattern: ^runtime\.GOOS$`, "default:", "version:"} {
 			if n := strings.Count(got, once); n != 1 {
 				t.Errorf("%q appears %d times in\n%s", once, n, got)
 			}
