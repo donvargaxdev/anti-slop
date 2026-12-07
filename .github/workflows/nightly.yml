@@ -61,7 +61,7 @@ jobs:
       # import rules, both as mise.toml pins them.
       - uses: ./.github/actions/mise
         with:
-          tools: github:donvargax/itos-cc github:fe3dback/go-arch-lint
+          tools: github:donvargax/itos-cc github:fe3dback/go-arch-lint github:gitleaks/gitleaks
       # RAPID_CHECKS=1 as a push's tests run: the property tests explore in the explore job.
       - name: Tests
         if: ${{ !matrix.shard || startsWith(matrix.shard, '1/') }}
@@ -69,7 +69,7 @@ jobs:
           RAPID_CHECKS: 1
         run: |
           mkdir -p "$RUNNER_TEMP/results"
-          go test -json -count=1 ./cmd/... ./internal/... ./tools/... | tee "$RUNNER_TEMP/results/${{ matrix.label }}.json" | mise exec -- itos-cc tests report
+          go test -json -count=1 ./cmd/... ./internal/... | tee "$RUNNER_TEMP/results/${{ matrix.label }}.json" | mise exec -- itos-cc tests report
       # The import rules on each platform, which a push checks on Linux alone: go-arch-lint reads
       # paths that differ by platform.
       - name: Import rules
@@ -129,13 +129,13 @@ jobs:
       - name: Race detector
         if: ${{ !cancelled() }}
         run: go test -race -json -count=1 ./cmd/... ./internal/... | tee "$RUNNER_TEMP/explore/race.json" | mise exec -- itos-cc tests report
-      # Each target for a minute (tools/bin/nightly-fuzz). A failing input is printed with its
+      # Each target for a minute (itos-cc fuzz run). A failing input is printed with its
       # bytes and how to commit it, and named in the issue.
       - name: Fuzz targets
         if: ${{ !cancelled() }}
         env:
           NIGHTLY_FINDINGS: ${{ runner.temp }}/explore/findings.txt
-        run: tools/bin/nightly-fuzz 60s
+        run: mise exec -- itos-cc fuzz run --fuzztime 60s --findings "$NIGHTLY_FINDINGS" ./cmd/... ./internal/...
       # A thousand checks for each property (the properties task of .mise.toml). rapid draws the
       # seed and prints the failing one; to reproduce a failure, run that package's tests with
       # RAPID_SEED set to it.

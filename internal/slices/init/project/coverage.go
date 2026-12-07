@@ -22,12 +22,12 @@ const declaredFloor = 80
 // itosCC is the pinned tool that measures coverage, merges the unit and scenario results
 // and compares each package with its floor. The checksums are the release's own, which
 // its checksums.txt and the release assets' digests give alike.
-var itosCC = tool{"github:donvargax/itos-cc", "0.60.1", "donvargax/itos-cc", []release{
-	{"linux-x64", "itos-cc-0.60.1-linux-amd64.tar.gz", "e64f5a1d69d47e3295e83a375c9b011522a542baca4d91295405efed5993cc46"},
-	{"linux-arm64", "itos-cc-0.60.1-linux-arm64.tar.gz", "9f27f95e5289f69b97793ce7cf7cde099f9623d8d4f83f0e38b2e95cad641d86"},
-	{"macos-x64", "itos-cc-0.60.1-darwin-amd64.tar.gz", "57e52447754befc58003d4f5c248928736d3c1194b60254d30f5db8cb515a63e"},
-	{"macos-arm64", "itos-cc-0.60.1-darwin-arm64.tar.gz", "9a813bc0c3e7bab9c324b44728a5040e8e537b9ceb3b699a310a938ae3f6ce53"},
-	{"windows-x64", "itos-cc-0.60.1-windows-amd64.zip", "d9c3ba86728e6bc8b154e0e9beb1030c64540002640ba3a1a436b3b40d34bab4"},
+var itosCC = tool{"github:donvargax/itos-cc", "0.61.1", "donvargax/itos-cc", []release{
+	{"linux-x64", "itos-cc-0.61.1-linux-amd64.tar.gz", "239abbff1bb3cfd1ac7ff3027159781900ffc8d70752c9e8cbcbf3462540e7a6"},
+	{"linux-arm64", "itos-cc-0.61.1-linux-arm64.tar.gz", "1b2b43b17731ab7f079f9ed86fcceabeafde960a93dc00c81b29c49156c87c8d"},
+	{"macos-x64", "itos-cc-0.61.1-darwin-amd64.tar.gz", "3925857489f6be40b76f34bc6f5387fe6f5f19bd159c0b2f258617946cbe3e59"},
+	{"macos-arm64", "itos-cc-0.61.1-darwin-arm64.tar.gz", "511e06a2dbc1eff7b4f14e006c24befe8ef6a3de4c5c416ca68989a23faa883a"},
+	{"windows-x64", "itos-cc-0.61.1-windows-amd64.zip", "120b7b673a7a9d4a9a1039ef71a74aa68b9882af6b0511500798d642e5b7697e"},
 }, nil}
 
 func init() {

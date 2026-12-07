@@ -60,29 +60,29 @@ checksum = "sha256:6399496aef883e5d2f77ea93e6e54fdd05bc2695f64071d8de0b0579cad92
 url = "https://github.com/golangci/golangci-lint/releases/download/v2.14.0/golangci-lint-2.14.0-windows-arm64.zip"
 
 [[tools."github:donvargax/itos-cc"]]
-version = "0.60.1"
+version = "0.61.1"
 backend = "github:donvargax/itos-cc"
-specifiers = ["0.60.1"]
+specifiers = ["0.61.1"]
 
 [tools."github:donvargax/itos-cc"."platforms.linux-x64"]
-checksum = "sha256:e64f5a1d69d47e3295e83a375c9b011522a542baca4d91295405efed5993cc46"
-url = "https://github.com/donvargax/itos-cc/releases/download/v0.60.1/itos-cc-0.60.1-linux-amd64.tar.gz"
+checksum = "sha256:239abbff1bb3cfd1ac7ff3027159781900ffc8d70752c9e8cbcbf3462540e7a6"
+url = "https://github.com/donvargax/itos-cc/releases/download/v0.61.1/itos-cc-0.61.1-linux-amd64.tar.gz"
 
 [tools."github:donvargax/itos-cc"."platforms.linux-arm64"]
-checksum = "sha256:9f27f95e5289f69b97793ce7cf7cde099f9623d8d4f83f0e38b2e95cad641d86"
-url = "https://github.com/donvargax/itos-cc/releases/download/v0.60.1/itos-cc-0.60.1-linux-arm64.tar.gz"
+checksum = "sha256:1b2b43b17731ab7f079f9ed86fcceabeafde960a93dc00c81b29c49156c87c8d"
+url = "https://github.com/donvargax/itos-cc/releases/download/v0.61.1/itos-cc-0.61.1-linux-arm64.tar.gz"
 
 [tools."github:donvargax/itos-cc"."platforms.macos-x64"]
-checksum = "sha256:57e52447754befc58003d4f5c248928736d3c1194b60254d30f5db8cb515a63e"
-url = "https://github.com/donvargax/itos-cc/releases/download/v0.60.1/itos-cc-0.60.1-darwin-amd64.tar.gz"
+checksum = "sha256:3925857489f6be40b76f34bc6f5387fe6f5f19bd159c0b2f258617946cbe3e59"
+url = "https://github.com/donvargax/itos-cc/releases/download/v0.61.1/itos-cc-0.61.1-darwin-amd64.tar.gz"
 
 [tools."github:donvargax/itos-cc"."platforms.macos-arm64"]
-checksum = "sha256:9a813bc0c3e7bab9c324b44728a5040e8e537b9ceb3b699a310a938ae3f6ce53"
-url = "https://github.com/donvargax/itos-cc/releases/download/v0.60.1/itos-cc-0.60.1-darwin-arm64.tar.gz"
+checksum = "sha256:511e06a2dbc1eff7b4f14e006c24befe8ef6a3de4c5c416ca68989a23faa883a"
+url = "https://github.com/donvargax/itos-cc/releases/download/v0.61.1/itos-cc-0.61.1-darwin-arm64.tar.gz"
 
 [tools."github:donvargax/itos-cc"."platforms.windows-x64"]
-checksum = "sha256:d9c3ba86728e6bc8b154e0e9beb1030c64540002640ba3a1a436b3b40d34bab4"
-url = "https://github.com/donvargax/itos-cc/releases/download/v0.60.1/itos-cc-0.60.1-windows-amd64.zip"
+checksum = "sha256:120b7b673a7a9d4a9a1039ef71a74aa68b9882af6b0511500798d642e5b7697e"
+url = "https://github.com/donvargax/itos-cc/releases/download/v0.61.1/itos-cc-0.61.1-windows-amd64.zip"
 
 [[tools."github:fe3dback/go-arch-lint"]]
 version = "1.19.2"

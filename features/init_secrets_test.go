@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	// secretsVersion is the gitleaks init pins; tools/bin/pinned runs the same release.
+	// secretsVersion is the gitleaks release init pins.
 	secretsVersion = "8.30.1"
 	secretsKey     = `"github:gitleaks/gitleaks"`
 	secretsTask    = "[tasks.secrets]"
@@ -53,27 +53,24 @@ func fakeOwnedKey() string {
 	return "ACME" + "-" + strconv.Itoa(482915037264)
 }
 
-// gitleaksDir is the folder of the pinned gitleaks to put on the PATH. The launcher of
-// this repository fetches the release and checks it against the checksum it pins, the one
-// init writes to mise.lock; failing that, a gitleaks the PATH already has is used.
+// gitleaksDir is the folder of the pinned gitleaks to put on the PATH: the one the PATH has,
+// and else the one mise installed from the lock init wrote (mise install --locked), which
+// the CI jobs run before these scenarios.
 func gitleaksDir(ctx context.Context) (string, error) {
+	if found, err := exec.LookPath("gitleaks"); err == nil {
+		return filepath.Dir(found), nil
+	}
 	root, err := moduleRoot()
 	if err != nil {
 		return "", err
 	}
-	launcher := filepath.Join(root, "tools", "bin", "pinned")
-	// The launcher prints a path in the shell's own form. Under Git for Windows that is a
-	// POSIX one (/d/a/…), which Go cannot split or put on a Windows PATH, so cygpath, where
-	// the shell has it, turns it into the native form.
-	const nativePath = `p=$(sh "$1" --path gitleaks) || exit; if command -v cygpath >/dev/null 2>&1; then cygpath -w "$p"; else printf '%s\n' "$p"; fi`
-	out, launchErr := exec.CommandContext(ctx, "sh", "-c", nativePath, "sh", launcher).Output()
-	if launchErr == nil {
-		return filepath.Dir(strings.TrimSpace(string(out))), nil
+	cmd := exec.CommandContext(ctx, "mise", "which", "gitleaks")
+	cmd.Dir = root
+	out, err := cmd.Output()
+	if err != nil {
+		return "", err
 	}
-	if found, err := exec.LookPath("gitleaks"); err == nil {
-		return filepath.Dir(found), nil
-	}
-	return "", launchErr
+	return filepath.Dir(strings.TrimSpace(string(out))), nil
 }
 
 // miseShim is a folder holding a mise that runs what follows `exec --`, which is all the
@@ -281,7 +278,7 @@ func useSecretScanTools(t *testing.T) {
 		pinnedGitleaks.dir, pinnedGitleaks.err = gitleaksDir(t.Context())
 	})
 	if pinnedGitleaks.err != nil {
-		t.Skipf("gitleaks %s is not on the PATH and cannot be fetched: %v", secretsVersion, pinnedGitleaks.err)
+		t.Skipf("gitleaks %s is neither on the PATH nor installed by mise: %v", secretsVersion, pinnedGitleaks.err)
 	}
 	t.Setenv("PATH", strings.Join([]string{miseShim(t), pinnedGitleaks.dir, os.Getenv("PATH")}, string(os.PathListSeparator)))
 }

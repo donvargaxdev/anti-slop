@@ -16,17 +16,7 @@
 	semanticCommits: "enabled",
 	commitBody: "Renovate's update, landed on {{{baseBranch}}} once CI passed on its pull request.\n\n{{#each upgrades}}{{#unless @first}}\n{{/unless}}- {{{depName}}} {{#if (equals updateType 'digest')}}{{{currentDigestShort}}} to {{{newDigestShort}}}{{else}}{{{currentVersion}}} to {{{newVersion}}}{{#if newDigestShort}} ({{{newDigestShort}}}){{/if}}{{/if}}{{/each}}",
 
-	// Renovate proposes versions of the tools pinned in tools/bin/pinned. It cannot read a
-	// release asset's numeric ID, so the match covers the version line alone. A bump leaves the
-	// old checksums, so its pull request goes red until a person refreshes them (docs/upgrading.md).
 	customManagers: [
-		{
-			customType: "regex",
-			managerFilePatterns: ["/^tools/bin/pinned$/"],
-			matchStrings: ["# renovate: depName=(?<depName>\\S+)\\n\\t+version=(?<currentValue>\\S+)\\n"],
-			datasourceTemplate: "github-releases",
-			extractVersionTemplate: "^v?(?<version>.+)$",
-		},
 		{
 			// The npm tools init pins in Go source. A bump also needs the new version's publish time in
 			// internal/slices/init/project/testdata/npm-publish-times.json, which the age-gate test reads.
