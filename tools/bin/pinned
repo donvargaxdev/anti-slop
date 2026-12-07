@@ -58,7 +58,7 @@ gitleaks)
 	;;
 golangci-lint)
 	# renovate: depName=golangci/golangci-lint
-	version=2.14.0
+	version=2.15.0
 	case "$platform" in
 	linux-amd64) sum=ab90aeb7b066f92a33415b638a50fe5344bbb75a0d32ad30cc248d88f81032ab ;;
 	linux-arm64) sum=ee7ec5f3453d15ddf106fae5a4d6c71737712348a979d1fe9cd52ec7ea299bae ;;
