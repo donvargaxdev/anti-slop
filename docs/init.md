@@ -36,7 +36,9 @@ non-test files. Go module builds require Git and Go 1.27 or later on PATH.
 
 Use mise 2026.10.22 or later. For TypeScript, initialization resolves the npm graph with
 embedded aube and requires registry access. It enforces a seven-day minimum release age during
-resolution and disables dependency build scripts. Commit the generated `.mise/locks/` sidecars
+resolution and disables dependency build scripts. It resolves the Landmines plugin's `oxlint` peer
+to the pinned Oxlint version, so the same release of anti-slop writes the same locks after a newer
+Oxlint is published. Commit the generated `.mise/locks/` sidecars
 alongside `mise.lock`. When updating pins, use exact versions and regenerate the lock and
 sidecars together.
 
