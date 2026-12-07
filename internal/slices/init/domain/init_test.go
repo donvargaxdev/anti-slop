@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -165,6 +166,7 @@ func TestInitializeRejectsInvalidLockSidecar(t *testing.T) {
 		{"missing-integrity", "is missing SHA-512 integrity for oxlint@"},
 		{"missing-manifest", "package.json"},
 		{"missing-lock", "mise.lock"},
+		{"ignores-npmrc", "does not resolve Oxlint to the pinned " + pinnedOxlint},
 	} {
 		t.Run(tc.mode, func(t *testing.T) {
 			t.Setenv(lockResolverFixture, tc.mode)
@@ -434,6 +436,9 @@ func reportLockSidecars(mode string) error {
 		if name == "@interfere/landmines" {
 			parent = "npm-interfere-landmines"
 			sidecarMode = ""
+			if mode == "ignores-npmrc" {
+				sidecarMode = mode
+			}
 		}
 		if mode == "pinned-sidecars" || mode == "pinned-mixed-lock" {
 			version = map[string]string{"oxlint": "1.92.0", "@interfere/landmines": "0.3.2"}[name]
@@ -467,19 +472,54 @@ func writeResolvedLock(sidecars []lockSidecar) error {
 	return os.WriteFile("mise.lock", []byte(lock.String()), 0o600)
 }
 
-func writeLockSidecar(sidecar *lockSidecar, name, mode string) error {
+// pinnedOxlint is the Oxlint release init pins; newerOxlint is the release the fake registry
+// published since, which the Landmines peer resolves to unless the user's npmrc overrides it.
+const (
+	pinnedOxlint = "1.92.0"
+	newerOxlint  = "1.96.0"
+)
+
+// fixtureGraph is the graph mise resolves for a package. As against a real registry with a newer
+// Oxlint, the Landmines peer is the newer release unless the user's npmrc, which the fake reads
+// from NPM_CONFIG_USERCONFIG as mise does, overrides it. Overridden graphs record the override.
+func fixtureGraph(sidecar lockSidecar, name, mode string) []byte {
 	lock := fmt.Appendf(nil, "packages:\n  %q:\n    resolution:\n      integrity: %s\n", name+"@"+sidecar.Version, packageIntegrityFixture(mode))
+	npmrc, _ := os.ReadFile(os.Getenv("NPM_CONFIG_USERCONFIG"))
+	overridden := mode != "ignores-npmrc" && bytes.Contains(npmrc, []byte("overrides={\"oxlint\":\""+pinnedOxlint+"\"}"))
+	if name == "@interfere/landmines" {
+		peer := newerOxlint
+		if overridden {
+			peer = pinnedOxlint
+		}
+		lock = fmt.Appendf(lock, "snapshots:\n  '@interfere/landmines@%s(oxlint@%s)': {}\n", sidecar.Version, peer)
+	}
 	switch mode {
 	case "pinned-mixed-lock":
 		lock = append([]byte("lockfileVersion: '9.0'\n"), lock...)
-	case "invalid-sidecar":
-		sidecar.Path += "-other"
 	case "invalid-graph":
-		lock = []byte("packages: [")
+		return []byte("packages: [")
 	case "empty-graph":
-		lock = []byte("packages: {}\n")
+		return []byte("packages: {}\n")
 	case "missing-integrity":
-		lock = fmt.Appendf(nil, "packages:\n  %q: {}\n", name+"@"+sidecar.Version)
+		return fmt.Appendf(nil, "packages:\n  %q: {}\n", name+"@"+sidecar.Version)
+	}
+	if overridden {
+		lock = append([]byte("overrides:\n  oxlint: "+pinnedOxlint+"\n\n"), lock...)
+	}
+	return lock
+}
+
+// writeLockSidecar writes a sidecar once. A listing after that reports the graph as it is, as
+// mise does when it accepts an edited graph.
+func writeLockSidecar(sidecar *lockSidecar, name, mode string) error {
+	if mode == "invalid-sidecar" {
+		sidecar.Path += "-other"
+	}
+	graphPath := filepath.Join(sidecar.Path, "aube-lock.yaml")
+	lock, err := os.ReadFile(graphPath)
+	fresh := err != nil
+	if fresh {
+		lock = fixtureGraph(*sidecar, name, mode)
 	}
 	sidecar.Digest = fmt.Sprintf("sha256:%x", sha256.Sum256(lock))
 	if mode == "bad-digest" {
@@ -488,8 +528,8 @@ func writeLockSidecar(sidecar *lockSidecar, name, mode string) error {
 	if err := os.MkdirAll(filepath.FromSlash(sidecar.Path), 0o700); err != nil {
 		return err
 	}
-	if mode != "missing-graph" {
-		if err := os.WriteFile(filepath.Join(sidecar.Path, "aube-lock.yaml"), lock, 0o600); err != nil {
+	if fresh && mode != "missing-graph" {
+		if err := os.WriteFile(graphPath, lock, 0o600); err != nil {
 			return err
 		}
 	}
@@ -579,4 +619,41 @@ func TestInitializePinsNodeOnlyWhenTheProjectPinsNone(t *testing.T) {
 			t.Errorf("init wrote a sidecar for the project's oxlint: %v", err)
 		}
 	})
+}
+
+func TestInitializeLocksTheLandminesPeerToThePinnedOxlint(t *testing.T) {
+	bin := initBinary(t)
+	installLockResolver(t)
+	t.Setenv(lockResolverFixture, "pinned-mixed-lock")
+	const landmines = ".mise/locks/npm-interfere-landmines/0.3.2/aube-lock.yaml"
+	files := []string{"mise.lock", landmines, ".mise/locks/npm-oxlint/" + pinnedOxlint + "/aube-lock.yaml"}
+	var first map[string]string
+	for run := range 2 {
+		project := t.TempDir()
+		writeInitFile(t, project, "index.ts", nil, 0o600)
+		if code, stdout, stderr := invokeInit(t, bin, project); code != 0 {
+			t.Fatalf("init exited %d; stdout %s, stderr %s", code, stdout, stderr)
+		}
+		got := map[string]string{}
+		for _, name := range files {
+			data, err := os.ReadFile(filepath.Join(project, filepath.FromSlash(name)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got[name] = string(data)
+		}
+		if !strings.Contains(got[landmines], "(oxlint@"+pinnedOxlint+")") {
+			t.Errorf("the landmines lock does not resolve Oxlint to %s:\n%s", pinnedOxlint, got[landmines])
+		}
+		for name, data := range got {
+			if strings.Contains(data, newerOxlint) || strings.Contains(data, "overrides") {
+				t.Errorf("%s names the newer Oxlint %s or keeps the override:\n%s", name, newerOxlint, data)
+			}
+		}
+		if run == 0 {
+			first = got
+		} else if !maps.Equal(first, got) {
+			t.Errorf("a second init wrote different lock files:\n%v\n%v", first, got)
+		}
+	}
 }
