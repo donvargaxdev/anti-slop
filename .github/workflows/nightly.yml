@@ -174,7 +174,8 @@ jobs:
         include:
           - { shard: core, paths: "cmd internal/cli internal/engine internal/version" }
           - { shard: rules, paths: "internal/rules" }
-          - { shard: slices, paths: "internal/slices" }
+          - { shard: init-project, paths: "internal/slices/init/project" }
+          - { shard: slices, paths: "internal/slices/init/command internal/slices/init/domain internal/slices/init/port internal/slices/clockpoll internal/slices/comments internal/slices/conditions internal/slices/funclen internal/slices/new-tools internal/slices/recursion internal/slices/suppressions internal/slices/unitslast" }
     runs-on: ubuntu-latest
     timeout-minutes: 360
     defaults:
@@ -194,7 +195,8 @@ jobs:
           shards=(
             "cmd internal/cli internal/engine internal/version"
             "internal/rules"
-            "internal/slices"
+            "internal/slices/init/project"
+            "internal/slices/init/command internal/slices/init/domain internal/slices/init/port internal/slices/clockpoll internal/slices/comments internal/slices/conditions internal/slices/funclen internal/slices/new-tools internal/slices/recursion internal/slices/suppressions internal/slices/unitslast"
           )
           paths=$(printf '%s\n' "${shards[@]}" | tr ' ' '\n')
           missing=0
