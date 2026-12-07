@@ -55,6 +55,12 @@ earlier init, and delete the generated `mise.toml`, `mise.lock` and `.reviewdog.
 run `mise install --locked`. Init sets no `GOTOOLCHAIN`: Go's default switches up to the `toolchain` line of
 `go.mod`. The lint task still needs the network to read the vulnerability database. Read `docs/init-checks/known-vulnerabilities.md`.
 
+## itos-cc 0.61.1 and `itos-cc fuzz run`
+
+`anti-slop init` now pins `"github:donvargax/itos-cc" = "0.61.1"`, the first release with `itos-cc fuzz run`, which
+runs every Go fuzz target for a bounded time and writes each failing input to `--findings`. Delete the generated
+`mise.toml` and `mise.lock` of the earlier init, run it again, then run `mise install --locked`.
+
 ## itos-cc 0.60.1 for repeated coverage runs
 
 For a project with a `go.mod`, `anti-slop init` now pins `"github:donvargax/itos-cc" = "0.60.1"`, which drops the
@@ -91,8 +97,7 @@ for each pull request and push; `docs/init-checks/secret-scanning.md` shows the 
 
 ## Repository tools and releases
 
-Read the current branch's configuration and tool comments before moving a pin. Preserve verified
-checksums when upgrading the tools fetched by `tools/bin/pinned`; never update only a version
+Read the current branch's configuration and tool comments before moving a pin. Never update only a version
 beside stale hashes. The tools init writes to `mise.toml` and `mise.lock` come from `anti-slop
 init`: move them by upgrading anti-slop and running `anti-slop init` again. Init merges into both
 files and keeps every entry it didn't write. The release's tools, svu, git-cliff and GoReleaser,
@@ -109,12 +114,6 @@ security fixes following the existing security-update policy. A Go release moves
 toolchain line as soon as CI passes on its pull request, since its standard library carries
 security patches. Renovate reads `.github/renovate.json5` from `main`, so its requests follow
 that file's managers, land through rebased pull requests and are judged by the project's own CI.
-
-Renovate also tracks the versions pinned in `tools/bin/pinned` (the nightly's tools), from the `# renovate: depName=`
-line above each `version=`. It cannot read a release's checksums, so a bumped version beside the
-old checksums fails the pull request's CI and never lands. To land it, check out the pull
-request's branch, refresh that tool's checksums and asset ID from the release, commit them there
-and push. CI then runs again on the same pull request.
 
 The committed file alone does not make Renovate run: install the Renovate App on the repository
 and see a pull request open before counting on it. The file cannot prove the App is installed.

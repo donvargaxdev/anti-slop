@@ -4,7 +4,6 @@ import "github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 
 // gitleaks is the secret scanner, pinned like every other native tool: an exact version
 // and the checksum of each release archive, the release's own (gitleaks_8.30.1_checksums.txt).
-// Its version and sums match the ones tools/bin/pinned runs for this project's own scan.
 var gitleaks = tool{"github:gitleaks/gitleaks", "8.30.1", "gitleaks/gitleaks", []release{
 	{"linux-x64", "gitleaks_8.30.1_linux_x64.tar.gz", "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"},
 	{"linux-arm64", "gitleaks_8.30.1_linux_arm64.tar.gz", "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080"},

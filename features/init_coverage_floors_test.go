@@ -23,7 +23,7 @@ import (
 )
 
 // itosCCVersion is the itos-cc init pins, which has the coverage floors command.
-const itosCCVersion = "0.60.1"
+const itosCCVersion = "0.61.1"
 
 var builtItosCC struct {
 	once sync.Once

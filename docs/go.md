@@ -186,8 +186,7 @@ with each platform's paths, shell and line endings.
   driver on Linux, macOS and Windows, Windows's scenarios in two shards (`-shard=i/n`), each
   `go test -json` kept for the report.
 - `explore`, on Linux, every step run whatever an earlier one said: the race detector;
-  `tools/bin/nightly-fuzz`, each `Fuzz` target for a minute, which stays until itos-cc runs every
-  fuzz target for a bounded time (donvargax/itos-cc#97); `mise run properties`, the
+  `mise exec -- itos-cc fuzz run`, each `Fuzz` target for a minute; `mise run properties`, the
   tests of `cmd` and `internal` at a thousand checks (rapid reads `RAPID_CHECKS` and `RAPID_SEED`
   itself and prints the failing seed); `mise run coverage`, which holds each package under a floor
   in `itos-cc.yaml` to 80% of its statements, unit tests and scenarios (`coverage.scenario_command`)
@@ -327,8 +326,6 @@ Tools are pinned:
 - The release's tools, svu, git-cliff and GoReleaser, are the project's own entries in
   `mise.toml`, with their checksums in `mise.lock`. Init merges into both files and keeps every
   entry it didn't write. `release.yml` and `ci.yml` run the tools as `mise exec -- <tool>`.
-- `tools/bin/pinned` still fetches the nightly's tools at fixed versions and checks each against
-  a pinned SHA-256.
 - Workflow actions are pinned by digest.
 
 `docs/upgrading.md` says how to move any of these pins.

@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	// secretsVersion is the gitleaks init pins; tools/bin/pinned runs the same release.
+	// secretsVersion is the gitleaks release init pins.
 	secretsVersion = "8.30.1"
 	secretsKey     = `"github:gitleaks/gitleaks"`
 	secretsTask    = "[tasks.secrets]"

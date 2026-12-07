@@ -81,7 +81,6 @@ components:
       - "internal/rules/unitslast/testdata/src/catch"
       - "internal/rules/unitslast/testdata/src/leave"
       - "internal/version"
-      - "tools/pinned"
   "role-cmd":
     in:
       - "cmd/anti-slop"

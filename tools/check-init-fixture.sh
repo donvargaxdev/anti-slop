@@ -77,7 +77,6 @@ typescript)
 	test -s oxlintrc.json
 	test ! -e .golangci.yml
 	test ! -e .vale.ini
-	sh "$root/tools/check-pinned-tools-fixture.sh" "$PWD"
 	;;
 mixed)
 	mkdir -p "$tmp/mixed/src" "$tmp/mixed/pkg" "$tmp/mixed/docs" "$tmp/unsupported"

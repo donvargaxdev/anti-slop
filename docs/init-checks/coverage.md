@@ -8,7 +8,7 @@
 
 ## Coverage floors
 
-A project with a `go.mod` gets the pinned `"github:donvargax/itos-cc" = "0.60.1"` in `mise.toml`, with the
+A project with a `go.mod` gets the pinned `"github:donvargax/itos-cc" = "0.61.1"` in `mise.toml`, with the
 release checksums in `mise.lock`, and a `coverage` task of one line, `itos-cc coverage floors`. A project
 without a `go.mod` gets neither the task nor the pin. itos-cc measures each package, merges the unit tests'
 counters with those of the scenario command, rounds a figure to one decimal and compares each package with
