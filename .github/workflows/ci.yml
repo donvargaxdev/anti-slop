@@ -82,7 +82,7 @@ jobs:
       # itos-cc, as anti-slop init pinned it in mise.toml, at the checksum of mise.lock.
       - uses: ./.github/actions/mise
         with:
-          tools: github:donvargax/itos-cc
+          tools: github:donvargax/itos-cc github:gitleaks/gitleaks
       # Each package held to its floor in itos-cc.yaml, by the unit tests and the scenarios
       # through the binary together; RAPID_CHECKS=1 as the push's unit tests run.
       - name: Coverage floors
@@ -138,6 +138,10 @@ jobs:
       - uses: ./.github/actions/go-toolchain
       # The scenarios run in process by default (decision 14): the binary driver waits for the
       # nightly on macOS and Windows, and Linux's test job runs it (decision 15).
+      # gitleaks, which the scenarios that commit run through the generated pre-commit hook.
+      - uses: ./.github/actions/mise
+        with:
+          tools: github:gitleaks/gitleaks
       # RAPID_CHECKS=1: each property of the domain on one random case.
       - name: Tests
         run: go test ${{ matrix.packages }} -count=1
