@@ -7,7 +7,7 @@ import (
 	"io/fs"
 	"slices"
 
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // floorsMerge puts init's floors entry into the coverage.floors of an itos-cc.yaml the

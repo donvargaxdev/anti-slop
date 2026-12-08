@@ -7,7 +7,7 @@ import (
 	"io"
 	"slices"
 
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/donvargaxdev/anti-slop/internal/engine/roles/domain"
 	"github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
