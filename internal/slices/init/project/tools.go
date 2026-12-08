@@ -63,7 +63,7 @@ var goArchLint = tool{"github:fe3dback/go-arch-lint", "1.19.2", "fe3dback/go-arc
 }, nil}
 
 // renovate: datasource=npm depName=oxlint
-const oxlintVersion = "1.92.0"
+const oxlintVersion = "1.96.0"
 
 // renovate: datasource=npm depName=@interfere/landmines
 const landminesVersion = "0.3.2"
