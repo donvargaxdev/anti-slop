@@ -40,6 +40,8 @@ Do the work yourself and start no other agents.
   rules, fail CI by default in `anti-slop init`, with an opt-out in `anti-slop.yaml`.
 - Checks that involve judgment, such as Vale prose style, mutation and heuristic slop
   rules, stay report-only.
+- anti-slop is licensed under the GNU AGPL v3.0 (`LICENSE`). Third-party dependencies keep
+  their own licenses and notices.
 
 ## Changes and commits
 

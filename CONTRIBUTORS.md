@@ -21,5 +21,5 @@ with the rest of the project, under terms of the project's choice; the template 
 permission's text in its `LICENSE-EXCEPTION`. This permission does not change the source
 projects' licenses or the licenses of third-party tools and dependencies.
 
-`donvargaxdev` is the project owner the MIT license names: a made project's `LICENSE`, which the
-template ships as `LICENSE.project`. It is not a replacement for upstream provenance.
+`donvargaxdev` is the project's copyright owner, and the project is licensed under the GNU
+AGPL v3.0 (`LICENSE`). This is not a replacement for upstream provenance.

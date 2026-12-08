@@ -110,7 +110,9 @@ the layer boundaries, [docs/security.md](docs/security.md) the trust boundaries,
 
 ## License and provenance
 
-The project is MIT licensed; see [LICENSE](LICENSE). Its infrastructure comes from
+anti-slop is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+Copyright (C) 2026 donvargaxdev.
+Its infrastructure comes from
 donvargax's [itos](https://github.com/donvargax/itos) and
 [itos-template](https://github.com/donvargax/itos-template), both AGPL, and reaches it under the
 template's permission letting a project made from it choose its terms. The original projects and
