@@ -34,6 +34,13 @@ Do the work yourself and start no other agents.
   anti-slop configures repositories and enforces rules. `anti-slop init` pins and
   configures itos-cc.
 
+## Decisions from the project owner (2026-12-08)
+
+- Exact, cheap checks that never flag good work, such as doc size caps and import-graph
+  rules, fail CI by default in `anti-slop init`, with an opt-out in `anti-slop.yaml`.
+- Checks that involve judgment, such as Vale prose style, mutation and heuristic slop
+  rules, stay report-only.
+
 ## Changes and commits
 
 - Specify behavior before building it. The command line's features and fixes follow its
