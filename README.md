@@ -18,7 +18,7 @@ The analyzers print findings with source locations.
 | `suppressions` | `//nolint` comments that switch off the import rules |
 
 Scripts that used `anti-slop count` need a replacement for line and word counts.
-See the [count migration guide](docs/upgrading.md#removal-of-anti-slop-count).
+See the [count migration guide](docs/upgrading/0008-remove-count.md).
 
 The public behaviour lives in [features/](features/README.md) as scenarios, which godog runs
 in process against the ports' fakes, and against the binary the harness builds for the platform
@@ -104,7 +104,7 @@ Read [AGENTS.md](AGENTS.md) for the project's rules. [docs/CLI.md](docs/CLI.md) 
 command line's contract and rules, [docs/engineering.md](docs/engineering.md) the shared
 engineering rules, [docs/go.md](docs/go.md) Go's, [docs/architecture/05-building-block-view.md](docs/architecture/05-building-block-view.md)
 the layer boundaries, [docs/security.md](docs/security.md) the trust boundaries,
-[docs/upgrading.md](docs/upgrading.md) how to move dependency pins,
+[docs/upgrading/0008-repository-tools.md](docs/upgrading/0008-repository-tools.md) how to move dependency pins,
 [docs/CONFIG.md](docs/CONFIG.md) the rules for a configuration file the project owns, and
 [docs/decisions/](docs/decisions/) its decision records.
 

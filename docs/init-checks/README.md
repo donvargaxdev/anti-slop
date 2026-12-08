@@ -13,7 +13,7 @@ do and not from a list. `checks.go` there holds the registry and applies the che
 order of their names, and `checks_test.go` has `TestChecksRegisterThemselves`, which adds a
 stand-in check that uses every one of these from a file of its own.
 
-To add a check, add its file, its template if it has one, its tests and its file here. Do not
+To add a check, add its file, its template if it has one, its tests, its scenarios in `features/init_<thing>.feature` (under a word of its own; `init.feature` takes no new scenario) and its file here. Do not
 extend `port.Stacks` when the check can read what it needs from the project, and do not edit
 `Disk.Configure`. Four things are shared files that a check must not edit, and tests hold them:
 

@@ -328,7 +328,7 @@ Tools are pinned:
   entry it didn't write. `release.yml` and `ci.yml` run the tools as `mise exec -- <tool>`.
 - Workflow actions are pinned by digest.
 
-`docs/upgrading.md` says how to move any of these pins.
+`docs/upgrading/0008-repository-tools.md` says how to move any of these pins.
 
 ## Setup
 
