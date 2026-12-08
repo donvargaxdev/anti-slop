@@ -62,7 +62,7 @@ A build-tagged file holds only a call one OS lacks, with no mutation site.
 | Release | `.github/workflows/release.yml` | the release, from a push to `main` once CI passes there | the only workflow that cuts one |
 
 The lint and vulnerability checks need a download, so they stay in CI. A valid check's failure
-is fixed in the work, never by weakening the check. Tools are pinned (`docs/upgrading.md`).
+is fixed in the work, never by weakening the check. Tools are pinned (`docs/upgrading/0008-repository-tools.md`).
 
 ## Recipe: adding a command
 

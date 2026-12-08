@@ -89,6 +89,10 @@ one area: `CLI` is `cli.feature`, `COMPL` is `completion.feature`.
 `<nn>` counts up within the area from `01`; a removed scenario's number is not given again. A new
 area gets a new word and a new file.
 
+Each thing `anti-slop init` sets up (a stack, a check, a tool pin, a generated file, a rule) is an
+area of its own: its scenarios go in `init_<thing>.feature` under a word of its own, such as
+`INITCOVERAGE`, and `init.feature` takes no new scenario. The 19 scenarios already in `init.feature` stay there, with their IDs.
+
 ## Commit rules
 
 - `feat:` adds or changes scenarios, or turns `@wip` ones green.
