@@ -10,7 +10,10 @@
 // with a linter and a reason after it, the marker of a generated file, a
 // mutation annotation, cgo preambles, cgo export directives, example output
 // directives and the //sumtype:decl declaration read by gochecksumtype. License headers and
-// source attribution notices are also preserved. The Analyzer reports every
+// source attribution notices are also preserved. A decision comment is read too:
+// a header of consecutive lines decision: <slug> (<date>): <the decision>, said: "<words>" and
+// rejected: <alternative>, or one line ending in no check: <why>. An incomplete one is reported
+// with the part it lacks. The Analyzer reports every
 // other comment at its start.
 //
 // Scenarios are in features/comments.feature.
@@ -25,6 +28,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -85,6 +89,14 @@ func findings(file *ast.File, testFile bool) []analysis.Diagnostic {
 	var out []analysis.Diagnostic
 	for _, group := range file.Comments {
 		if group == header || outputs[group] || sourceAttribution.MatchString(group.Text()) {
+			continue
+		}
+		if reason, judged := decisionVerdict(group); judged {
+			if reason != "" {
+				for _, c := range group.List {
+					out = append(out, diagnostic(c.Slash, reason))
+				}
+			}
 			continue
 		}
 		annotation := false
@@ -243,4 +255,79 @@ func hasReason(text string) bool {
 func isLicense(group *ast.CommentGroup) bool {
 	text := strings.ToLower(group.Text())
 	return strings.Contains(text, "license") || strings.Contains(text, "licence") || strings.Contains(text, "copyright")
+}
+
+const (
+	reasonDecisionForm = "a decision comment starts with decision: <slug> (<YYYY-MM-DD>): <the decision>"
+	reasonNoSaid       = `a decision header needs a said: "<the maintainer's words>" line after the decision`
+	reasonNoRejected   = "a decision header needs a rejected: <an alternative> line after the said: line"
+	reasonNoCheck      = "a decision comment at one line needs a no check: <why no check can enforce it> reason; a header above its check needs said: and rejected: lines"
+)
+
+var (
+	decisionLine = regexp.MustCompile(`^decision: ([a-z0-9]+(?:-[a-z0-9]+)*) \((\d{4}-\d{2}-\d{2})\): (\S.*)$`)
+	noCheckLine  = regexp.MustCompile(`^\S.*\. no check: \S.*$`)
+)
+
+// decisionVerdict judges a comment group that may be a decision comment. It
+// returns judged false for a group whose first line is no decision line, and
+// otherwise the reason to report on each of its comments, empty when the group
+// is a header or an exception the rule leaves.
+func decisionVerdict(group *ast.CommentGroup) (reason string, judged bool) {
+	lines := commentLines(group)
+	if len(lines) == 0 || !strings.HasPrefix(lines[0], "decision:") {
+		return "", false
+	}
+	m := decisionLine.FindStringSubmatch(lines[0])
+	if m == nil {
+		return reasonDecisionForm, true
+	}
+	if _, err := time.Parse(time.DateOnly, m[2]); err != nil {
+		return reasonDecisionForm, true
+	}
+	said := -1
+	for i, line := range lines[1:] {
+		if strings.HasPrefix(line, `said: "`) {
+			said = i + 1
+			break
+		}
+	}
+	switch {
+	case said < 0:
+		if len(group.List) == 1 && len(lines) == 1 {
+			if noCheckLine.MatchString(m[3]) {
+				return "", true
+			}
+			return reasonNoCheck, true
+		}
+		return reasonNoSaid, true
+	case !hasRejected(lines[said+1:]):
+		return reasonNoRejected, true
+	}
+	return "", true
+}
+
+func hasRejected(lines []string) bool {
+	for _, line := range lines {
+		if rest, ok := strings.CutPrefix(line, "rejected:"); ok && strings.TrimSpace(rest) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func commentLines(group *ast.CommentGroup) []string {
+	var lines []string
+	for _, c := range group.List {
+		text := c.Text
+		if rest, ok := strings.CutPrefix(text, "//"); ok {
+			lines = append(lines, strings.TrimSpace(rest))
+			continue
+		}
+		text = strings.TrimSuffix(strings.TrimPrefix(text, "/*"), "*/")
+		for line := range strings.SplitSeq(text, "\n") {
+			lines = append(lines, strings.TrimSpace(line))
+		}
+	}
+	return lines
 }
