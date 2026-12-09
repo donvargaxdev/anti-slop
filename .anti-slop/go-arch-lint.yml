@@ -22,7 +22,6 @@ components:
     in:
       - "internal/slices/init/command"
       - "internal/slices/init/domain"
-      - "internal/slices/init/domain/testdata/projectcontract"
       - "internal/slices/init/port"
       - "internal/slices/init/port/porttest"
       - "internal/slices/init/project"
@@ -82,6 +81,7 @@ components:
   "entry":
     in:
       - "cmd/anti-slop"
+      - "internal/slices/init/domain/testdata/projectcontract"
 deps:
   "feature-clockpoll":
     anyVendorDeps: true

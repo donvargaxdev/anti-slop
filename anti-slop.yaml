@@ -27,6 +27,7 @@ go:
     - name: entry
       paths:
         - cmd/**
+        - internal/slices/init/domain/testdata/projectcontract/**
   features:
     - name: clockpoll
       paths:
