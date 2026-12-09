@@ -26,57 +26,13 @@ The analyzer commands use the checking engine.
 - `internal/slices/comments/loader` loads the patterns with go list through `go/packages` and
   runs a syntax rule over each package's original files, tests included, reporting each finding
   once. The CLI assembly uses this loader for both `comments` and `funclen`.
-- `command` is the command: `Patterns` is the checked argument (no empty or NUL pattern, none a flag
-  or a loader query), `Run` prints each finding as `path:line:col: comments: <reason>` and exits 0,
-  since the rule only reports, and `Classify` gives the failures their problems.
+- `internal/slices/analyzers/command` is the one command the analyzer rules share: a row of the
+  table in `cmd/anti-slop/analyzers.go` gives it a name, its help and the checker that serves it,
+  and `Run` prints each finding as `path:line:col: <name>: <reason>` and exits 0, since a rule only
+  reports. `Classify` gives the failures their problems. `comments` keeps its own command, which
+  reads its input in its own way.
 
-The `recursion` slice uses the checker port through the typed analyzer adapter at
-`internal/engine/checking/loader`, which requests type information through `go/packages`.
-The `internal/rules/recursion` analyzer reports named functions and methods in cycles of up to
-three statically resolved calls within a package.
-
-The `clockpoll` analyzer, bound through the same typed adapter, reports in `_test.go` files a `for`
-loop whose condition calls `time.Now`, `time.Since` or `time.Until`, and a loop without an
-initializer or post statement that selects on `time.After`, directly or through a variable set
-from it. It reports each loop once.
-
-The `conditions` analyzer reports an `if` or `for` condition with more than two `&&` or `||`
-operators. The CLI assembly binds it to the checker port using the same syntax adapter as
-`comments`. Its must-catch and must-leave fixtures run through the CLI.
-
-`anti-slop funclen` reports a function, method or function literal with more than 70 physical
-lines between its body braces. The brace lines of the body are outside the count. Generated
-files are skipped. The command prints `path:line:col: funclen: <reason>` and exits 0 on findings.
-
-In `_test.go` files, the rule recognizes case literals written directly in a range
-expression, as in `for _, tc := range []testCase{…}`. It also recognizes
-`cases := []testCase{…}` immediately followed in the same statement list by
-`for _, tc := range cases`, including when the range has a label. An adjacent
-block, `if` branch or `for` body can begin with that range, as can the callback
-of an adjacent `t.Run` call. The `if` and `for` headers in this pattern have no
-initializer, and the callback keeps the outer table name in scope.
-
-An `if` without an initializer immediately before the range can also supply the
-table. A branch qualifies when its sole statement assigns the literal to the
-ranged variable, as in `cases = []testCase{…}`. Both branches can qualify.
-
-Literal lines count when the range uses an alias or a slice expression such as
-`cases[:]` or `cases[1:]`. They also count when matching the table to the range
-would require following assignments through a loop, including when an early
-`break` could preserve the table for a later range.
-
-Only the physical lines spanned by case elements inside the literal's brace
-lines are exempt. The literal's brace lines, blank lines and comments between
-elements, setup, labels, loop and assertions all count.
-
-For a multiline `cases := []testCase{…}` followed immediately by a three-line range
-over `cases` with one assertion, the two literal brace lines and the three loop
-lines give five counted lines. Add 65 setup lines and the body passes at 70.
-Add one more setup line and the rule reports 71.
-
-`anti-slop suppressions` reports a `//nolint:depguard` comment, or a `//nolint` that names
-no linter or `all`, in the syntax adapter `comments` uses. It prints `path:line:col: suppressions: <reason>`
-and exits 0 on findings. The generated plugin registers it for a project with a `go.mod`.
+Each rule's description is a page of [`docs/rules/`](rules/), named for the rule.
 
 Around them:
 
@@ -134,6 +90,8 @@ accepted until the rules name it. Lint or the check refusing an import after you
 the package is in the wrong role; move it, never loosen a rule.
 
 - A command: add its slice as `internal/slices/<command>/command`, using engines through their
+- An analyzer command that prints findings as `comments` does is a row of the table in
+  `cmd/anti-slop/analyzers.go`, with its page `docs/rules/<name>.md`; it needs no slice of its own.
   ports. Add it to `cmd`'s bindings and give it scenarios.
 - A new engine needs no edit to the depguard rules, and the `anti-slop.yaml` globs
   (`internal/engine/*/domain/**`, `internal/engine/*/port/**`, `internal/engine/**`) already

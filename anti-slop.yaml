@@ -29,30 +29,18 @@ go:
         - cmd/**
         - internal/slices/init/domain/testdata/projectcontract/**
   features:
-    - name: clockpoll
+    - name: analyzers
       paths:
-        - internal/slices/clockpoll/**
+        - internal/slices/analyzers/**
     - name: comments
       paths:
         - internal/slices/comments/**
-    - name: conditions
-      paths:
-        - internal/slices/conditions/**
-    - name: funclen
-      paths:
-        - internal/slices/funclen/**
     - name: init
       paths:
         - internal/slices/init/**
     - name: new-tools
       paths:
         - internal/slices/new-tools/**
-    - name: recursion
-      paths:
-        - internal/slices/recursion/**
-    - name: suppressions
-      paths:
-        - internal/slices/suppressions/**
     - name: unitslast
       paths:
         - internal/slices/unitslast/**

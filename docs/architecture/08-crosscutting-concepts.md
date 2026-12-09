@@ -74,6 +74,8 @@ is fixed in the work, never by weakening the check. Tools are pinned (`docs/upgr
 4. Add a port to `adapters` on disk and in process if the command needs a new one.
 5. Declare the slice in `anti-slop.yaml` (`anti-slop init --roles features:<command>=internal/slices/<command>/**`)
    so init writes its import rules and its coverage floor. Add a line on where to start to the package doc comment.
+   An analyzer that only prints findings is instead one row of `cmd/anti-slop/analyzers.go` and
+   a page `docs/rules/<name>.md`, and needs none of steps 2 to 5.
 
 ## Recipe: moving code into a slice
 

@@ -2,14 +2,11 @@ package main
 
 import (
 	"bytes"
-	"errors"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/donvargaxdev/anti-slop/internal/cli"
 	"github.com/donvargaxdev/anti-slop/internal/engine/checking/port"
 	"github.com/donvargaxdev/anti-slop/internal/engine/checking/port/porttest"
 )
@@ -60,51 +57,9 @@ func TestClockpollCheckerContract(t *testing.T) {
 	})
 }
 
-// Embedding keeps the port's failure interface while introducing an unknown type.
-type clockpollUnexpectedFailure struct{ *port.Failed }
-
-func TestClockpollClassifyCheckerFailures(t *testing.T) {
-	classify := clockpollClassifier(t)
-	for _, tc := range []struct {
-		failure error
-		code    int
-		rule    string
-	}{
-		{&port.Failed{Reason: "invalid source"}, cli.CodeEnvironment, "clockpoll.check-failed"},
-		{&port.Cancelled{}, cli.CodeInterrupted, "interrupted"},
-		{clockpollUnexpectedFailure{&port.Failed{Reason: "unexpected"}}, cli.CodeInternal, "internal"},
-	} {
-		problems, ok := classify(tc.failure)
-		if !ok || len(problems) != 1 || problems[0].Code != tc.code || problems[0].Rule != tc.rule {
-			t.Errorf("Classify(%T) = %v, %v; want one problem with code %d and rule %q", tc.failure, problems, ok, tc.code, tc.rule)
-		}
-	}
-}
-
-func TestClockpollClassifyDeclinesUnrelatedErrors(t *testing.T) {
-	if problems, ok := clockpollClassifier(t)(errors.New("unrelated")); ok || problems != nil {
-		t.Errorf("Classify(unrelated) = %v, %v; want nil, false", problems, ok)
-	}
-}
-
-func clockpollClassifier(t *testing.T) cli.Classifier {
-	t.Helper()
-	field := reflect.ValueOf(commandLine{}).FieldByName("Clockpoll")
-	if !field.IsValid() {
-		t.Fatal("the command line has no clockpoll command")
-	}
-	return field.Interface().(interface {
-		Classify(error) ([]*cli.Problem, bool)
-	}).Classify
-}
-
 func clockpollChecker(t *testing.T) port.Checker {
 	t.Helper()
-	field := reflect.ValueOf(diskAdapters()).FieldByName("Clockpoll")
-	if !field.IsValid() {
-		t.Fatal("the adapters bind no clockpoll checker")
-	}
-	return field.Interface().(port.Checker)
+	return analyzerChecker(t, "clockpoll")
 }
 
 func TestClockpollFixtures(t *testing.T) {

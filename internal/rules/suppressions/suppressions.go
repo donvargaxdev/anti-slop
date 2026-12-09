@@ -5,7 +5,7 @@
 // every rule. The import rules themselves are native configuration of the upstream tools, which
 // cannot report a comment that silences them.
 //
-// The command is internal/slices/suppressions/command, bound like conditions. Scenarios are in
+// The command is cmd/anti-slop/analyzers.go, bound like conditions. Scenarios are in
 // features/suppressions.feature. Run `go test ./internal/rules/suppressions/... ./cmd/anti-slop -run Suppressions`.
 package suppressions
 

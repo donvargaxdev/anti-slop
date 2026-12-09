@@ -1,7 +1,7 @@
 // Package unitslast reports declarations with a leading unit or qualifier; start with this file
 // and the CLI fixture test in unitslast_test.go.
 //
-// The slice is internal/slices/unitslast/command and loader. The loader uses the shared checker
+// The slice is internal/slices/analyzers/command and internal/slices/unitslast/loader. The loader uses the shared checker
 // port and its contract suite in internal/engine/checking/port. Scenarios are in
 // features/unitslast.feature. Run `go test ./internal/rules/unitslast/...` for diagnostics and
 // `go test ./cmd/anti-slop -run TestClassify|TestChecker` for classification and loading.

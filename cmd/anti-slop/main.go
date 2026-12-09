@@ -1,5 +1,6 @@
 // Command anti-slop runs static checks on Go code: start with this file, which assembles the
-// commands and binds each slice to its adapters.
+// commands and binds each slice to its adapters. An analyzer command is one row of analyzers.go,
+// so it adds nothing here.
 //
 // The UI every command shares is in internal/cli. Scenarios are in features/cli.feature and
 // features/completion.feature, and both drivers share features/steps.go. Run
@@ -19,29 +20,17 @@ import (
 	"golang.org/x/term"
 
 	"github.com/donvargaxdev/anti-slop/internal/cli"
-	"github.com/donvargaxdev/anti-slop/internal/engine/checking/loader"
 	checking "github.com/donvargaxdev/anti-slop/internal/engine/checking/port"
 	rolesconfig "github.com/donvargaxdev/anti-slop/internal/engine/roles/config"
-	clockpollrule "github.com/donvargaxdev/anti-slop/internal/rules/clockpoll"
-	conditionsrule "github.com/donvargaxdev/anti-slop/internal/rules/conditions"
-	funclenrule "github.com/donvargaxdev/anti-slop/internal/rules/funclen"
-	recursionrule "github.com/donvargaxdev/anti-slop/internal/rules/recursion"
-	suppressionsrule "github.com/donvargaxdev/anti-slop/internal/rules/suppressions"
-	clockpoll "github.com/donvargaxdev/anti-slop/internal/slices/clockpoll/command"
+	analyzer "github.com/donvargaxdev/anti-slop/internal/slices/analyzers/command"
 	comments "github.com/donvargaxdev/anti-slop/internal/slices/comments/command"
 	commentsloader "github.com/donvargaxdev/anti-slop/internal/slices/comments/loader"
-	conditions "github.com/donvargaxdev/anti-slop/internal/slices/conditions/command"
-	funclen "github.com/donvargaxdev/anti-slop/internal/slices/funclen/command"
 	initialize "github.com/donvargaxdev/anti-slop/internal/slices/init/command"
 	initport "github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 	initproject "github.com/donvargaxdev/anti-slop/internal/slices/init/project"
 	newtools "github.com/donvargaxdev/anti-slop/internal/slices/new-tools/command"
 	toolgit "github.com/donvargaxdev/anti-slop/internal/slices/new-tools/gitrepo"
 	toolport "github.com/donvargaxdev/anti-slop/internal/slices/new-tools/port"
-	recursion "github.com/donvargaxdev/anti-slop/internal/slices/recursion/command"
-	suppressions "github.com/donvargaxdev/anti-slop/internal/slices/suppressions/command"
-	unitslast "github.com/donvargaxdev/anti-slop/internal/slices/unitslast/command"
-	unitslastloader "github.com/donvargaxdev/anti-slop/internal/slices/unitslast/loader"
 	"github.com/donvargaxdev/anti-slop/internal/version"
 )
 
@@ -56,18 +45,12 @@ type commandLine struct {
 	// and no environment variable.
 	ShowVersion kong.VersionFlag `name:"version" help:"Print the version and the commit it was built from, and exit."`
 
-	Comments     comments.CLI     `cmd:"" help:"Report the Go comments that no tool reads."`
-	Clockpoll    clockpoll.CLI    `cmd:"" help:"Report tests that poll the wall clock."`
-	Conditions   conditions.CLI   `cmd:"" help:"Report long compound if and for conditions."`
-	Recursion    recursion.CLI    `cmd:"" help:"Report direct and short Go recursion cycles."`
-	Suppressions suppressions.CLI `cmd:"" help:"Report //nolint comments that suppress the import rules."`
-	Funclen      funclen.CLI      `cmd:"" help:"Report Go function bodies longer than 70 lines."`
-	Init         initialize.CLI   `cmd:"" help:"Write lint configuration for the stacks in the current directory."`
-	NewTools     newtools.CLI     `cmd:"" name:"new-tools" help:"Report added programs without an upstream-tools decision record."`
-	Unitslast    unitslast.CLI    `cmd:"" help:"Report Go declarations with a leading unit or qualifier."`
-	Version      cli.Version      `cmd:"" help:"Print the version and the commit it was built from."`
-	Completion   cli.Completion   `cmd:"" help:"Print a shell completion script."`
-	Complete     struct{}         `cmd:"" name:"__complete" hidden:""`
+	Comments   comments.CLI   `cmd:"" help:"Report the Go comments that no tool reads."`
+	Init       initialize.CLI `cmd:"" help:"Write lint configuration for the stacks in the current directory."`
+	NewTools   newtools.CLI   `cmd:"" name:"new-tools" help:"Report added programs without an upstream-tools decision record."`
+	Version    cli.Version    `cmd:"" help:"Print the version and the commit it was built from."`
+	Completion cli.Completion `cmd:"" help:"Print a shell completion script."`
+	Complete   struct{}       `cmd:"" name:"__complete" hidden:""`
 }
 
 // main makes the context every command's work runs under, and has
@@ -91,30 +74,24 @@ func main() {
 // porttest's fakes (scenarios_test.go), and TestEveryPortIsBoundOnDiskAndInProcess
 // holds both to every field, so a new port is bound in each before it passes.
 type adapters struct {
-	Comments     checking.Checker
-	Recursion    checking.Checker
-	Clockpoll    checking.Checker
-	Conditions   checking.Checker
-	Funclen      checking.Checker
-	Project      initport.Project
-	ToolChanges  toolport.Changes
-	Unitslast    checking.Checker
-	Suppressions checking.Checker
+	Comments    checking.Checker
+	Project     initport.Project
+	ToolChanges toolport.Changes
+	// Analyzers is the checker of each analyzer row, by the row's name.
+	Analyzers map[string]checking.Checker
 }
 
 // diskAdapters is every port bound to the real adapter.
 func diskAdapters() adapters {
-	typed := loader.Checker{}
+	checkers := map[string]checking.Checker{}
+	for _, row := range analyzerRows() {
+		checkers[row.name] = row.checker()
+	}
 	return adapters{
-		Comments:     commentsloader.Checker{},
-		Recursion:    typed.WithAnalyzer(recursionrule.Analyzer),
-		Clockpoll:    typed.WithAnalyzer(clockpollrule.Analyzer),
-		Conditions:   commentsloader.Checker{Report: commentsloader.ReportSources(conditionsrule.Analyzer)},
-		Funclen:      commentsloader.Checker{Report: commentsloader.ReportSources(funclenrule.Analyzer)},
-		Project:      initproject.Disk{Roles: rolesconfig.Store{}, Self: pinnableVersion(), Notes: os.Stderr},
-		ToolChanges:  toolgit.Repository{},
-		Unitslast:    unitslastloader.Checker{},
-		Suppressions: commentsloader.Checker{Report: commentsloader.ReportSources(suppressionsrule.Analyzer)},
+		Comments:    commentsloader.Checker{},
+		Project:     initproject.Disk{Roles: rolesconfig.Store{}, Self: pinnableVersion(), Notes: os.Stderr},
+		ToolChanges: toolgit.Repository{},
+		Analyzers:   checkers,
 	}
 }
 
@@ -141,13 +118,15 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, a adapter
 	}
 	stopped := -1
 	var c commandLine
-	parser, err := kong.New(&c, append(cli.Flags(),
+	rows := analyzerRows()
+	analyzers := analyzerCommands(rows)
+	parser, err := kong.New(&c, append(append(cli.Flags(),
 		kong.Name(programName),
 		kong.Description("Run static checks on Go code."),
 		kong.Writers(stdout, stderr),
 		kong.Exit(func(code int) { stopped = code }),
 		kong.Vars{"version": version.Text(programName)},
-	)...)
+	), analyzerOptions(rows, analyzers)...)...)
 	if err != nil {
 		// A model kong refuses is a bug, reported as one.
 		return ui.Fail(err, wantsJSON(args))
@@ -166,31 +145,20 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, a adapter
 		// With --json, the failure's object, and nothing on stderr.
 		return ui.Emit(wantsJSON(args), []*cli.Problem{cli.ParseProblem(err)})
 	}
-	switch command, _, _ := strings.Cut(parsed.Command(), " "); command {
+	command, _, _ := strings.Cut(parsed.Command(), " ")
+	if cmd, ok := analyzers[command]; ok {
+		ui.Classifiers = []cli.Classifier{cmd.Classify}
+		return cmd.Run(ctx, ui, analyzer.Handler{Checker: a.Analyzers[command]})
+	}
+	switch command {
 	case "comments":
 		ui.Classifiers = []cli.Classifier{comments.Classify}
 		return c.Comments.Run(ctx, ui, comments.Handler{Checker: a.Comments})
-	case "conditions":
-		return c.Conditions.Run(ctx, ui, conditions.Handler{Checker: a.Conditions})
-	case "suppressions":
-		return c.Suppressions.Run(ctx, ui, suppressions.Handler{Checker: a.Suppressions})
-	case "clockpoll":
-		ui.Classifiers = []cli.Classifier{c.Clockpoll.Classify}
-		return c.Clockpoll.Run(ctx, ui, clockpoll.Handler{Checker: a.Clockpoll})
-	case "recursion":
-		ui.Classifiers = []cli.Classifier{c.Recursion.Classify}
-		return c.Recursion.Run(ctx, ui, recursion.Handler{Checker: a.Recursion})
-	case "funclen":
-		ui.Classifiers = []cli.Classifier{c.Funclen.Classify}
-		return c.Funclen.Run(ctx, ui, funclen.Handler{Checker: a.Funclen})
 	case "init":
 		ui.Classifiers = []cli.Classifier{initialize.Classify}
 		return c.Init.Run(ctx, ui, a.Project)
 	case "new-tools":
 		return c.NewTools.Run(ctx, ui, a.ToolChanges)
-	case "unitslast":
-		ui.Classifiers = []cli.Classifier{c.Unitslast.Classify}
-		return c.Unitslast.Run(ctx, ui, unitslast.Handler{Checker: a.Unitslast})
 	case "version":
 		// What --version prints, as kong prints it, or with --json the
 		// version and commit that text is made of.
