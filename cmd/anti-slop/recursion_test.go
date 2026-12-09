@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -82,7 +81,7 @@ func TestCheckerContract(t *testing.T) {
 	writeRecursionFile(t, "leave/leave.go", "package leave\nfunc leaf() {}\n")
 	porttest.CheckerContract(t, func() porttest.CheckerCase {
 		return porttest.CheckerCase{
-			Checker: diskAdapters().Recursion,
+			Checker: analyzerChecker(t, "recursion"),
 			Clean:   "./leave",
 			Dirty:   "./catch",
 			Broken:  "./missing",
@@ -109,7 +108,7 @@ func TestCheckerDiscardsFindingsOnAnalyzerFailure(t *testing.T) {
 			return nil, errors.New("analysis failed")
 		},
 	}
-	provider, ok := diskAdapters().Recursion.(interface {
+	provider, ok := analyzerChecker(t, "recursion").(interface {
 		WithAnalyzer(*analysis.Analyzer) port.Checker
 	})
 	if !ok {
@@ -141,44 +140,6 @@ func TestCheckerKeepsAbsolutePathForFindingsOutsideItsDirectory(t *testing.T) {
 	if code != 0 || stdout != want || stderr != "" {
 		t.Errorf("recursion %q = exit %d, stdout %q, stderr %q; want exit 0, stdout %q, and empty stderr", path, code, stdout, stderr, want)
 	}
-}
-
-type recursionFailure struct{ *port.Failed }
-
-func TestClassifyCheckerFailures(t *testing.T) {
-	classify := recursionClassifier(t)
-	for _, tc := range []struct {
-		failure error
-		code    int
-		rule    string
-	}{
-		{&port.Failed{Reason: "invalid source"}, cli.CodeEnvironment, "recursion.check-failed"},
-		{&port.Cancelled{}, cli.CodeInterrupted, "interrupted"},
-		{recursionFailure{&port.Failed{Reason: "unexpected"}}, cli.CodeInternal, "internal"},
-	} {
-		problems, ok := classify(tc.failure)
-		if !ok || len(problems) != 1 || problems[0].Code != tc.code || problems[0].Rule != tc.rule {
-			t.Errorf("Classify(%T) = %v, %v; want one problem with code %d and rule %q", tc.failure, problems, ok, tc.code, tc.rule)
-		}
-	}
-}
-
-func TestClassifyDeclinesUnrelatedErrors(t *testing.T) {
-	classify := recursionClassifier(t)
-	if problems, ok := classify(errors.New("unrelated")); ok || problems != nil {
-		t.Errorf("Classify(unrelated) = %v, %v; want nil, false", problems, ok)
-	}
-}
-
-func recursionClassifier(t *testing.T) cli.Classifier {
-	t.Helper()
-	field := reflect.ValueOf(commandLine{}).FieldByName("Recursion")
-	if !field.IsValid() {
-		t.Fatal("the recursion command must register a classifier")
-	}
-	return field.Interface().(interface {
-		Classify(error) ([]*cli.Problem, bool)
-	}).Classify
 }
 
 func recursionModule(t *testing.T) string {

@@ -5,19 +5,13 @@ exclude:
   - ".anti-slop"
   - "third_party/licenses"
 components:
-  "feature-clockpoll":
+  "feature-analyzers":
     in:
-      - "internal/slices/clockpoll/command"
+      - "internal/slices/analyzers/command"
   "feature-comments":
     in:
       - "internal/slices/comments/command"
       - "internal/slices/comments/loader"
-  "feature-conditions":
-    in:
-      - "internal/slices/conditions/command"
-  "feature-funclen":
-    in:
-      - "internal/slices/funclen/command"
   "feature-init":
     in:
       - "internal/slices/init/command"
@@ -33,15 +27,8 @@ components:
       - "internal/slices/new-tools/gitrepo"
       - "internal/slices/new-tools/port"
       - "internal/slices/new-tools/port/porttest"
-  "feature-recursion":
-    in:
-      - "internal/slices/recursion/command"
-  "feature-suppressions":
-    in:
-      - "internal/slices/suppressions/command"
   "feature-unitslast":
     in:
-      - "internal/slices/unitslast/command"
       - "internal/slices/unitslast/loader"
   "core":
     in:
@@ -83,28 +70,16 @@ components:
       - "cmd/anti-slop"
       - "internal/slices/init/domain/testdata/projectcontract"
 deps:
-  "feature-clockpoll":
+  "feature-analyzers":
     anyVendorDeps: true
     mayDependOn:
-      - "feature-clockpoll"
+      - "feature-analyzers"
       - "core"
       - "unassigned"
   "feature-comments":
     anyVendorDeps: true
     mayDependOn:
       - "feature-comments"
-      - "core"
-      - "unassigned"
-  "feature-conditions":
-    anyVendorDeps: true
-    mayDependOn:
-      - "feature-conditions"
-      - "core"
-      - "unassigned"
-  "feature-funclen":
-    anyVendorDeps: true
-    mayDependOn:
-      - "feature-funclen"
       - "core"
       - "unassigned"
   "feature-init":
@@ -117,18 +92,6 @@ deps:
     anyVendorDeps: true
     mayDependOn:
       - "feature-new-tools"
-      - "core"
-      - "unassigned"
-  "feature-recursion":
-    anyVendorDeps: true
-    mayDependOn:
-      - "feature-recursion"
-      - "core"
-      - "unassigned"
-  "feature-suppressions":
-    anyVendorDeps: true
-    mayDependOn:
-      - "feature-suppressions"
       - "core"
       - "unassigned"
   "feature-unitslast":

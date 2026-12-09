@@ -1,7 +1,7 @@
 // Package recursion reports direct and short cycles among named Go functions and methods in the
 // same package; start with this file and its catch and leave fixtures.
 //
-// The command is internal/slices/recursion/command, over the shared typed analyzer adapter.
+// The command is cmd/anti-slop/analyzers.go, over the shared typed analyzer adapter.
 // Scenarios are in features/recursion.feature. Run `go test ./cmd/anti-slop -run ^TestReportsRecursion$`.
 package recursion
 

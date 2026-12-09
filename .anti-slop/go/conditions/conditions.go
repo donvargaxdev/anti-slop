@@ -3,7 +3,7 @@
 // Package conditions reports long compound conditions in Go source; start with this file and its
 // fixtures, which the CLI tests.
 //
-// The command is internal/slices/conditions/command, and the CLI assembly binds its checker.
+// The command is cmd/anti-slop/analyzers.go, where the CLI assembly binds its checker.
 // Scenarios are in features/conditions.feature. Run the fixture checks with
 // `go test ./cmd/anti-slop -run ^TestCompoundConditions$` and the package-loading smoke test with
 // `go test ./internal/rules/conditions/...`.

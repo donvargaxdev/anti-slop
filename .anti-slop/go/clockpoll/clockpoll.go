@@ -3,7 +3,7 @@
 // Package clockpoll reports tests that poll the wall clock: a loop whose condition reads the
 // time, or that waits on a time.After deadline. Start with this file and its catch and leave fixtures.
 //
-// The command is internal/slices/clockpoll/command, over the shared typed analyzer adapter.
+// The command is cmd/anti-slop/analyzers.go, over the shared typed analyzer adapter.
 // Scenarios are in features/clockpoll.feature. Run `go test ./internal/rules/clockpoll/...` and
 // `go test ./cmd/anti-slop -run Clockpoll`.
 package clockpoll

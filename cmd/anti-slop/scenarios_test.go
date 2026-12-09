@@ -94,7 +94,7 @@ func (m memory) inProcessAdapters() adapters {
 	return withFakeCheckers(adapters{Project: project, ToolChanges: tooltest.Changes{}}, checkingtest.Checker{})
 }
 
-// Bind the same fake to every checker port so tests can run before a new
+// Bind the same fake to every checker port and analyzer row so tests can run before a new
 // checker command and its adapter field are added.
 func withFakeCheckers(a adapters, checker checkingtest.Checker) adapters {
 	fields := reflect.ValueOf(&a).Elem()
@@ -104,7 +104,28 @@ func withFakeCheckers(a adapters, checker checkingtest.Checker) adapters {
 			field.Set(reflect.ValueOf(checker))
 		}
 	}
+	bindCommandCheckers(fields, checker)
 	return a
+}
+
+// bindCommandCheckers binds the fake to a checker for each command the program lists, in
+// every field that holds checkers by command name, so a new analyzer row needs no edit here.
+func bindCommandCheckers(fields reflect.Value, checker checkingtest.Checker) {
+	var listed bytes.Buffer
+	run(context.Background(), []string{"__complete", ""}, &listed, &bytes.Buffer{}, adapters{})
+	for i := range fields.NumField() {
+		field := fields.Field(i)
+		if field.Type() != reflect.TypeFor[map[string]checking.Checker]() {
+			continue
+		}
+		byName := map[string]checking.Checker{}
+		for name := range strings.FieldsSeq(listed.String()) {
+			if !strings.HasPrefix(name, ":") {
+				byName[name] = checker
+			}
+		}
+		field.Set(reflect.ValueOf(byName))
+	}
 }
 
 // cleanEnv unsets every ANTI_SLOP_ variable and sets the run's, and

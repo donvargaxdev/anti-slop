@@ -3,7 +3,7 @@
 // Package funclen reports Go function bodies longer than 70 physical lines; this package holds the
 // analyzer and its fixtures.
 //
-// The command is internal/slices/funclen/command, over the source adapter shared with comments.
+// The command is cmd/anti-slop/analyzers.go, over the source adapter shared with comments.
 // Scenarios are in features/funclen.feature. `go test ./cmd/anti-slop -run TestFunctionLength`
 // checks the fixtures through the CLI.
 package funclen
