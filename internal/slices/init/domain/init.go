@@ -16,7 +16,8 @@ type Request struct {
 	Roles []string
 }
 
-// Package is one Go package directory and the role and slice it was given.
+// Package is one Go package directory and the role and feature it was given. The
+// feature is reported as its slice, the name init's output has used.
 type Package struct {
 	Dir   string
 	Role  string

@@ -1,34 +1,31 @@
 # Written by anti-slop init from the roles in anti-slop.yaml. Edit them there.
 version: 3
 workdir: .
-allow:
-  depOnAnyVendor: true
 exclude:
   - ".anti-slop"
   - "third_party/licenses"
 components:
-  "slice-clockpoll":
+  "feature-clockpoll":
     in:
       - "internal/slices/clockpoll/command"
-  "slice-comments":
+  "feature-comments":
     in:
       - "internal/slices/comments/command"
       - "internal/slices/comments/loader"
-  "slice-conditions":
+  "feature-conditions":
     in:
       - "internal/slices/conditions/command"
-  "slice-funclen":
+  "feature-funclen":
     in:
       - "internal/slices/funclen/command"
-  "slice-init":
+  "feature-init":
     in:
       - "internal/slices/init/command"
       - "internal/slices/init/domain"
-      - "internal/slices/init/domain/testdata/projectcontract"
       - "internal/slices/init/port"
       - "internal/slices/init/port/porttest"
       - "internal/slices/init/project"
-  "slice-new-tools":
+  "feature-new-tools":
     in:
       - "internal/slices/new-tools/command"
       - "internal/slices/new-tools/domain"
@@ -36,24 +33,24 @@ components:
       - "internal/slices/new-tools/gitrepo"
       - "internal/slices/new-tools/port"
       - "internal/slices/new-tools/port/porttest"
-  "slice-recursion":
+  "feature-recursion":
     in:
       - "internal/slices/recursion/command"
-  "slice-suppressions":
+  "feature-suppressions":
     in:
       - "internal/slices/suppressions/command"
-  "slice-unitslast":
+  "feature-unitslast":
     in:
       - "internal/slices/unitslast/command"
       - "internal/slices/unitslast/loader"
-  "role-domain":
+  "core":
     in:
       - "internal/engine/checking/port"
       - "internal/engine/checking/port/porttest"
       - "internal/engine/roles/domain"
       - "internal/engine/roles/port"
       - "internal/engine/roles/port/porttest"
-  "role-adapters":
+  "adapters":
     in:
       - "internal/engine/checking/loader"
       - "internal/engine/roles/config"
@@ -81,75 +78,77 @@ components:
       - "internal/rules/unitslast/testdata/src/catch"
       - "internal/rules/unitslast/testdata/src/leave"
       - "internal/version"
-  "role-cmd":
+  "entry":
     in:
       - "cmd/anti-slop"
+      - "internal/slices/init/domain/testdata/projectcontract"
 deps:
-  "slice-clockpoll":
+  "feature-clockpoll":
+    anyVendorDeps: true
     mayDependOn:
-      - "slice-clockpoll"
-      - "role-domain"
-      - "role-adapters"
+      - "feature-clockpoll"
+      - "core"
       - "unassigned"
-  "slice-comments":
+  "feature-comments":
+    anyVendorDeps: true
     mayDependOn:
-      - "slice-comments"
-      - "role-domain"
-      - "role-adapters"
+      - "feature-comments"
+      - "core"
       - "unassigned"
-  "slice-conditions":
+  "feature-conditions":
+    anyVendorDeps: true
     mayDependOn:
-      - "slice-conditions"
-      - "role-domain"
-      - "role-adapters"
+      - "feature-conditions"
+      - "core"
       - "unassigned"
-  "slice-funclen":
+  "feature-funclen":
+    anyVendorDeps: true
     mayDependOn:
-      - "slice-funclen"
-      - "role-domain"
-      - "role-adapters"
+      - "feature-funclen"
+      - "core"
       - "unassigned"
-  "slice-init":
+  "feature-init":
+    anyVendorDeps: true
     mayDependOn:
-      - "slice-init"
-      - "role-domain"
-      - "role-adapters"
+      - "feature-init"
+      - "core"
       - "unassigned"
-  "slice-new-tools":
+  "feature-new-tools":
+    anyVendorDeps: true
     mayDependOn:
-      - "slice-new-tools"
-      - "role-domain"
-      - "role-adapters"
+      - "feature-new-tools"
+      - "core"
       - "unassigned"
-  "slice-recursion":
+  "feature-recursion":
+    anyVendorDeps: true
     mayDependOn:
-      - "slice-recursion"
-      - "role-domain"
-      - "role-adapters"
+      - "feature-recursion"
+      - "core"
       - "unassigned"
-  "slice-suppressions":
+  "feature-suppressions":
+    anyVendorDeps: true
     mayDependOn:
-      - "slice-suppressions"
-      - "role-domain"
-      - "role-adapters"
+      - "feature-suppressions"
+      - "core"
       - "unassigned"
-  "slice-unitslast":
+  "feature-unitslast":
+    anyVendorDeps: true
     mayDependOn:
-      - "slice-unitslast"
-      - "role-domain"
-      - "role-adapters"
+      - "feature-unitslast"
+      - "core"
       - "unassigned"
-  "role-domain":
+  "core":
     mayDependOn:
-      - "role-domain"
-      - "role-adapters"
-      - "unassigned"
-  "role-adapters":
+      - "core"
+  "adapters":
+    anyVendorDeps: true
     mayDependOn:
-      - "role-domain"
-      - "role-adapters"
+      - "adapters"
+      - "core"
       - "unassigned"
   "unassigned":
+    anyVendorDeps: true
     anyProjectDeps: true
-  "role-cmd":
+  "entry":
+    anyVendorDeps: true
     anyProjectDeps: true

@@ -32,7 +32,7 @@ func parse(data []byte) (port.Config, []string) {
 		case "version":
 			c.Version = integer(entry.value, "version", &problems)
 		case "go":
-			c.Go = readGo(entry.value, &problems)
+			c.Go, c.Renamed = readGo(entry.value, &problems)
 		case "doc_caps":
 			c.DocCaps = readDocCaps(entry.value, &problems)
 		default:
@@ -162,28 +162,49 @@ func list(n *yaml.Node, path string, problems *[]string) []*yaml.Node {
 	return n.Content
 }
 
-func readGo(n *yaml.Node, problems *[]string) port.Go {
+func readGo(n *yaml.Node, problems *[]string) (port.Go, bool) {
 	var g port.Go
+	renamed := false
+	given := map[string]bool{}
 	for _, entry := range mapping(n, "go", problems) {
 		key := "go." + entry.key
+		given[entry.key] = true
 		switch entry.key {
 		case "module":
 			g.Module = text(entry.value, key, problems)
 		case "roles":
 			for i, item := range list(entry.value, key, problems) {
 				name, paths := readNamed(item, fmt.Sprintf("%s[%d]", key, i), problems)
-				g.Roles = append(g.Roles, port.Role{Name: name, Paths: paths})
+				current := domain.Canonical(name)
+				renamed = renamed || current != name
+				g.Roles = append(g.Roles, port.Role{Name: current, Paths: paths})
 			}
-		case "slices":
+		case "features", "slices":
+			renamed = renamed || entry.key == "slices"
 			for i, item := range list(entry.value, key, problems) {
 				name, paths := readNamed(item, fmt.Sprintf("%s[%d]", key, i), problems)
 				g.Slices = append(g.Slices, port.Slice{Name: name, Paths: paths})
 			}
+		case "core_imports":
+			g.CoreImports = readStrings(entry.value, key, problems)
+		case "core_test_imports":
+			g.CoreTestImports = readStrings(entry.value, key, problems)
 		default:
 			*problems = append(*problems, key+": is not a key of the format")
 		}
 	}
-	return g
+	if given["features"] && given["slices"] {
+		*problems = append(*problems, "go.slices: is the former name of go.features, which is given too")
+	}
+	return g, renamed
+}
+
+func readStrings(n *yaml.Node, path string, problems *[]string) []string {
+	var items []string
+	for i, item := range list(n, path, problems) {
+		items = append(items, text(item, fmt.Sprintf("%s[%d]", path, i), problems))
+	}
+	return items
 }
 
 // readDocCaps reads the map from a document's path to its cap. An empty map is kept, not

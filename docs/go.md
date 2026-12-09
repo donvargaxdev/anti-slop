@@ -139,7 +139,7 @@ the package is in the wrong role; move it, never loosen a rule.
   (`internal/engine/*/domain/**`, `internal/engine/*/port/**`, `internal/engine/**`) already
   name it, so `mise run coverage` holds it to 80% from then on.
 - A new adapter is a folder beside `domain` and `port`; it imports its owner's port.
-- A new slice is declared in `anti-slop.yaml` (`anti-slop init --roles slices:<name>=internal/slices/<name>/**`),
+- A new slice is declared in `anti-slop.yaml` (`anti-slop init --roles features:<name>=internal/slices/<name>/**`),
   and a second `anti-slop init` writes its import rules and its coverage floor.
 
 A new sealed failure set, an interface with an unexported marker method like

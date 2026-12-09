@@ -12,7 +12,7 @@ import (
 
 type CLI struct {
 	JSON  bool     `name:"json" negatable:"" env:"ANTI_SLOP_JSON" help:"Print one JSON object with schema and ok, or problems."`
-	Roles []string `name:"roles" sep:"none" help:"Declare the role of Go package directories as role=glob[,glob...], once for each role. The roles are domain, adapters, slices and cmd, and slices:name=glob declares the packages a slice owns. A glob is a directory from the project root: * and ? match inside a directory name and a whole ** segment matches any number of directories. They are saved in anti-slop.yaml, and a role there is replaced when its name is given again."`
+	Roles []string `name:"roles" sep:"none" help:"Declare the role of Go package directories as role=glob[,glob...], once for each role. The roles are core, features, adapters and entry, and features:name=glob declares the packages a feature owns. The former names domain, slices and cmd still read as core, features and entry, and init writes the new names back. A glob is a directory from the project root: * and ? match inside a directory name and a whole ** segment matches any number of directories. They are saved in anti-slop.yaml, and a role there is replaced when its name is given again."`
 }
 
 func (CLI) Help() string {
@@ -102,7 +102,7 @@ func printRoles(ui *cli.UI, report domain.Report) int {
 		}
 	}
 	if report.Imports {
-		if _, err := fmt.Fprintln(ui.Stdout, "Import rules: "+port.LayerFile+" keeps each slice's packages from importing another's."); err != nil {
+		if _, err := fmt.Fprintln(ui.Stdout, "Import rules: "+port.LayerFile+" keeps features, adapters and core to the imports their roles allow."); err != nil {
 			return ui.Fail(err, false)
 		}
 	}

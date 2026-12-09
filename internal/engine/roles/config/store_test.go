@@ -6,9 +6,11 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/donvargaxdev/anti-slop/internal/engine/roles/config"
+	"github.com/donvargaxdev/anti-slop/internal/engine/roles/domain"
 	"github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
 	"github.com/donvargaxdev/anti-slop/internal/engine/roles/port/porttest"
 )
@@ -63,7 +65,7 @@ func TestStoreFailsOnAMissingFolder(t *testing.T) {
 func TestSaveKeepsAnUnchangedFileUntouched(t *testing.T) {
 	dir := t.TempDir()
 	s := config.Store{Dir: dir}
-	c := port.Config{Version: port.Version, Go: port.Go{Roles: []port.Role{{Name: "cmd", Paths: []string{"cmd/**"}}}}}
+	c := port.Config{Version: port.Version, Go: port.Go{Roles: []port.Role{{Name: "entry", Paths: []string{"cmd/**"}}}}}
 	if failure := s.Save(context.Background(), c); failure != nil {
 		t.Fatal(failure)
 	}
@@ -191,15 +193,98 @@ func TestLoadFailsOnAFileThatCannotBeRead(t *testing.T) {
 
 func TestSaveReplacesADifferentConfiguration(t *testing.T) {
 	s := config.Store{Dir: t.TempDir()}
-	first := port.Config{Version: port.Version, Go: port.Go{Roles: []port.Role{{Name: "cmd", Paths: []string{"cmd/**"}}}}}
-	second := port.Config{Version: port.Version, Go: port.Go{Roles: []port.Role{{Name: "domain", Paths: []string{"core"}}}}}
+	first := port.Config{Version: port.Version, Go: port.Go{Roles: []port.Role{{Name: "entry", Paths: []string{"cmd/**"}}}}}
+	second := port.Config{Version: port.Version, Go: port.Go{Roles: []port.Role{{Name: "core", Paths: []string{"core"}}}}}
 	for _, c := range []port.Config{first, second} {
 		if failure := s.Save(context.Background(), c); failure != nil {
 			t.Fatal(failure)
 		}
 	}
 	got, has, failure := s.Load(context.Background())
-	if !has || failure != nil || got.Go.Roles[0].Name != "domain" || len(got.Go.Roles) != 1 {
+	if !has || failure != nil || got.Go.Roles[0].Name != "core" || len(got.Go.Roles) != 1 {
 		t.Errorf("Load = %+v, has %v, %v, want only the second configuration", got, has, failure)
+	}
+}
+
+const formerNames = "version: 1\ngo:\n  roles:\n    - name: domain\n      paths: [core]\n    - name: cmd\n      paths: [cmd/**]\n  slices:\n    - name: a\n      paths: [a]\n"
+
+func TestLoadReadsFormerNamesAsTheCurrentOnes(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, port.File)
+	if err := os.WriteFile(path, []byte(formerNames), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := config.Store{Dir: dir}
+	got, has, failure := s.Load(context.Background())
+	if !has || failure != nil {
+		t.Fatalf("Load = %+v, has %v, %v", got, has, failure)
+	}
+	if len(got.Go.Roles) != 2 || got.Go.Roles[0].Name != "core" || got.Go.Roles[1].Name != "entry" || len(got.Go.Slices) != 1 || got.Go.Slices[0].Name != "a" {
+		t.Errorf("Load = %+v, want core, entry and the feature a", got.Go)
+	}
+	if failure := s.Save(context.Background(), got); failure != nil || readFile(t, path) != formerNames {
+		t.Errorf("Save of what Load returned changed the file: %v\n%s", failure, readFile(t, path))
+	}
+	if failure := s.Save(context.Background(), domain.Merge(got, "", port.Go{})); failure != nil {
+		t.Fatal(failure)
+	}
+	written := readFile(t, path)
+	for _, want := range []string{"- name: core\n", "- name: entry\n", "features:\n    - name: a\n"} {
+		if !strings.Contains(written, want) {
+			t.Errorf("the saved file lacks %q:\n%s", want, written)
+		}
+	}
+	again, _, failure := s.Load(context.Background())
+	if failure != nil || !domain.Equal(again, domain.Merge(got, "", port.Go{})) {
+		t.Errorf("Load after the rename = %+v, %v, want what was saved", again, failure)
+	}
+	if failure := s.Save(context.Background(), again); failure != nil || readFile(t, path) != written {
+		t.Errorf("Save of the renamed configuration changed the file: %v", failure)
+	}
+}
+
+func TestLoadReadsCoreImportsAndRefusesBadOnes(t *testing.T) {
+	for name, tc := range map[string]struct{ file, want string }{
+		"both keys":    {"version: 1\ngo:\n  slices: []\n  features: []\n", "go.slices: is the former name of go.features"},
+		"not a list":   {"version: 1\ngo:\n  core_imports: x\n", "go.core_imports: is not a list"},
+		"not a string": {"version: 1\ngo:\n  core_test_imports: [1]\n", "go.core_test_imports[0]: is not a string"},
+		"not a path":   {"version: 1\ngo:\n  core_imports: [a b]\n", "go.core_imports[0]"},
+		"listed twice": {"version: 1\ngo:\n  core_test_imports: [a, a]\n", "go.core_test_imports[1]"},
+		"former twice": {"version: 1\ngo:\n  roles:\n    - {name: domain, paths: [a]}\n    - {name: core, paths: [b]}\n", `"core" is listed twice`},
+		"unknown role": {"version: 1\ngo:\n  roles:\n    - {name: ui, paths: [a]}\n", "is not one of core, features, adapters, entry"},
+	} {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, port.File), []byte(tc.file), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_, _, failure := config.Store{Dir: dir}.Load(context.Background())
+		var invalid port.Invalid
+		if !errors.As(failure, &invalid) || !strings.Contains(invalid.Error(), tc.want) {
+			t.Errorf("%s: Load = %v, want Invalid saying %q", name, failure, tc.want)
+		}
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, port.File)
+	file := "version: 1\ngo:\n  roles: []\n  features: []\n  core_imports:\n    - github.com/shopspring/decimal\n  core_test_imports:\n    - pgregory.net/rapid\n"
+	if err := os.WriteFile(path, []byte(file), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := config.Store{Dir: dir}
+	got, _, failure := s.Load(context.Background())
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	if failure := s.Save(context.Background(), got); failure != nil || readFile(t, path) != file {
+		t.Errorf("Save of what Load returned changed the file: %v", failure)
+	}
+	merged := domain.Merge(got, "", port.Go{})
+	if failure := s.Save(context.Background(), merged); failure != nil {
+		t.Fatal(failure)
+	}
+	written := readFile(t, path)
+	for _, want := range []string{"  core_imports:\n    - github.com/shopspring/decimal\n", "  core_test_imports:\n    - pgregory.net/rapid\n"} {
+		if !strings.Contains(written, want) {
+			t.Errorf("the saved file lost %q:\n%s", want, written)
+		}
 	}
 }

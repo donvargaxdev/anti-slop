@@ -1,9 +1,14 @@
 # Roles of the Go packages, read by the layer and coverage checks.
-# A role lists globs of package directories, written from this file's folder with
-# "/": * and ? match inside one directory name and a whole ** segment matches any
-# number of directories. A package has the first listed role that names it, and
-# the first slice that names it owns it. Nothing is guessed from a directory's
-# name: role-based rules only report until a role or a slice is declared here.
+# The roles are core, features, adapters and entry. A role lists globs of package
+# directories, written from this file's folder with "/": * and ? match inside one
+# directory name and a whole ** segment matches any number of directories. A package
+# has the first listed role that names it, and the first feature that names it owns
+# it. Nothing is guessed from a directory's name: role-based rules only report
+# until a role or a feature is declared here.
+#
+# core_imports lists the third-party packages core's code may import, and
+# core_test_imports the ones its tests may import too: core imports nothing else
+# outside the standard library.
 #
 # doc_caps maps the path of a document to the most characters it may hold, which
 # is its size in bytes for ASCII text. The lint task reports a document over its
@@ -12,17 +17,18 @@ version: 1
 go:
   module: github.com/donvargaxdev/anti-slop
   roles:
-    - name: domain
+    - name: core
       paths:
         - internal/engine/*/domain/**
         - internal/engine/*/port/**
     - name: adapters
       paths:
         - internal/engine/**
-    - name: cmd
+    - name: entry
       paths:
         - cmd/**
-  slices:
+        - internal/slices/init/domain/testdata/projectcontract/**
+  features:
     - name: clockpoll
       paths:
         - internal/slices/clockpoll/**
@@ -50,6 +56,8 @@ go:
     - name: unitslast
       paths:
         - internal/slices/unitslast/**
+  core_imports: []
+  core_test_imports: []
 doc_caps:
   AGENTS.md: 8192
   docs/architecture/01-introduction-and-goals.md: 2048

@@ -25,10 +25,10 @@ var misleadingModule = map[string]string{
 }
 
 var roleFlags = []string{
-	"--roles", "domain=internal/adapters/**",
+	"--roles", "core=internal/adapters/**",
 	"--roles", "adapters=internal/domain",
-	"--roles", "cmd=app",
-	"--roles", "slices:billing=internal/billing/**",
+	"--roles", "entry=app",
+	"--roles", "features:billing=internal/billing/**",
 }
 
 const equivalentConfig = `# Written by hand, with a comment init must leave alone.
@@ -36,16 +36,16 @@ version: 1
 go:
   module: example.invalid/misleading
   roles:
-    - name: domain
+    - name: core
       paths:
         - internal/adapters/**
     - name: adapters
       paths:
         - internal/domain
-    - name: cmd
+    - name: entry
       paths:
         - app
-  slices:
+  features:
     - name: billing
       paths:
         - internal/billing/**
@@ -83,7 +83,7 @@ func TestInitDeclaredGoRoles(t *testing.T) {
 			}
 		}
 		config := readProjectFile(t, project, "anti-slop.yaml")
-		for _, want := range []string{"version: 1\n", "module: example.invalid/misleading\n", "roles: []\n", "slices: []\n"} {
+		for _, want := range []string{"version: 1\n", "module: example.invalid/misleading\n", "roles: []\n", "features: []\n", "core_imports: []\n", "core_test_imports: []\n"} {
 			if !strings.Contains(config, want) {
 				t.Errorf("generated anti-slop.yaml lacks %q:\n%s", want, config)
 			}
@@ -103,8 +103,8 @@ func TestInitDeclaredGoRoles(t *testing.T) {
 		if a, b := assignments(fromFlags), assignments(fromConfig); a != b {
 			t.Errorf("flags assigned\n%s\nbut the equivalent config assigned\n%s", a, b)
 		}
-		want := "app cmd\ninternal/adapters domain\ninternal/billing slices billing\n" +
-			"internal/billing/ledger slices billing\ninternal/domain adapters\ntools/gen none"
+		want := "app entry\ninternal/adapters core\ninternal/billing features billing\n" +
+			"internal/billing/ledger features billing\ninternal/domain adapters\ntools/gen none"
 		if got := assignments(fromFlags); !sameWords(got, want) {
 			t.Errorf("assignments were\n%s\nwant\n%s", got, want)
 		}
@@ -119,30 +119,30 @@ func TestInitDeclaredGoRoles(t *testing.T) {
 	t.Run("a second init keeps unrelated settings", func(t *testing.T) {
 		project := rolesProject(t, nil)
 		initRoles(t, bin, project, roleFlags...)
-		edited := strings.Replace(readProjectFile(t, project, "anti-slop.yaml"), "  slices:\n", "  slices:\n    - name: tooling\n      paths:\n        - tools/**\n", 1)
+		edited := strings.Replace(readProjectFile(t, project, "anti-slop.yaml"), "  features:\n", "  features:\n    - name: tooling\n      paths:\n        - tools/**\n", 1)
 		writeProjectFile(t, project, "anti-slop.yaml", edited)
-		result, code := initRoles(t, bin, project, "--roles", "domain=internal/domain")
+		result, code := initRoles(t, bin, project, "--roles", "core=internal/domain")
 		if code != 0 {
 			t.Fatalf("second init exited %d", code)
 		}
 		config := readProjectFile(t, project, "anti-slop.yaml")
-		for _, want := range []string{"- name: adapters", "- name: cmd", "- name: billing", "- name: tooling", "- internal/domain\n"} {
+		for _, want := range []string{"- name: adapters", "- name: entry", "- name: billing", "- name: tooling", "- internal/domain\n"} {
 			if !strings.Contains(config, want) {
 				t.Errorf("second init lost %q:\n%s", want, config)
 			}
 		}
 		if strings.Contains(config, "internal/adapters/**\n    - name: adapters") {
-			t.Errorf("second init kept the replaced globs of domain:\n%s", config)
+			t.Errorf("second init kept the replaced globs of core:\n%s", config)
 		}
 		for _, p := range result.Roles.Packages {
-			if p.Package == "tools/gen" && (p.Role != "slices" || p.Slice != "tooling") {
+			if p.Package == "tools/gen" && (p.Role != "features" || p.Slice != "tooling") {
 				t.Errorf("tools/gen was %q in %q, want the slice tooling", p.Role, p.Slice)
 			}
 		}
 	})
 	t.Run("a bad declaration is refused before anything is written", func(t *testing.T) {
 		project := rolesProject(t, nil)
-		result, code := initRoles(t, bin, project, "--roles", "layers=internal/**", "--roles", "domain=../x", "--roles", "cmd")
+		result, code := initRoles(t, bin, project, "--roles", "layers=internal/**", "--roles", "core=../x", "--roles", "entry")
 		if code != 80 || len(result.Problems) != 3 || result.Problems[0].Rule != "init.roles" {
 			t.Errorf("init exited %d with %+v, want 80 and three init.roles problems", code, result.Problems)
 		}
@@ -168,7 +168,7 @@ func TestInitDeclaredGoRoles(t *testing.T) {
 	t.Run("roles need Go source", func(t *testing.T) {
 		project := t.TempDir()
 		writeProjectFile(t, project, "README.md", "# Notes\n")
-		result, code := initRoles(t, bin, project, "--roles", "cmd=app")
+		result, code := initRoles(t, bin, project, "--roles", "entry=app")
 		if code != 80 || len(result.Problems) != 1 || result.Problems[0].Rule != "init.roles" {
 			t.Errorf("init exited %d with %+v, want 80 and an init.roles problem", code, result.Problems)
 		}
@@ -333,19 +333,19 @@ func TestInitRolesGlobs(t *testing.T) {
 		for name, content := range files {
 			writeProjectFile(t, project, name, content)
 		}
-		result, code := initRoles(t, bin, project, "--roles", "cmd="+tc.glob)
+		result, code := initRoles(t, bin, project, "--roles", "entry="+tc.glob)
 		if code != 0 {
-			t.Errorf("--roles cmd=%s exited %d", tc.glob, code)
+			t.Errorf("--roles entry=%s exited %d", tc.glob, code)
 			continue
 		}
 		var got []string
 		for _, p := range result.Roles.Packages {
-			if p.Role == "cmd" {
+			if p.Role == "entry" {
 				got = append(got, p.Package)
 			}
 		}
 		if !sameWords(strings.Join(got, " "), tc.want) {
-			t.Errorf("--roles cmd=%s named %q, want %q", tc.glob, got, tc.want)
+			t.Errorf("--roles entry=%s named %q, want %q", tc.glob, got, tc.want)
 		}
 	}
 }
@@ -353,17 +353,17 @@ func TestInitRolesGlobs(t *testing.T) {
 func TestInitRolesRefusals(t *testing.T) {
 	bin := rolesBinary(t)
 	for name, tc := range map[string]struct{ flag, want string }{
-		"no equals":       {"domain", "write it as role=glob"},
-		"unknown role":    {"layers=x", "is not one of domain, adapters, slices, cmd"},
-		"slice on domain": {"domain:x=a", "only slices takes a slice name"},
-		"bad slice name":  {"slices:b a=a", "is not a name of letters"},
-		"empty slice":     {"slices:=a", "is not a name of letters"},
-		"empty glob":      {"cmd=a,,b", "is empty"},
-		"dotdot":          {"cmd=../x", "from the project root"},
-		"dot segment":     {"cmd=./x", "from the project root"},
-		"leading slash":   {"cmd=/x", "empty path segment"},
-		"mixed globstar":  {"cmd=a**", "mixes **"},
-		"bracket":         {"cmd=a[b]", "no glob supports"},
+		"no equals":      {"core", "write it as role=glob"},
+		"unknown role":   {"layers=x", "is not one of core, features, adapters, entry"},
+		"slice on core":  {"core:x=a", "only features takes a feature name"},
+		"bad slice name": {"features:b a=a", "is not a name of letters"},
+		"empty slice":    {"features:=a", "is not a name of letters"},
+		"empty glob":     {"entry=a,,b", "is empty"},
+		"dotdot":         {"entry=../x", "from the project root"},
+		"dot segment":    {"entry=./x", "from the project root"},
+		"leading slash":  {"entry=/x", "empty path segment"},
+		"mixed globstar": {"entry=a**", "mixes **"},
+		"bracket":        {"entry=a[b]", "no glob supports"},
 	} {
 		result, code := initRoles(t, bin, rolesProject(t, nil), "--roles", tc.flag)
 		if code != 80 || len(result.Problems) == 0 || !strings.Contains(result.Problems[0].Message, tc.want) {
@@ -394,9 +394,9 @@ func TestInitRolesRefusals(t *testing.T) {
 		"path number":     {"version: 1\ngo:\n  roles:\n    - name: cmd\n      paths: [7]\n", "go.roles[0].paths[0]: is not a string"},
 		"item not map":    {"version: 1\ngo:\n  slices: [x]\n", "go.slices[0]: is not a mapping"},
 		"paths not list":  {"version: 1\ngo:\n  slices:\n    - name: a\n      paths: x\n", "go.slices[0].paths: is not a list"},
-		"role twice":      {"version: 1\ngo:\n  roles:\n    - {name: cmd, paths: [a]}\n    - {name: cmd, paths: [b]}\n", `"cmd" is listed twice`},
+		"role twice":      {"version: 1\ngo:\n  roles:\n    - {name: cmd, paths: [a]}\n    - {name: cmd, paths: [b]}\n", `"entry" is listed twice`},
 		"no paths":        {"version: 1\ngo:\n  roles:\n    - name: cmd\n      paths: []\n", "lists no glob"},
-		"bad glob":        {"version: 1\ngo:\n  slices:\n    - name: a\n      paths: ['a/**b']\n", "go.slices[0].paths[0]:"},
+		"bad glob":        {"version: 1\ngo:\n  slices:\n    - name: a\n      paths: ['a/**b']\n", "go.features[0].paths[0]:"},
 		"large":           {"version: 1\n#" + strings.Repeat("x", 1<<20) + "\n", "larger than"},
 	} {
 		project := rolesProject(t, map[string]string{"anti-slop.yaml": tc.config})

@@ -10,11 +10,16 @@ import (
 )
 
 const header = `# Roles of the Go packages, read by the layer and coverage checks.
-# A role lists globs of package directories, written from this file's folder with
-# "/": * and ? match inside one directory name and a whole ** segment matches any
-# number of directories. A package has the first listed role that names it, and
-# the first slice that names it owns it. Nothing is guessed from a directory's
-# name: role-based rules only report until a role or a slice is declared here.
+# The roles are core, features, adapters and entry. A role lists globs of package
+# directories, written from this file's folder with "/": * and ? match inside one
+# directory name and a whole ** segment matches any number of directories. A package
+# has the first listed role that names it, and the first feature that names it owns
+# it. Nothing is guessed from a directory's name: role-based rules only report
+# until a role or a feature is declared here.
+#
+# core_imports lists the third-party packages core's code may import, and
+# core_test_imports the ones its tests may import too: core imports nothing else
+# outside the standard library.
 #
 # doc_caps maps the path of a document to the most characters it may hold, which
 # is its size in bytes for ASCII text. The lint task reports a document over its
@@ -28,9 +33,11 @@ type document struct {
 }
 
 type goPart struct {
-	Module string  `yaml:"module,omitempty"`
-	Roles  []named `yaml:"roles"`
-	Slices []named `yaml:"slices"`
+	Module          string   `yaml:"module,omitempty"`
+	Roles           []named  `yaml:"roles"`
+	Features        []named  `yaml:"features"`
+	CoreImports     []string `yaml:"core_imports"`
+	CoreTestImports []string `yaml:"core_test_imports"`
 }
 
 type named struct {
@@ -42,15 +49,19 @@ type named struct {
 // when the project has no Go to say anything about.
 func render(c port.Config) ([]byte, error) {
 	doc := document{Version: c.Version}
-	declaresGo := c.Go.Module != "" || len(c.Go.Roles) > 0 || len(c.Go.Slices) > 0
+	declaresGo := c.Go.Module != "" || len(c.Go.Roles) > 0 || len(c.Go.Slices) > 0 ||
+		len(c.Go.CoreImports) > 0 || len(c.Go.CoreTestImports) > 0
 	if declaresGo || c.DocCaps == nil {
-		doc.Go = &goPart{Module: c.Go.Module, Roles: []named{}, Slices: []named{}}
+		doc.Go = &goPart{
+			Module: c.Go.Module, Roles: []named{}, Features: []named{},
+			CoreImports: append([]string{}, c.Go.CoreImports...), CoreTestImports: append([]string{}, c.Go.CoreTestImports...),
+		}
 	}
 	for _, role := range c.Go.Roles {
 		doc.Go.Roles = append(doc.Go.Roles, named{role.Name, role.Paths})
 	}
-	for _, slice := range c.Go.Slices {
-		doc.Go.Slices = append(doc.Go.Slices, named{slice.Name, slice.Paths})
+	for _, feature := range c.Go.Slices {
+		doc.Go.Features = append(doc.Go.Features, named{feature.Name, feature.Paths})
 	}
 	if c.DocCaps != nil {
 		doc.DocCaps = &c.DocCaps

@@ -111,14 +111,17 @@ role-based rules only report until it declares one.
 | `version`          | integer          | yes      |         | The format's version, `1`.                                          |
 | `go.module`        | string           | no       | none    | The module path `init` found in `go.mod`; `init` keeps it current.          |
 | `go.roles`         | list of objects  | no       | `[]`    | Roles, in order; a package has the first role that names it.         |
-| `go.roles[].name`  | string           | yes      |         | One of `domain`, `adapters`, `slices`, `cmd`, each at most once.            |
+| `go.roles[].name`  | string           | yes      |         | One of `core`, `features`, `adapters`, `entry`, each at most once. The former `domain`, `slices` and `cmd` read as `core`, `features` and `entry`. |
 | `go.roles[].paths` | list of strings  | yes      |         | Globs of the package directories that have the role.                 |
-| `go.slices`        | list of objects  | no       | `[]`    | Slices, in order; a package belongs to the first slice that names it. |
-| `go.slices[].name` | string           | yes      |         | Letters, digits, `-` and `_`, each name once.                       |
-| `go.slices[].paths`| list of strings  | yes      |         | Globs of the package directories the slice owns.                     |
+| `go.features`      | list of objects  | no       | `[]`    | Features, in order; a package belongs to the first feature that names it. The former key `go.slices` reads the same. |
+| `go.features[].name` | string         | yes      |         | Letters, digits, `-` and `_`, each name once.                       |
+| `go.features[].paths` | list of strings | yes     |         | Globs of the package directories the feature owns.                   |
+| `go.core_imports`  | list of strings  | no       | `[]`    | Third-party packages, as import paths, that core's code may import. A path covers the packages under it. |
+| `go.core_test_imports` | list of strings | no   | `[]`    | Third-party packages core's tests may import too, such as `pgregory.net/rapid`. |
 | `doc_caps`         | map              | no       | five caps | Path of a document to the most characters it may hold. Absent: `init` writes `AGENTS.md: 8192`, `MAP.md: 2048` and 2048 for each of the three always-read architecture sections. `{}` caps nothing. |
 
-A package that no role names and a slice owns has the role `slices`. A glob is a package
+A package that no role names and a feature owns has the role `features`. A package a feature owns
+may have another role, such as `adapters`: it is that feature's adapter. A glob is a package
 directory from the file's folder, written with `/` (rule 11): `*` and `?` match inside one
 directory name, a whole `**` segment matches any number of directories, none included, and `.`
 is the root directory. Brackets, braces, backslashes, `..` and empty segments are refused.
@@ -135,19 +138,28 @@ version: 1
 go:
   module: example.invalid/shop
   roles:
-    - name: domain
+    - name: core
       paths:
         - internal/*/model
-    - name: cmd
+    - name: entry
       paths:
         - cmd/**
-  slices:
+  features:
     - name: billing
       paths:
         - internal/billing/**
+  core_imports:
+    - github.com/shopspring/decimal
+  core_test_imports:
+    - pgregory.net/rapid
 ```
 
 `anti-slop init --roles role=glob[,glob...]` declares the same from the command line, once for each
-role, and `slices:name=glob` declares a slice. A role or slice named by a flag replaces the globs
+role, and `features:name=glob` declares a feature. A role or feature named by a flag replaces the globs
 of the one in the file and leaves every other as it is; one the file lacks is added after the others.
 An unchanged file is not rewritten, so its comments stay; a changed one is written in the format's own order.
+
+A file or a flag that still says `domain`, `slices` or `cmd` (and `slices:name`, and the `go.slices`
+key) reads as `core`, `features` and `entry`, so a project that upgrades has nothing to edit. The
+next `init` writes the new names back, once, and an unchanged file after that. The rules each role
+gets are in `docs/init-checks/import-rules.md`.

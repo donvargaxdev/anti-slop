@@ -53,7 +53,7 @@ func Contract(t Reporter, open func() port.Store) {
 func sample() port.Config {
 	return port.Config{Version: port.Version, Go: port.Go{
 		Module: "example.invalid/m",
-		Roles:  []port.Role{{Name: "domain", Paths: []string{"core/**", "model"}}},
+		Roles:  []port.Role{{Name: "core", Paths: []string{"core/**", "model"}}},
 		Slices: []port.Slice{{Name: "billing", Paths: []string{"billing/**"}}},
 	}}
 }

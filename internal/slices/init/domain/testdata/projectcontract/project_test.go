@@ -537,17 +537,17 @@ func checkPolicyFollowsRoles(t *testing.T, open func(*testing.T, map[string][]by
 	if got := run(); got != "" {
 		t.Errorf("no roles wrote %q", got)
 	}
-	first := run("slices:a=a")
-	if !strings.HasPrefix(first, policyHeader) || !strings.Contains(first, "\"slice-a\":\n    in:\n      - \"a\"\n") {
-		t.Fatalf("the policy is %q, want init's header and slice-a over a", first)
+	first := run("features:a=a")
+	if !strings.HasPrefix(first, policyHeader) || !strings.Contains(first, "\"feature-a\":\n    in:\n      - \"a\"\n") {
+		t.Fatalf("the policy is %q, want init's header and feature-a over a", first)
 	}
-	if again := run("slices:a=a"); again != first {
+	if again := run("features:a=a"); again != first {
 		t.Errorf("the same roles rewrote the policy as %q", again)
 	}
-	if second := run("slices:a=b"); !strings.Contains(second, "\"slice-a\":\n    in:\n      - \"b\"\n") || second == first {
+	if second := run("features:a=b"); !strings.Contains(second, "\"feature-a\":\n    in:\n      - \"b\"\n") || second == first {
 		t.Errorf("new roles left the policy as %q", second)
 	}
-	if got := run("slices:a=nothing"); got != "" {
+	if got := run("features:a=nothing"); got != "" {
 		t.Errorf("roles without a package left the policy as %q", got)
 	}
 	if _, present := p.snapshot().files[policyFile]; present {
@@ -564,7 +564,7 @@ func checkPolicyOfAProjectWithoutAGoMod(t *testing.T, open func(*testing.T, map[
 	t.Helper()
 	ours := policyHeader + "version: 3\n"
 	p := open(t, map[string][]byte{"a/a.go": nil, policyFile: []byte(ours)})
-	if failure := initRoles(t, p, "cmd=a"); failure != nil {
+	if failure := initRoles(t, p, "entry=a"); failure != nil {
 		t.Fatal(failure)
 	}
 	if got := p.snapshot().files[policyFile]; got != ours {
@@ -577,7 +577,7 @@ func checkForeignPolicy(t *testing.T, open func(*testing.T, map[string][]byte) f
 	const owned = "version: 3\n"
 	p := open(t, map[string][]byte{"go.mod": []byte("module example.invalid/m\n"), "a/a.go": nil, policyFile: []byte(owned)})
 	before := p.snapshot()
-	assertConfigurationFailure(t, initRoles(t, p, "slices:a=a"), policyFile+" already exists")
+	assertConfigurationFailure(t, initRoles(t, p, "features:a=a"), policyFile+" already exists")
 	assertSnapshot(t, p, before)
 	if failure := initRoles(t, p); failure != nil {
 		t.Fatalf("init without roles beside someone else's policy: %v", failure)
