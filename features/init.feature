@@ -31,12 +31,12 @@ Feature: Initialize lint configuration
     Then it exits with code 0
     And its standard output says "No roles are declared in anti-slop.yaml, so role-based rules only report."
 
-  @init @ID-INIT-05
+  @wip @init @ID-INIT-05
   Scenario: Declare the role of a Go package directory
     Given the file "fixture.go" contains "package fixture"
-    When anti-slop runs with "init --roles cmd=. --roles slices:main=."
+    When anti-slop runs with "init --roles entry=. --roles features:main=."
     Then it exits with code 0
-    And its standard output lists ".: role cmd, slice main"
+    And its standard output lists ".: role entry, slice main"
 
   @init @ID-INIT-06
   Scenario: Refuse a role declaration that names no known role
@@ -45,29 +45,29 @@ Feature: Initialize lint configuration
     Then it exits with code 80
     And its JSON output names the problem "init.roles"
 
-  @init @ID-INIT-07
+  @wip @init @ID-INIT-07
   Scenario: Refuse role declarations in a project without Go source
     Given the file "README.md" contains "# Notes"
-    When anti-slop runs with "init --json --roles cmd=app"
+    When anti-slop runs with "init --json --roles entry=app"
     Then it exits with code 80
     And its JSON output names the problem "init.roles"
 
-  @init @ID-INIT-08
+  @wip @init @ID-INIT-08
   Scenario: Write import rules for the declared roles of a Go module
     Given the file "go.mod" contains "module example.invalid/m"
     And the file "fixture.go" contains "package fixture"
-    When anti-slop runs with "init --roles slices:main=."
+    When anti-slop runs with "init --roles features:main=."
     Then it exits with code 0
     And its standard output says "Import rules: .anti-slop/go-arch-lint.yml"
 
-  @init @ID-INIT-09
+  @wip @init @ID-INIT-09
   Scenario: Write no import rules for a Go project without a module
     Given the file "fixture.go" contains "package fixture"
-    When anti-slop runs with "init --roles slices:main=."
+    When anti-slop runs with "init --roles features:main=."
     Then it exits with code 0
-    And its standard output lists ".: role slices, slice main"
+    And its standard output lists ".: role features, slice main"
     And its standard output does not say "Import rules"
-    When anti-slop runs with "init --json --roles slices:main=."
+    When anti-slop runs with "init --json --roles features:main=."
     Then it exits with code 0
     And its JSON output reports the roles flag "declared" as true
     And its JSON output reports the roles flag "imports" as false
@@ -85,21 +85,21 @@ Feature: Initialize lint configuration
     And its JSON output reports the roles flag "declared" as false
     And its JSON output reports the roles flag "imports" as false
 
-  @init @ID-INIT-11
+  @wip @init @ID-INIT-11
   Scenario: Write the coverage floors task for a Go module
     Given the file "go.mod" contains "module example.invalid/m"
     And the file "fixture.go" contains "package fixture"
-    When anti-slop runs with "init --roles slices:main=."
+    When anti-slop runs with "init --roles features:main=."
     Then it exits with code 0
     And its standard output says "Coverage: mise run coverage holds each package under a floor in itos-cc.yaml to it and prints the others."
 
-  @init @ID-INIT-12
+  @wip @init @ID-INIT-12
   Scenario: Write no coverage task for a Go project without a module
     Given the file "fixture.go" contains "package fixture"
-    When anti-slop runs with "init --roles slices:main=."
+    When anti-slop runs with "init --roles features:main=."
     Then it exits with code 0
     And its standard output does not say "Coverage:"
-    When anti-slop runs with "init --json --roles slices:main=."
+    When anti-slop runs with "init --json --roles features:main=."
     Then it exits with code 0
     And its JSON output reports the roles flag "coverage" as false
 

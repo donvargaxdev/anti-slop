@@ -41,9 +41,9 @@ func blanket() {
 `
 
 var layerRoleFlags = []string{
-	"--roles", "slices:billing=internal/billing/**",
-	"--roles", "slices:shipping=internal/shipping",
-	"--roles", "cmd=app",
+	"--roles", "features:billing=internal/billing/**",
+	"--roles", "features:shipping=internal/shipping",
+	"--roles", "entry=app",
 }
 
 func TestInitGoLayerRules(t *testing.T) {
@@ -55,9 +55,9 @@ func TestInitGoLayerRules(t *testing.T) {
 			t.Fatalf("init exited %d with roles %+v, want 0 and declared", code, result.Roles)
 		}
 		policy := readProjectFile(t, project, ".anti-slop/go-arch-lint.yml")
-		requireAll(t, ".anti-slop/go-arch-lint.yml", policy, `"slice-billing":`, `"slice-shipping":`,
-			`- "internal/billing/ledger"`, `"role-cmd":`, "anyProjectDeps: true")
-		if got := section(policy, `  "slice-billing":`); strings.Contains(got, "slice-shipping") {
+		requireAll(t, ".anti-slop/go-arch-lint.yml", policy, `"feature-billing":`, `"feature-shipping":`,
+			`- "internal/billing/ledger"`, `"entry":`, "anyProjectDeps: true")
+		if got := section(policy, `  "feature-billing":`); strings.Contains(got, "feature-shipping") {
 			t.Errorf("billing may import shipping in\n%s", got)
 		}
 		requireAll(t, ".reviewdog.yml", readProjectFile(t, project, ".reviewdog.yml"), "go-arch-lint check", "Component %m in %f:%l")
@@ -66,7 +66,7 @@ func TestInitGoLayerRules(t *testing.T) {
 		requireAll(t, "the plugin", readProjectFile(t, project, ".anti-slop/go/plugin.go"), "suppressions.Analyzer")
 		commitChange(t, project, "internal/billing/billing.go", layerChange)
 		out := lintRunner(t, project, base)
-		requireAll(t, "the lint task", out, "internal/billing/billing.go:5:", "slice-billing shouldn't depend on "+layerModule+"/internal/shipping")
+		requireAll(t, "the lint task", out, "internal/billing/billing.go:5:", "feature-billing shouldn't depend on "+layerModule+"/internal/shipping")
 		if strings.Contains(out, "ledger") || strings.Contains(out, "app/main.go") {
 			t.Errorf("the lint task named a permitted edge:\n%s", out)
 		}
@@ -118,11 +118,11 @@ func TestInitGoLayerRules(t *testing.T) {
 	t.Run("a second init follows the roles and refuses a file it did not write", func(t *testing.T) {
 		project, _ := layerFixture(t, layerBase)
 		initRoles(t, bin, project, layerRoleFlags...)
-		if _, code := initRoles(t, bin, project, "--roles", "slices:billing=internal/billing"); code != 0 {
+		if _, code := initRoles(t, bin, project, "--roles", "features:billing=internal/billing"); code != 0 {
 			t.Fatalf("second init exited %d, want 0", code)
 		}
 		policy := readProjectFile(t, project, ".anti-slop/go-arch-lint.yml")
-		if strings.Contains(section(policy, `  "slice-billing":`), "ledger") || !strings.Contains(section(policy, `  "unassigned":`), "ledger") {
+		if strings.Contains(section(policy, `  "feature-billing":`), "ledger") || !strings.Contains(section(policy, `  "unassigned":`), "ledger") {
 			t.Errorf("the second init kept the old policy:\n%s", policy)
 		}
 		writeProjectFile(t, project, ".anti-slop/go-arch-lint.yml", "version: 3\n")
@@ -291,7 +291,7 @@ func TestInitGoLayerRulesSkipDirectoriesNamedLikePatterns(t *testing.T) {
 		t.Fatalf("init exited %d with roles %+v, want 0 and import rules", code, result.Roles)
 	}
 	policy := readProjectFile(t, project, ".anti-slop/go-arch-lint.yml")
-	requireAll(t, ".anti-slop/go-arch-lint.yml", policy, `"slice-billing":`, `"slice-shipping":`)
+	requireAll(t, ".anti-slop/go-arch-lint.yml", policy, `"feature-billing":`, `"feature-shipping":`)
 	for _, odd := range []string{"[odd]", "{odd}"} {
 		if strings.Contains(policy, odd) {
 			t.Errorf("the policy names the directory %s:\n%s", odd, policy)
@@ -314,7 +314,7 @@ func TestInitArchLintSkipsLicenceNotices(t *testing.T) {
 		t.Fatalf("init exited %d with roles %+v, want 0 and import rules", code, result.Roles)
 	}
 	policy := readProjectFile(t, project, ".anti-slop/go-arch-lint.yml")
-	requireAll(t, ".anti-slop/go-arch-lint.yml", policy, `- ".anti-slop"`, `- "third_party/licenses"`, `"slice-billing":`)
+	requireAll(t, ".anti-slop/go-arch-lint.yml", policy, `- ".anti-slop"`, `- "third_party/licenses"`, `"feature-billing":`)
 	if strings.Contains(strings.ReplaceAll(policy, `- "third_party/licenses"`, ""), "third_party") {
 		t.Errorf("the policy names a folder under third_party/licenses:\n%s", policy)
 	}
@@ -329,4 +329,198 @@ func TestInitArchLintSkipsLicenceNotices(t *testing.T) {
 	if again := readProjectFile(t, project, ".anti-slop/go-arch-lint.yml"); again != policy {
 		t.Errorf("a second init changed the policy:\n%s\nwas\n%s", again, policy)
 	}
+}
+
+const itosModule = "example.invalid/itos"
+
+// itosFlags declare the layout of itos-container, which the docs give for Go: an
+// engine's domain and port folders are core and its other folders adapters, a
+// slice's command, domain and port folders are the feature and its other folders
+// adapters the feature owns, and cmd is entry.
+var itosFlags = []string{
+	"--roles", "core=internal/engine/*/domain/**,internal/engine/*/port/**",
+	"--roles", "features=internal/slices/*/command/**,internal/slices/*/domain/**,internal/slices/*/port/**",
+	"--roles", "adapters=internal/engine/**,internal/slices/**",
+	"--roles", "entry=cmd/**",
+	"--roles", "features:doctor=internal/slices/doctor/**",
+	"--roles", "features:run=internal/slices/run/**",
+}
+
+func goImports(pkg string, imports ...string) string {
+	var b strings.Builder
+	b.WriteString("package " + pkg + "\n")
+	if len(imports) > 0 {
+		b.WriteString("\nimport (\n")
+		for _, path := range imports {
+			b.WriteString("\t_ \"" + path + "\"\n")
+		}
+		b.WriteString(")\n")
+	}
+	return b.String()
+}
+
+// itosBase holds the allowed edges of the table in the issue: a feature imports
+// core's port, an adapter a feature owns imports core and its feature, and entry
+// imports an engine's adapter and a feature's adapter.
+var itosBase = map[string]string{
+	"go.mod": "module " + itosModule + "\n\ngo 1.27\n",
+	"internal/engine/readiness/domain/domain.go":      goImports("domain"),
+	"internal/engine/readiness/domain/domain_test.go": goImports("domain"),
+	"internal/engine/readiness/port/port.go":          goImports("port", itosModule+"/internal/engine/readiness/domain"),
+	"internal/engine/readiness/disk/disk.go":          goImports("disk", itosModule+"/internal/engine/readiness/domain"),
+	"internal/slices/doctor/command/command.go":       goImports("command", itosModule+"/internal/engine/readiness/port"),
+	"internal/slices/doctor/inspection/inspection.go": goImports("inspection",
+		itosModule+"/internal/engine/readiness/domain", itosModule+"/internal/slices/doctor/command"),
+	"internal/slices/run/command/command.go": goImports("command"),
+	"cmd/itos-container/main.go": "package main\n\nimport (\n\t_ \"" + itosModule + "/internal/engine/readiness/disk\"\n\t_ \"" +
+		itosModule + "/internal/slices/doctor/inspection\"\n)\n\nfunc main() {}\n",
+}
+
+// itosChange adds the reported edges, one file each, and the allowed imports of
+// the third-party packages the project names for core.
+var itosChange = map[string]string{
+	// rule 1 and 4: a feature imports an adapter
+	"internal/slices/doctor/command/command.go": goImports("command",
+		itosModule+"/internal/engine/readiness/port", itosModule+"/internal/engine/readiness/disk"),
+	// rule 2: core imports an adapter, a framework, and the named packages
+	"internal/engine/readiness/domain/domain.go": goImports("domain",
+		itosModule+"/internal/engine/readiness/disk", "github.com/spf13/cobra", "github.com/shopspring/decimal"),
+	"internal/engine/readiness/domain/domain_test.go": goImports("domain", "pgregory.net/rapid", "github.com/spf13/cobra"),
+	// rule 3: a feature imports another feature
+	"internal/slices/run/command/command.go": goImports("command", itosModule+"/internal/slices/doctor/command"),
+	// rule 4: an adapter imports another feature, and entry wires adapters
+	"internal/slices/doctor/inspection/inspection.go": goImports("inspection",
+		itosModule+"/internal/engine/readiness/domain", itosModule+"/internal/slices/doctor/command", itosModule+"/internal/slices/run/command"),
+	"cmd/itos-container/main.go": "package main\n\nimport (\n\t_ \"" + itosModule + "/internal/engine/readiness/disk\"\n\t_ \"" +
+		itosModule + "/internal/slices/doctor/inspection\"\n\t_ \"" + itosModule + "/internal/engine/readiness/port\"\n)\n\nfunc main() {}\n",
+}
+
+func TestInitCoreFeatureRoles(t *testing.T) {
+	bin := rolesBinary(t)
+	project, base := layerFixture(t, itosBase)
+	result, code := initRoles(t, bin, project, itosFlags...)
+	if code != 0 || result.Roles == nil || !result.Roles.Declared || !result.Roles.Imports {
+		t.Fatalf("init exited %d with roles %+v, want 0, declared and import rules", code, result.Roles)
+	}
+	want := "cmd/itos-container entry\ninternal/engine/readiness/disk adapters\ninternal/engine/readiness/domain core\n" +
+		"internal/engine/readiness/port core\ninternal/slices/doctor/command features doctor\n" +
+		"internal/slices/doctor/inspection adapters doctor\ninternal/slices/run/command features run"
+	if got := assignments(result); !sameWords(got, want) {
+		t.Errorf("assignments were\n%s\nwant\n%s", got, want)
+	}
+	config := readProjectFile(t, project, "anti-slop.yaml")
+	requireAll(t, "anti-slop.yaml", config, "  roles:\n    - name: core\n", "    - name: features\n", "    - name: adapters\n", "    - name: entry\n",
+		"  features:\n    - name: doctor\n", "  core_imports: []\n", "  core_test_imports: []\n")
+	policy := readProjectFile(t, project, ".anti-slop/go-arch-lint.yml")
+	requireAll(t, "the policy", policy, `"feature-doctor":`, `"feature-run":`, `"adapters-doctor":`, `"core":`, `"adapters":`, `"entry":`)
+	if strings.Contains(policy, "vendors:") || strings.Contains(policy, "depOnAnyVendor") {
+		t.Errorf("a core that names no third-party package has vendors:\n%s", policy)
+	}
+	if got := depsOf(policy, "feature-doctor"); strings.Contains(got, "adapters") || strings.Contains(got, "run") {
+		t.Errorf("a feature may import an adapter or another feature in\n%s", got)
+	}
+	if got := depsOf(policy, "core"); strings.Contains(got, "adapters") || strings.Contains(got, "feature") {
+		t.Errorf("core may import an adapter or a feature in\n%s", got)
+	}
+	requireAll(t, "the doctor's adapters", depsOf(policy, "adapters-doctor"), `- "feature-doctor"`, `- "core"`)
+	requireAll(t, "entry", depsOf(policy, "entry"), "anyProjectDeps: true")
+
+	// Core names the packages it may use, one for its code and one for its tests.
+	named := strings.Replace(config, "  core_imports: []\n", "  core_imports:\n    - github.com/shopspring/decimal\n", 1)
+	named = strings.Replace(named, "  core_test_imports: []\n", "  core_test_imports:\n    - pgregory.net/rapid\n", 1)
+	writeProjectFile(t, project, "anti-slop.yaml", named)
+	if _, code := initRoles(t, bin, project); code != 0 {
+		t.Fatalf("init with core's imports named exited %d, want 0", code)
+	}
+	requireAll(t, "the policy", readProjectFile(t, project, ".anti-slop/go-arch-lint.yml"),
+		"vendors:", `- "github.com/shopspring/decimal"`, `- "github.com/shopspring/decimal/**"`, `- "pgregory.net/rapid"`, "canUse:")
+
+	for name, content := range itosChange {
+		writeProjectFile(t, project, name, content)
+		gitIn(t, project, "add", name)
+	}
+	gitIn(t, project, "commit", "-q", "-m", "change")
+	out := lintRunner(t, project, base)
+	requireAll(t, "the lint task", out,
+		"internal/slices/doctor/command/command.go:", "[go-arch-lint] feature-doctor shouldn't depend on "+itosModule+"/internal/engine/readiness/disk",
+		"internal/engine/readiness/domain/domain.go:", "[go-arch-lint] core shouldn't depend on "+itosModule+"/internal/engine/readiness/disk",
+		"[go-arch-lint] core shouldn't depend on github.com/spf13/cobra",
+		"internal/engine/readiness/domain/domain_test.go:",
+		"internal/slices/run/command/command.go:", "[go-arch-lint] feature-run shouldn't depend on "+itosModule+"/internal/slices/doctor/command",
+		"internal/slices/doctor/inspection/inspection.go:", "[go-arch-lint] adapters-doctor shouldn't depend on "+itosModule+"/internal/slices/run/command")
+	for _, allowed := range []string{"shopspring", "rapid", "cmd/itos-container", "readiness/port\"", "adapters-doctor shouldn't depend on " + itosModule + "/internal/engine"} {
+		if strings.Contains(out, allowed) {
+			t.Errorf("the lint task named an allowed import, %s:\n%s", allowed, out)
+		}
+	}
+	if got := strings.Count(out, "shouldn't depend on"); got != 6 {
+		t.Errorf("the lint task reported %d imports, want the 6 forbidden ones:\n%s", got, out)
+	}
+}
+
+// A project that declared its roles under the former names has nothing to edit:
+// init reads domain as core, cmd as entry and slices as features, and writes the
+// new names back.
+func TestInitRenamesOldRoles(t *testing.T) {
+	bin := rolesBinary(t)
+	const old = `# Mine.
+version: 1
+go:
+  module: example.invalid/misleading
+  roles:
+    - name: domain
+      paths:
+        - internal/adapters/**
+    - name: adapters
+      paths:
+        - internal/domain
+    - name: cmd
+      paths:
+        - app
+  slices:
+    - name: billing
+      paths:
+        - internal/billing/**
+doc_caps: {}
+`
+	project := rolesProject(t, map[string]string{"anti-slop.yaml": old})
+	result, code := initRoles(t, bin, project)
+	if code != 0 || result.Roles == nil || !result.Roles.Declared {
+		t.Fatalf("init exited %d with roles %+v, want 0 and declared", code, result.Roles)
+	}
+	config := readProjectFile(t, project, "anti-slop.yaml")
+	requireAll(t, "anti-slop.yaml", config, "- name: core\n", "- name: adapters\n", "- name: entry\n", "  features:\n    - name: billing\n",
+		"- internal/adapters/**\n", "- app\n", "- internal/billing/**\n")
+	for _, former := range []string{"name: domain", "name: cmd", "slices:"} {
+		if strings.Contains(config, former) {
+			t.Errorf("init kept the former name %q:\n%s", former, config)
+		}
+	}
+	want := "app entry\ninternal/adapters core\ninternal/billing features billing\n" +
+		"internal/billing/ledger features billing\ninternal/domain adapters\ntools/gen none"
+	if got := assignments(result); !sameWords(got, want) {
+		t.Errorf("the former names assigned\n%s\nwant\n%s", got, want)
+	}
+	if _, code := initRoles(t, bin, project); code != 0 {
+		t.Fatalf("second init exited %d, want 0", code)
+	}
+	if again := readProjectFile(t, project, "anti-slop.yaml"); again != config {
+		t.Errorf("a second init changed the file it had renamed:\n%s\nwas\n%s", again, config)
+	}
+	byFlags := rolesProject(t, nil)
+	if _, code := initRoles(t, bin, byFlags, "--roles", "domain=internal/adapters/**", "--roles", "adapters=internal/domain",
+		"--roles", "cmd=app", "--roles", "slices:billing=internal/billing/**"); code != 0 {
+		t.Fatalf("init with the former names exited %d, want 0", code)
+	}
+	viaFlags := readProjectFile(t, byFlags, "anti-slop.yaml")
+	requireAll(t, "anti-slop.yaml", viaFlags, "- name: core\n", "- name: entry\n", "  features:\n    - name: billing\n")
+	if strings.Contains(viaFlags, "name: domain") || strings.Contains(viaFlags, "slices:") {
+		t.Errorf("flags with the former names wrote them:\n%s", viaFlags)
+	}
+}
+
+// depsOf is the block of a component's rules in a generated policy, the one under deps.
+func depsOf(policy, name string) string {
+	_, deps, _ := strings.Cut(policy, "\ndeps:\n")
+	return section("deps:\n"+deps, `  "`+name+`":`)
 }

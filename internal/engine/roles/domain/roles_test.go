@@ -23,8 +23,8 @@ func TestSliceNamesAcceptTheirWholeAlphabet(t *testing.T) {
 	}
 	for _, name := range []string{"", "a b", "a/b", "a.b", "/", ":", "@", "[", "`", "{"} {
 		problems := domain.Validate(configWithSlice(name, "x"))
-		if len(problems) != 1 || !strings.Contains(problems[0], "go.slices[0].name") {
-			t.Errorf("Validate with slice %q = %v, want one problem naming go.slices[0].name", name, problems)
+		if len(problems) != 1 || !strings.Contains(problems[0], "go.features[0].name") {
+			t.Errorf("Validate with slice %q = %v, want one problem naming go.features[0].name", name, problems)
 		}
 	}
 }
@@ -78,10 +78,10 @@ func TestAssignGivesTheFirstListedRoleAndSlice(t *testing.T) {
 		Roles:  []port.Role{{Name: "domain", Paths: []string{"core"}}},
 		Slices: []port.Slice{{Name: "billing", Paths: []string{"core", "pay/**"}}},
 	}}
-	if got := domain.Assign(c, "core"); got != (domain.Assignment{Role: "domain", Slice: "billing"}) {
+	if got := domain.Assign(c, "core"); got != (domain.Assignment{Role: "core", Slice: "billing"}) {
 		t.Errorf("Assign(core) = %+v", got)
 	}
-	if got := domain.Assign(c, "pay/x"); got != (domain.Assignment{Role: "slices", Slice: "billing"}) {
+	if got := domain.Assign(c, "pay/x"); got != (domain.Assignment{Role: "features", Slice: "billing"}) {
 		t.Errorf("Assign(pay/x) = %+v", got)
 	}
 	if got := domain.Assign(c, "other"); got != (domain.Assignment{}) {
@@ -90,20 +90,20 @@ func TestAssignGivesTheFirstListedRoleAndSlice(t *testing.T) {
 }
 
 func TestParseFlagsAndMergeAndDeclared(t *testing.T) {
-	declared, problems := domain.ParseFlags([]string{"cmd=cmd/**", "domain=a,b", "domain=b,c", "slices:s=s/**"})
+	declared, problems := domain.ParseFlags([]string{"cmd=cmd/**", "domain=a,b", "domain=b,c", "features:s=s/**"})
 	if len(problems) > 0 {
 		t.Fatal(problems)
 	}
-	if len(declared.Roles) != 2 || declared.Roles[0].Name != "domain" || len(declared.Roles[0].Paths) != 3 || declared.Roles[1].Name != "cmd" {
+	if len(declared.Roles) != 2 || declared.Roles[0].Name != "core" || len(declared.Roles[0].Paths) != 3 || declared.Roles[1].Name != "entry" {
 		t.Errorf("roles = %+v", declared.Roles)
 	}
 	if len(declared.Slices) != 1 || declared.Slices[0].Name != "s" {
-		t.Errorf("slices = %+v", declared.Slices)
+		t.Errorf("features = %+v", declared.Slices)
 	}
-	if _, problems := domain.ParseFlags([]string{"nope", "x=a", "domain:y=a", "slices:b/c=a", "cmd=["}); len(problems) != 5 {
+	if _, problems := domain.ParseFlags([]string{"nope", "x=a", "domain:y=a", "features:b/c=a", "cmd=["}); len(problems) != 5 {
 		t.Errorf("problems = %v, want 5", problems)
 	}
-	base := port.Config{Version: port.Version, Go: port.Go{Module: "old", Roles: []port.Role{{Name: "cmd", Paths: []string{"old"}}}}}
+	base := port.Config{Version: port.Version, Go: port.Go{Module: "old", Roles: []port.Role{{Name: "entry", Paths: []string{"old"}}}}}
 	merged := domain.Merge(base, "new", declared)
 	if merged.Go.Module != "new" || len(merged.Go.Roles) != 2 || merged.Go.Roles[0].Paths[0] != "cmd/**" {
 		t.Errorf("merged = %+v", merged)

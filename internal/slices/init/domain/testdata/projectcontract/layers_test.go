@@ -33,8 +33,8 @@ var shopFiles = []string{
 
 func shopRoleFlags() []string {
 	return []string{
-		"cmd=app", "domain=internal/domain",
-		"slices:shipping=internal/shipping", "slices:billing=internal/billing/**",
+		"entry=app", "core=internal/domain",
+		"features:shipping=internal/shipping", "features:billing=internal/billing/**",
 	}
 }
 
@@ -42,46 +42,47 @@ func TestRunScopesImportsToTheirOwner(t *testing.T) {
 	const want = `# Written by anti-slop init from the roles in anti-slop.yaml. Edit them there.
 version: 3
 workdir: .
-allow:
-  depOnAnyVendor: true
 exclude:
   - ".anti-slop"
   - "third_party/licenses"
 components:
-  "slice-shipping":
+  "feature-shipping":
     in:
       - "internal/shipping"
-  "slice-billing":
+  "feature-billing":
     in:
       - "internal/billing"
       - "internal/billing/ledger"
-  "role-domain":
+  "core":
     in:
       - "internal/domain"
   "unassigned":
     in:
       - "tools/gen"
-  "role-cmd":
+  "entry":
     in:
       - "app"
 deps:
-  "slice-shipping":
+  "feature-shipping":
+    anyVendorDeps: true
     mayDependOn:
-      - "slice-shipping"
-      - "role-domain"
+      - "feature-shipping"
+      - "core"
       - "unassigned"
-  "slice-billing":
+  "feature-billing":
+    anyVendorDeps: true
     mayDependOn:
-      - "slice-billing"
-      - "role-domain"
+      - "feature-billing"
+      - "core"
       - "unassigned"
-  "role-domain":
+  "core":
     mayDependOn:
-      - "role-domain"
-      - "unassigned"
+      - "core"
   "unassigned":
+    anyVendorDeps: true
     anyProjectDeps: true
-  "role-cmd":
+  "entry":
+    anyVendorDeps: true
     anyProjectDeps: true
 `
 	p := initialized(t, shopFiles, true, shopRoleFlags()...)
@@ -95,24 +96,39 @@ func TestRunNamesNoDirectoryByItsName(t *testing.T) {
 	p := initialized(t, files, true, "adapters=internal/domain")
 	policy := string(p.Files[policyFile])
 	for _, want := range []string{
-		`"role-adapters":` + "\n    in:\n      - \"internal/domain\"\n",
+		`"adapters":` + "\n    in:\n      - \"internal/domain\"\n",
 		`"unassigned":` + "\n    in:\n      - \"internal/adapters\"\n",
 	} {
 		if !strings.Contains(policy, want) {
 			t.Errorf("policy lacks %q:\n%s", want, policy)
 		}
 	}
-	if strings.Contains(policy, `"role-domain"`) {
+	if strings.Contains(policy, `"core"`) {
 		t.Errorf("policy took a role from a directory's name:\n%s", policy)
 	}
 }
 
-func TestRunLetsASliceOwnTheDirectoriesOfAnyRole(t *testing.T) {
-	p := initialized(t, []string{"cmd/c.go", "cmd/billing/b.go"}, true, "cmd=cmd/**", "slices:billing=cmd/billing")
+func TestRunKeepsAnEntryPackageInEntryWhateverFeatureOwnsIt(t *testing.T) {
+	p := initialized(t, []string{"cmd/c.go", "cmd/billing/b.go"}, true, "entry=cmd/**", "features:billing=cmd/billing")
+	policy := string(p.Files[policyFile])
+	if want := "\"entry\":\n    in:\n      - \"cmd\"\n      - \"cmd/billing\"\n"; !strings.Contains(policy, want) {
+		t.Errorf("policy lacks %q:\n%s", want, policy)
+	}
+	if strings.Contains(policy, "feature-billing") {
+		t.Errorf("a feature took a package of the entry role:\n%s", policy)
+	}
+}
+
+func TestRunGivesAFeatureAdapterItsOwner(t *testing.T) {
+	files := []string{"internal/billing/command/c.go", "internal/billing/db/d.go", "internal/engine/e/domain/d.go"}
+	p := initialized(t, files, true,
+		"core=internal/engine/*/domain/**", "features=internal/billing/command/**",
+		"adapters=internal/billing/**", "features:billing=internal/billing/**")
 	policy := string(p.Files[policyFile])
 	for _, want := range []string{
-		"\"slice-billing\":\n    in:\n      - \"cmd/billing\"\n",
-		"\"role-cmd\":\n    in:\n      - \"cmd\"\n",
+		"\"feature-billing\":\n    in:\n      - \"internal/billing/command\"\n",
+		"\"adapters-billing\":\n    in:\n      - \"internal/billing/db\"\n",
+		"\"adapters-billing\":\n    anyVendorDeps: true\n    mayDependOn:\n      - \"adapters-billing\"\n      - \"feature-billing\"\n      - \"core\"\n",
 	} {
 		if !strings.Contains(policy, want) {
 			t.Errorf("policy lacks %q:\n%s", want, policy)
@@ -122,7 +138,7 @@ func TestRunLetsASliceOwnTheDirectoriesOfAnyRole(t *testing.T) {
 
 func TestRunLeavesOutDirectoriesThatAreNotNamesOfPackages(t *testing.T) {
 	for _, dir := range []string{"a*", "a?", "a[b", "a]b", "a{b", "a}b"} {
-		p := initialized(t, []string{"x/x.go", dir + "/y.go"}, true, "domain=**")
+		p := initialized(t, []string{"x/x.go", dir + "/y.go"}, true, "core=**")
 		policy := string(p.Files[policyFile])
 		if !strings.Contains(policy, "- \"x\"\n") || strings.Contains(policy, dir) {
 			t.Errorf("policy with directory %q:\n%s", dir, policy)
@@ -131,7 +147,7 @@ func TestRunLeavesOutDirectoriesThatAreNotNamesOfPackages(t *testing.T) {
 }
 
 func TestRunQuotesWhatYAMLWouldRead(t *testing.T) {
-	p := initialized(t, []string{"x: y/a.go", "#z/a.go", "q\"r/a.go"}, true, "domain=**")
+	p := initialized(t, []string{"x: y/a.go", "#z/a.go", "q\"r/a.go"}, true, "core=**")
 	policy := string(p.Files[policyFile])
 	for _, want := range []string{`- "x: y"`, `- "#z"`, `- "q\"r"`} {
 		if !strings.Contains(policy, want) {
@@ -143,8 +159,8 @@ func TestRunQuotesWhatYAMLWouldRead(t *testing.T) {
 func TestRunWritesNoPolicyUntilARoleNamesAPackage(t *testing.T) {
 	for name, roles := range map[string][]string{
 		"no role":                  nil,
-		"a role naming no package": {"domain=nothing"},
-		"a slice naming none":      {"slices:b=b"},
+		"a role naming no package": {"core=nothing"},
+		"a slice naming none":      {"features:b=b"},
 	} {
 		p := initialized(t, []string{"a/a.go"}, true, roles...)
 		if _, ok := p.Files[policyFile]; ok {
@@ -162,7 +178,7 @@ func TestRunGivesAGoModuleItsToolsAndOnlyThen(t *testing.T) {
 		goMod bool
 		want  bool
 	}{{"with a go.mod", true, true}, {"without a go.mod", false, false}} {
-		p := initialized(t, []string{"a/a.go"}, tc.goMod, "slices:a=a")
+		p := initialized(t, []string{"a/a.go"}, tc.goMod, "features:a=a")
 		got := map[string]bool{
 			"runner":       strings.Contains(string(p.Files[".reviewdog.yml"]), "go-arch-lint"),
 			"pin":          strings.Contains(string(p.Files["mise.toml"]), `"github:fe3dback/go-arch-lint" = "1.19.2"`),

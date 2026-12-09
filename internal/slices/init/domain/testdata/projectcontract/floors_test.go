@@ -30,16 +30,16 @@ func checkFloorsMergeIntoTheProjectsFile(t *testing.T, open func(*testing.T, map
 	if got := run(); got != own {
 		t.Errorf("init without roles changed the project's file to %q", got)
 	}
-	first := run("slices:a=a")
+	first := run("features:a=a")
 	for _, want := range []string{"scenario_command: go test ./features", `paths: ["cmd/**"]`, "floor: 50", `"a"`, "floor: 80"} {
 		if !strings.Contains(first, want) {
 			t.Errorf("after init with a role the file is %q, want %q kept or added", first, want)
 		}
 	}
-	if again := run("slices:a=a"); again != first {
+	if again := run("features:a=a"); again != first {
 		t.Errorf("the same roles rewrote the file as %q, want %q", again, first)
 	}
-	second := run("slices:b=b")
+	second := run("features:b=b")
 	if strings.Count(second, "anti-slop init:") != 1 || !strings.Contains(second, `"a"`) || !strings.Contains(second, `"b"`) {
 		t.Errorf("after a second role the file is %q, want init's one floor entry over a and b", second)
 	}
@@ -79,14 +79,14 @@ func checkFloorsDropWithTheRoles(t *testing.T, open func(*testing.T, map[string]
 func checkFloorsFollowTheGoMod(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
 	t.Helper()
 	with := open(t, map[string][]byte{"go.mod": []byte("module example.invalid/m\n"), "a/a.go": nil})
-	if failure := initRoles(t, with, "slices:a=a"); failure != nil {
+	if failure := initRoles(t, with, "features:a=a"); failure != nil {
 		t.Fatal(failure)
 	}
 	if got := with.snapshot().files[floorsFile]; !strings.Contains(got, "floor: 80") {
 		t.Errorf("a project with a go.mod got the floors file %q", got)
 	}
 	without := open(t, map[string][]byte{"a/a.go": nil})
-	if failure := initRoles(t, without, "slices:a=a"); failure != nil {
+	if failure := initRoles(t, without, "features:a=a"); failure != nil {
 		t.Fatal(failure)
 	}
 	if got, ok := without.snapshot().files[floorsFile]; ok {
