@@ -135,7 +135,7 @@ Feature: Comments
     And its standard output is one line
     And its error output is empty
 
-  @wip @ID-COMMENTS-07 @comments-rule @binary-only
+  @ID-COMMENTS-07 @comments-rule @binary-only
   Scenario: comments leaves a decision header and a decision comment that says why no check can enforce it
     Given the file "go.mod" holds:
       """
@@ -160,7 +160,7 @@ Feature: Comments
     And its standard output is empty
     And its error output is empty
 
-  @wip @ID-COMMENTS-08 @comments-rule @binary-only
+  @ID-COMMENTS-08 @comments-rule @binary-only
   Scenario: comments reports a decision comment that has neither form
     Given the file "go.mod" holds:
       """

@@ -31,3 +31,29 @@ type NotSumType interface{ marker() }
 func Example() {
 	// Output: this is outside a test file. // want "no tool reads"
 }
+
+// decision: no-rejected (2026-11-20): a header needs its rejected line. // want "needs a rejected"
+// said: "a header is complete" // want "needs a rejected"
+func NoRejected() {}
+
+// decision: no-said (2026-11-20): a header needs the words. // want "needs a said"
+// rejected: a header without them // want "needs a said"
+func NoSaid() {}
+
+// decision: said-after-rejected (2026-11-20): the said line comes first. // want "needs a rejected"
+// rejected: the other order // want "needs a rejected"
+// said: "said comes first" // want "needs a rejected"
+func WrongOrder() {}
+
+// decision: no slug or date: a context carries cancellation only. // want "starts with decision:"
+func NoSlug() {}
+
+// decision: bad-date (2026-13-45): a month has no thirteenth. // want "starts with decision:"
+func BadDate() {}
+
+// decision: no-reason (2026-11-20): a one-line exception needs its reason. // want "needs a no check:"
+func NoReason() {}
+
+// decision: wrapped (2026-11-20): an exception spans one line only, // want "needs a said"
+// not two. no check: it is one sentence. // want "needs a said"
+var Wrapped = 1

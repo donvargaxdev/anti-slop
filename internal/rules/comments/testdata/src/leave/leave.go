@@ -32,3 +32,17 @@ func Nothing() {}
 // itos-cc mutation: 1 killed, 1 survived, 0 uncovered
 // survived: line 1 `>` → `>=` in Nothing
 // end itos-cc mutation
+
+// decision: cancel-only (2026-11-20): a context carries cancellation only,
+// never request values.
+// said: "context is for cancellation"
+// rejected: values on the context; a request struct
+func Header() {}
+
+// decision: said-wraps (2026-11-22): a said line may wrap.
+// said: "the maintainer's words
+// run on"
+// rejected: one line
+func WrappedSaid() {}
+
+var Exception = 1 // decision: kong-fork (2026-11-22): keep the kong fork. no check: it waits on an upstream release.

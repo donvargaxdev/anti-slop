@@ -32,7 +32,9 @@ type CLI struct {
 func (CLI) Help() string {
 	return "\nA Go comment may only be one a tool reads: a //go: or //line directive, a //nolint:<linter> with a reason, " +
 		"a build constraint, a license header, a source attribution notice, a generated-file marker, " +
-		"a mutation annotation, a cgo preamble, a cgo export directive or a //sumtype:decl declaration. Every other comment is a finding. " +
+		"a mutation annotation, a cgo preamble, a cgo export directive, a //sumtype:decl declaration, " +
+		"a decision header (decision: <slug> (<YYYY-MM-DD>): <the decision>, then said: \"<words>\" and rejected: <alternative> lines) " +
+		"or a one-line decision comment ending in no check: <why>. Every other comment is a finding. " +
 		"The command only reports: it exits 0 with findings.\n\n" +
 		"    Each finding is one line on stdout: path:line:col: comments: <reason>.\n" +
 		"    There is no --json output yet.\n" +
