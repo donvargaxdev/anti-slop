@@ -1,12 +1,15 @@
 // Package domain holds the role declarations the layer and coverage checks
-// read: which Go package directories are domain, adapters, slices or cmd, and
-// which slice owns each. Nothing is guessed from a directory's name; a role is
-// whatever the project's configuration, or an init flag, declares.
+// read: which Go package directories are core, features, adapters or entry,
+// and which feature owns each. Nothing is guessed from a directory's name; a
+// role is whatever the project's configuration, or an init flag, declares.
 //
 // Import rules: each package's role comes from its path and anti-slop.yaml, from which
-// `anti-slop init` writes .anti-slop/go-arch-lint.yml, the owner-scoped arrows depguard cannot
-// hold, beside .golangci.yml. Check them with
+// `anti-slop init` writes .anti-slop/go-arch-lint.yml, the rules depguard cannot
+// hold (a feature never imports an adapter, core imports no third-party package the file
+// does not name), beside .golangci.yml. Check them with
 // `mise exec -- go-arch-lint check --arch-file .anti-slop/go-arch-lint.yml --project-path .`.
+// Start in layers.go for the policy, roles.go for the declaration and imports.go for the
+// import paths core may use.
 package domain
 
 import (
@@ -20,42 +23,61 @@ import (
 // The role names. A package has the first one, in the order the configuration
 // lists them, whose paths name it.
 const (
-	Domain   = "domain"
+	Core     = "core"
+	Features = "features"
 	Adapters = "adapters"
-	Slices   = "slices"
-	Cmd      = "cmd"
+	Entry    = "entry"
 )
 
 // Names is every role name, in the order generated configuration lists them.
-var Names = []string{Domain, Adapters, Slices, Cmd}
+var Names = []string{Core, Features, Adapters, Entry}
+
+// former maps the names the format used before to the ones it uses now: domain
+// is core, slices is features and cmd is entry. A file or a flag may still use
+// them, and what init writes back uses the new ones.
+var former = map[string]string{"domain": Core, "slices": Features, "cmd": Entry}
+
+// Canonical is the current name for name, which is name itself unless it is a
+// former one.
+func Canonical(name string) string {
+	if current, ok := former[name]; ok {
+		return current
+	}
+	return name
+}
+
+// known is whether name is a role name, a current or a former one.
+func known(name string) bool {
+	return slices.Contains(Names, Canonical(name))
+}
 
 // Assignment is what a package's directory has: its role, "" for none, and
-// the slice that owns it, "" for none.
+// the feature that owns it, "" for none.
 type Assignment struct {
 	Role  string
 	Slice string
 }
 
-// Assign gives the package directory dir its role and its slice. The role is
-// the first listed one with a path that names dir. A package in a slice that
-// no listed role names has the role slices. The slice is the first listed one
-// with a path that names dir.
+// Assign gives the package directory dir its role and its feature. The role is
+// the first listed one with a path that names dir. A package in a feature that
+// no listed role names has the role features. The feature is the first listed
+// one with a path that names dir.
 func Assign(c port.Config, dir string) Assignment {
 	var a Assignment
 	for _, role := range c.Go.Roles {
 		if anyMatch(role.Paths, dir) {
-			a.Role = role.Name
+			a.Role = Canonical(role.Name)
 			break
 		}
 	}
-	for _, slice := range c.Go.Slices {
-		if anyMatch(slice.Paths, dir) {
-			a.Slice = slice.Name
+	for _, feature := range c.Go.Slices {
+		if anyMatch(feature.Paths, dir) {
+			a.Slice = feature.Name
 			break
 		}
 	}
 	if a.Role == "" && a.Slice != "" {
-		a.Role = Slices
+		a.Role = Features
 	}
 	return a
 }
@@ -75,26 +97,28 @@ func Validate(c port.Config) []string {
 	for i, role := range c.Go.Roles {
 		key := fmt.Sprintf("go.roles[%d]", i)
 		switch {
-		case !slices.Contains(Names, role.Name):
+		case !known(role.Name):
 			problems = append(problems, fmt.Sprintf("%s.name: %q is not one of %s", key, role.Name, strings.Join(Names, ", ")))
-		case seen[role.Name]:
+		case seen[Canonical(role.Name)]:
 			problems = append(problems, fmt.Sprintf("%s.name: %q is listed twice", key, role.Name))
 		}
-		seen[role.Name] = true
+		seen[Canonical(role.Name)] = true
 		problems = append(problems, checkPaths(key, role.Paths)...)
 	}
 	seen = map[string]bool{}
-	for i, slice := range c.Go.Slices {
-		key := fmt.Sprintf("go.slices[%d]", i)
+	for i, feature := range c.Go.Slices {
+		key := fmt.Sprintf("go.features[%d]", i)
 		switch {
-		case !validName(slice.Name):
-			problems = append(problems, fmt.Sprintf("%s.name: %q is not a name of letters, digits, - and _", key, slice.Name))
-		case seen[slice.Name]:
-			problems = append(problems, fmt.Sprintf("%s.name: %q is listed twice", key, slice.Name))
+		case !validName(feature.Name):
+			problems = append(problems, fmt.Sprintf("%s.name: %q is not a name of letters, digits, - and _", key, feature.Name))
+		case seen[feature.Name]:
+			problems = append(problems, fmt.Sprintf("%s.name: %q is listed twice", key, feature.Name))
 		}
-		seen[slice.Name] = true
-		problems = append(problems, checkPaths(key, slice.Paths)...)
+		seen[feature.Name] = true
+		problems = append(problems, checkPaths(key, feature.Paths)...)
 	}
+	problems = append(problems, checkImports("go.core_imports", c.Go.CoreImports)...)
+	problems = append(problems, checkImports("go.core_test_imports", c.Go.CoreTestImports)...)
 	return append(problems, checkDocCaps(c.DocCaps)...)
 }
 
@@ -125,10 +149,11 @@ func validName(name string) bool {
 }
 
 // ParseFlags reads the --roles values, each "role=glob,glob", or
-// "slices:name=glob,glob" for a slice and the globs it owns. A role or slice
-// given twice has its globs joined. The result lists roles in the order of
-// Names and slices in the order they first appear. Every problem is returned
-// at once.
+// "features:name=glob,glob" for a feature and the globs it owns. The former role
+// names domain, cmd and slices read as core, entry and features. A role or
+// feature given twice has its globs joined. The result lists roles in the order
+// of Names and features in the order they first appear. Every problem is
+// returned at once.
 func ParseFlags(values []string) (port.Go, []string) {
 	var declared port.Go
 	var problems []string
@@ -139,20 +164,21 @@ func ParseFlags(values []string) (port.Go, []string) {
 			problems = append(problems, fmt.Sprintf("--roles %q: write it as role=glob[,glob...]", value))
 			continue
 		}
-		name, owner, sliced := strings.Cut(key, ":")
+		name, owner, owned := strings.Cut(key, ":")
+		name = Canonical(name)
 		globs, bad := splitGlobs(list)
 		for _, why := range bad {
 			problems = append(problems, fmt.Sprintf("--roles %q: %s", value, why))
 		}
 		switch {
 		case !slices.Contains(Names, name):
-			problems = append(problems, fmt.Sprintf("--roles %q: %q is not one of %s", value, name, strings.Join(Names, ", ")))
-		case sliced && name != Slices:
-			problems = append(problems, fmt.Sprintf("--roles %q: only slices takes a slice name, as slices:name", value))
-		case sliced && !validName(owner):
+			problems = append(problems, fmt.Sprintf("--roles %q: %q is not one of %s", value, key, strings.Join(Names, ", ")))
+		case owned && name != Features:
+			problems = append(problems, fmt.Sprintf("--roles %q: only features takes a feature name, as features:name", value))
+		case owned && !validName(owner):
 			problems = append(problems, fmt.Sprintf("--roles %q: %q is not a name of letters, digits, - and _", value, owner))
-		case sliced:
-			declared.Slices = addSlice(declared.Slices, owner, globs)
+		case owned:
+			declared.Slices = addFeature(declared.Slices, owner, globs)
 		default:
 			roles[name] = appendNew(roles[name], globs)
 		}
@@ -177,7 +203,7 @@ func splitGlobs(list string) ([]string, []string) {
 	return globs, problems
 }
 
-func addSlice(list []port.Slice, name string, globs []string) []port.Slice {
+func addFeature(list []port.Slice, name string, globs []string) []port.Slice {
 	for i := range list {
 		if list[i].Name == name {
 			list[i].Paths = appendNew(list[i].Paths, globs)
@@ -198,30 +224,39 @@ func appendNew(list, globs []string) []string {
 
 // Merge is the configuration after init: base, whatever the project already
 // has, with module set when one was detected and declared laid over it. A
-// declared role or slice replaces the globs of the one base has under its
+// declared role or feature replaces the globs of the one base has under its
 // name; one base lacks is added after the others; what declared does not name
-// stays as base has it. A zero base gives a new configuration.
+// stays as base has it. Roles come out under their current names, so a base
+// that used a former one is not Equal to the result and is written again. A
+// zero base gives a new configuration.
 func Merge(base port.Config, module string, declared port.Go) port.Config {
-	merged := port.Config{Version: port.Version, Go: port.Go{Module: base.Go.Module}}
+	merged := port.Config{Version: port.Version, Go: port.Go{
+		Module:          base.Go.Module,
+		CoreImports:     slices.Clone(base.Go.CoreImports),
+		CoreTestImports: slices.Clone(base.Go.CoreTestImports),
+	}}
 	if module != "" {
 		merged.Go.Module = module
 	}
-	merged.Go.Roles = slices.Clone(base.Go.Roles)
+	for _, role := range base.Go.Roles {
+		merged.Go.Roles = append(merged.Go.Roles, port.Role{Name: Canonical(role.Name), Paths: role.Paths})
+	}
 	for _, role := range declared.Roles {
-		at := slices.IndexFunc(merged.Go.Roles, func(r port.Role) bool { return r.Name == role.Name })
+		name := Canonical(role.Name)
+		at := slices.IndexFunc(merged.Go.Roles, func(r port.Role) bool { return r.Name == name })
 		if at < 0 {
-			merged.Go.Roles = append(merged.Go.Roles, role)
+			merged.Go.Roles = append(merged.Go.Roles, port.Role{Name: name, Paths: role.Paths})
 		} else {
 			merged.Go.Roles[at].Paths = role.Paths
 		}
 	}
 	merged.Go.Slices = slices.Clone(base.Go.Slices)
-	for _, slice := range declared.Slices {
-		at := slices.IndexFunc(merged.Go.Slices, func(s port.Slice) bool { return s.Name == slice.Name })
+	for _, feature := range declared.Slices {
+		at := slices.IndexFunc(merged.Go.Slices, func(f port.Slice) bool { return f.Name == feature.Name })
 		if at < 0 {
-			merged.Go.Slices = append(merged.Go.Slices, slice)
+			merged.Go.Slices = append(merged.Go.Slices, feature)
 		} else {
-			merged.Go.Slices[at].Paths = slice.Paths
+			merged.Go.Slices[at].Paths = feature.Paths
 		}
 	}
 	merged.DocCaps = maps.Clone(base.DocCaps)
@@ -231,10 +266,12 @@ func Merge(base port.Config, module string, declared port.Go) port.Config {
 	return merged
 }
 
-// Equal is whether a and b say the same.
+// Equal is whether a and b say the same, in the same names.
 func Equal(a, b port.Config) bool {
-	return a.Version == b.Version && a.Go.Module == b.Go.Module &&
+	return a.Version == b.Version && a.Go.Module == b.Go.Module && a.Renamed == b.Renamed &&
 		(a.DocCaps == nil) == (b.DocCaps == nil) && maps.Equal(a.DocCaps, b.DocCaps) &&
+		slices.Equal(a.Go.CoreImports, b.Go.CoreImports) &&
+		slices.Equal(a.Go.CoreTestImports, b.Go.CoreTestImports) &&
 		slices.EqualFunc(a.Go.Roles, b.Go.Roles, func(x, y port.Role) bool {
 			return x.Name == y.Name && slices.Equal(x.Paths, y.Paths)
 		}) &&
@@ -243,7 +280,7 @@ func Equal(a, b port.Config) bool {
 		})
 }
 
-// Declared is whether any role or slice is declared. Until one is, the
+// Declared is whether any role or feature is declared. Until one is, the
 // role-based rules only report.
 func Declared(c port.Config) bool {
 	return len(c.Go.Roles) > 0 || len(c.Go.Slices) > 0

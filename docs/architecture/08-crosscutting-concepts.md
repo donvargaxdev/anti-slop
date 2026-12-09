@@ -72,7 +72,7 @@ is fixed in the work, never by weakening the check. Tools are pinned (`docs/upgr
    its kong struct, `Query`, `Handler` and `Classify`. Use engines through their ports.
 3. Bind it in `cmd/anti-slop/main.go` and hand its classifier to the UI.
 4. Add a port to `adapters` on disk and in process if the command needs a new one.
-5. Declare the slice in `anti-slop.yaml` (`anti-slop init --roles slices:<command>=internal/slices/<command>/**`)
+5. Declare the slice in `anti-slop.yaml` (`anti-slop init --roles features:<command>=internal/slices/<command>/**`)
    so init writes its import rules and its coverage floor. Add a line on where to start to the package doc comment.
 
 ## Recipe: moving code into a slice

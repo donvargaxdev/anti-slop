@@ -2,37 +2,117 @@
 
 - Start: `roles/domain/layers.go` (the policy), `init/project/layers.go` (go-arch-lint's file,
   its runner and its registration) and `features/init_layers_test.go`.
-- Test: `go test ./features -run TestInitGoLayerRules` over the binary.
+- Test: `go test ./features -run TestInitGoLayerRules` over the binary; `TestInitCoreFeatureRoles`
+  holds the rules below against an itos-container-shaped fixture.
 - Roles: the declaration, globs and merge are `internal/engine/roles/domain`; `anti-slop.yaml`
   is read and written by `internal/engine/roles/config` behind the port in `roles/port` (fake and
   contract in `port/porttest`); `features/init_roles_test.go` runs `TestInitDeclaredGoRoles`.
 
-## Import rules for declared roles
+## The four roles
 
-A project with a `go.mod` also gets owner-scoped import rules (decision 20). Declare the roles with
-`--roles` or in `anti-slop.yaml` (decision 19). Init writes `.anti-slop/go-arch-lint.yml`, a
-[go-arch-lint](https://github.com/fe3dback/go-arch-lint) configuration with a component for each
-slice and each unowned role. A package a slice owns may import its own slice's packages and
-those no slice owns, and not another slice's. A `cmd` package may import any package, and a package
-no role names is not judged. Edit the roles, not the file: the next init rewrites it, removes it
-when the roles name no package, and refuses a file at that path it did not write. The file
-excludes `third_party/licenses`, where the notices task copies the sources of dependencies, and init
-lists no package under it.
+A project declares its roles once, in `anti-slop.yaml` or with `anti-slop init --roles`
+(decision 19). The role names are the same in every language, and the folder names stay each
+language's own.
+
+| Role       | What it holds                                                            |
+| ---------- | ------------------------------------------------------------------------ |
+| `core`     | Shared rules and ports. No frameworks.                                   |
+| `features` | One use case each. Declared once per feature, as `features:<name>`.      |
+| `adapters` | HTTP, UI, storage and clients: everything that talks to the outside.     |
+| `entry`    | The entry point that wires everything together.                          |
+
+A role is a list of globs from the project root. A package has the first listed role that names it,
+so `core` listed before `adapters` takes an engine's `domain` and `port` folders out of the
+engine's folders. `features:<name>` says which feature owns a package, so a package can be one
+feature's adapter. Nothing is guessed from a path: until a role or a feature is declared, nothing
+is checked. The former names `domain`, `cmd` and `slices` read as `core`, `entry` and `features`,
+and init writes the new ones back.
+
+## The rules
+
+1. A feature reaches core only through core's port. It imports core, and never an adapter, not
+   even core's own.
+2. Core imports no framework and no adapter. It may import core, the standard library and a
+   third-party package only if `anti-slop.yaml` names it, under `go.core_imports` for core's code
+   and `go.core_test_imports` for its tests (a decimal or UUID library, `pgregory.net/rapid`).
+3. Features don't import each other.
+4. Only entry wires adapters. No package but `entry` imports an adapter. An adapter may import
+   core and the feature that owns it.
+5. No `../` across packages. Go has no relative imports in module mode, so there is nothing to
+   write for it.
+
+The rules report on changed lines, like the other import findings, and the lint task still
+succeeds. A package no role names is not judged and may be imported by any package but core.
+
+## Go
+
+Go keeps the layout of go-template-itos decision 0011, with itos-container's default-deny rules.
+An engine is `internal/engine/<name>/`: its `domain`, `port` and `port/porttest` folders are core
+and its other folders are adapters. A feature is a slice, `internal/slices/<command>/`: its
+`command`, `domain` and `port` folders are the feature itself, and its other folders are adapters
+the feature owns. Entry is `cmd/<binary>`. The declaration for that layout:
 
 ```sh
-anti-slop init --roles slices:billing=internal/billing/** --roles slices:shipping=internal/shipping
+anti-slop init \
+  --roles 'core=internal/engine/*/domain/**,internal/engine/*/port/**' \
+  --roles 'features=internal/slices/*/command/**,internal/slices/*/domain/**,internal/slices/*/port/**' \
+  --roles 'adapters=internal/engine/**,internal/slices/**' \
+  --roles 'entry=cmd/**' \
+  --roles 'features:doctor=internal/slices/doctor/**'
 ```
 
-Until a role or a slice is declared there is no policy file. The lint task then prints that no
-roles are declared, finds nothing and succeeds, and no owner is guessed from a path. The
-task reports an import across owners on a changed line, naming both components, like the
-other findings, and still succeeds. A project without a `go.mod` gets none of this.
+Init writes `.anti-slop/go-arch-lint.yml`, a [go-arch-lint](https://github.com/fe3dback/go-arch-lint)
+configuration. Its components are `core`, `features`, `adapters` and `entry`, with `feature-<name>`
+and `adapters-<name>` for the packages a feature owns, and `unassigned`. Rows from itos-container:
+
+| Rule | Import                                                                                      | Result                                                 |
+| ---- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 1    | `internal/slices/doctor/command` imports `internal/engine/readiness/port`                   | allowed                                                |
+| 4    | `internal/slices/doctor/inspection`, an adapter doctor owns, imports `.../readiness/domain` | allowed: an adapter may import core                    |
+| 1, 4 | `internal/slices/doctor/command` imports `internal/engine/readiness/disk`                   | reported: a feature imports an adapter                 |
+| 2    | `internal/engine/readiness/domain` imports `internal/engine/readiness/disk`                 | reported: core imports an adapter                      |
+| 2    | `internal/engine/readiness/domain` imports a CLI framework                                  | reported: core imports a framework                     |
+| 3    | `internal/slices/doctor/...` imports `internal/slices/run/...`                              | reported: a feature imports another feature            |
+| 4    | `cmd/itos-container/main.go` imports `.../readiness/disk` and `.../doctor/inspection`       | allowed: entry wires adapters                          |
+
+Core's allowed third-party packages are two lists in `anti-slop.yaml`. Init turns them into
+go-arch-lint vendors that only core's component may use; every other component may import any
+third-party package. go-arch-lint reads a package's test files with the package, so the two lists
+are one allowance for it.
+
+```yaml
+go:
+  core_imports: []                      # e.g. github.com/shopspring/decimal
+  core_test_imports: [pgregory.net/rapid]
+```
+
+Edit the roles, not the file: the next init rewrites `.anti-slop/go-arch-lint.yml`, removes it when
+the roles name no package, and refuses a file at that path it did not write. The file excludes
+`third_party/licenses`, where the notices task copies the sources of dependencies, and init lists no
+package under it. A project without a `go.mod` gets none of this.
+
+TypeScript follows in #155, after #85, with Oxlint's `no-restricted-imports`; Python and Kotlin
+come later with import-linter and Gradle modules or Konsist.
 
 go-arch-lint is pinned in `mise.toml` and `mise.lock` with the checksum of each archive from its
 [release](https://github.com/fe3dback/go-arch-lint/releases/tag/v1.19.2). The generated golangci-lint
 plugin also holds the `suppressions` rule, which reports a `//nolint:depguard` and a `//nolint`
 that names no linter, the two comments that would hide an import from the check. Run it alone with
 `anti-slop suppressions ./...`.
+
+When no role or feature is declared there is no policy file. The lint task then prints that no
+roles are declared, finds nothing and succeeds, and no owner is guessed from a path.
+
+## Queries and commands (CQRS)
+
+This is a convention, not a rule. Code is written CQRS-style, and a project can copy this paragraph
+into its `AGENTS.md`. Init doesn't write that file: it is the project's own.
+
+> Each feature is a query or a command. A query returns data and changes nothing. A command changes state and returns at most an id. A screen reads through `useQuery` and changes through `useMutation`.
+
+Only if the convention slips: split each port into a Reader and a Writer with an import rule per
+feature kind (a query imports only Readers), run queries in read-only transactions, and export the
+API client's reads and writes from separate entry points.
 
 ## Code that differs by OS takes the OS as a value
 

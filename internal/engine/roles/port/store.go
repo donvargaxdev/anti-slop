@@ -58,7 +58,8 @@ type Role struct {
 	Paths []string
 }
 
-// Slice is a named slice and the globs of the package directories it owns.
+// Slice is a named feature, one use case, and the globs of the package
+// directories it owns.
 type Slice struct {
 	Name  string
 	Paths []string
@@ -69,24 +70,35 @@ type Go struct {
 	Module string
 	Roles  []Role
 	Slices []Slice
+	// CoreImports are the third-party packages, as import paths, that core's code
+	// may import besides core and the standard library. CoreTestImports are the
+	// ones core's tests may import too.
+	CoreImports     []string
+	CoreTestImports []string
 }
 
 // Config is the whole configuration. The domain package judges it.
 type Config struct {
 	Version int
 	Go      Go
+	// Renamed is whether the file spelled a role or the features list with a name
+	// the format has since renamed (domain, cmd, slices). Load reads the new
+	// names; Save writes them back when Renamed is set, and changes nothing for a
+	// file that already agrees.
+	Renamed bool
 	// DocCaps maps the path of a document to the most characters it may hold. Nil
 	// when the file has no doc_caps key, which init fills with its defaults; empty
 	// when the project capped nothing.
 	DocCaps map[string]int
 }
 
-// Component is a group of package directories that share an owner: the packages
-// of one slice, or the unowned packages of one role. A check that judges
-// imports reads the components, never the globs they came from.
+// Component is a group of package directories that share a role and an owner:
+// the packages of one role that one feature owns, or the unowned ones. A check
+// that judges imports reads the components, never the globs they came from.
 type Component struct {
-	// Name is "slice-<name>" for the packages a slice owns and "role-<name>"
-	// for the unowned packages of a role.
+	// Name is the role for its unowned packages ("core", "features", "adapters",
+	// "entry"), "feature-<name>" or "adapters-<name>" for those a feature owns,
+	// and "unassigned" for packages no role names.
 	Name string
 	// Dirs are the package directories, from the project's root, sorted.
 	Dirs []string
@@ -96,14 +108,28 @@ type Component struct {
 	MayImport []string
 	// Any is whether the packages may import every package of the project.
 	Any bool
+	// AnyVendor is whether the packages may import any third-party package.
+	// Without it they may import only the Vendors CanUse names, besides the
+	// project and the standard library.
+	AnyVendor bool
+	// CanUse names the Vendors these packages may import.
+	CanUse []string
 }
 
-// Layers is the owner-scoped import policy of a project's declared roles, and the
-// globs those roles and slices were declared with, for a check that holds a rule for
+// Vendor names the third-party packages, as import path globs, that core may
+// import.
+type Vendor struct {
+	Name  string
+	Paths []string
+}
+
+// Layers is the import policy of a project's declared roles, and the globs those
+// roles and features were declared with, for a check that holds a rule for
 // each declared package rather than for the packages that exist today.
 type Layers struct {
 	Components []Component
-	// Globs are every glob of the declared roles, then of the slices, in the order
-	// declared and without repeats. Empty until a role or a slice is declared.
+	Vendors    []Vendor
+	// Globs are every glob of the declared roles, then of the features, in the order
+	// declared and without repeats. Empty until a role or a feature is declared.
 	Globs []string
 }
