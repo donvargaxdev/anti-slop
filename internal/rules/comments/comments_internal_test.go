@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"strings"
 	"testing"
 )
 
@@ -192,4 +193,55 @@ func parse(t *testing.T, source string) *ast.File {
 		t.Fatal(err)
 	}
 	return file
+}
+
+func TestADecisionCommentIsLeftOnlyInOneOfItsTwoForms(t *testing.T) {
+	const header = "// decision: s (2026-11-20): the decision.\n"
+	for _, tc := range []struct {
+		name, comment, want string
+	}{
+		{"header", header + "// said: \"words\"\n// rejected: an alternative\n", ""},
+		{"header with the decision wrapped", "// decision: s (2026-11-20): the decision,\n// wrapped.\n// said: \"words\"\n// rejected: a\n", ""},
+		{"header in a block comment", "/* decision: s (2026-11-20): the decision.\nsaid: \"words\"\nrejected: a */\n", ""},
+		{"header without rejected", header + "// said: \"words\"\n", "needs a rejected:"},
+		{"header with an empty rejected", header + "// said: \"words\"\n// rejected:  \n", "needs a rejected:"},
+		{"header without said", header + "// rejected: a\n", "needs a said:"},
+		{"said after rejected", header + "// rejected: a\n// said: \"words\"\n", "needs a rejected:"},
+		{"said without a quote", header + "// said: words\n// rejected: a\n", "needs a said:"},
+		{"exception", "// decision: s (2026-11-20): the decision. no check: why.\n", ""},
+		{"exception without a full stop", "// decision: s (2026-11-20): the decision no check: why.\n", "needs a no check:"},
+		{"exception with an empty reason", "// decision: s (2026-11-20): the decision. no check:\n", "needs a no check:"},
+		{"exception with a blank reason", "// decision: s (2026-11-20): the decision. no check:   \n", "needs a no check:"},
+		{"exception in a block comment", "/* decision: s (2026-11-20): the decision. no check: why. */\n", ""},
+		{"no reason", "// decision: s (2026-11-20): the decision.\n", "needs a no check:"},
+		{"no slug", "// decision: the decision.\n", "starts with decision:"},
+		{"uppercase slug", "// decision: S (2026-11-20): the decision. no check: why.\n", "starts with decision:"},
+		{"slug with a double hyphen", "// decision: a--b (2026-11-20): the decision. no check: why.\n", "starts with decision:"},
+		{"impossible date", "// decision: s (2026-02-30): the decision. no check: why.\n", "starts with decision:"},
+		{"no decision", "// decision: s (2026-11-20):\n", "starts with decision:"},
+		{"decision after the first line", "// the why\n// decision: s (2026-11-20): the decision. no check: why.\n", "no tool reads this comment"},
+		{"decision word without a colon", "// decision s (2026-11-20): the decision. no check: why.\n", "no tool reads this comment"},
+	} {
+		file := parse(t, "package p\n\n"+tc.comment+"func F() {}\n")
+		got := ""
+		if found := findings(file, false); len(found) > 0 {
+			got = found[0].Message
+		}
+		if (tc.want == "") != (got == "") || !strings.Contains(got, tc.want) {
+			t.Errorf("%s: finding %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestAnIncompleteDecisionHeaderIsReportedOnEachOfItsComments(t *testing.T) {
+	file := parse(t, "package p\n\n// decision: s (2026-11-20): d.\n// said: \"w\"\nfunc F() {}\n")
+	found := findings(file, false)
+	if len(found) != 2 || found[0].Pos != file.Comments[0].List[0].Slash || found[1].Pos != file.Comments[0].List[1].Slash {
+		t.Fatalf("findings = %v, want one on each comment", found)
+	}
+	for _, f := range found {
+		if !strings.Contains(f.Message, "needs a rejected:") {
+			t.Errorf("finding %q, want the reason that names the missing rejected: line", f.Message)
+		}
+	}
 }
