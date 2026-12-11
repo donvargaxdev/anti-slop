@@ -15,10 +15,12 @@ name: Release
 # project's main it runs after the ci and platform jobs pass.
 #
 # It runs when ci.yml calls it on a push to main, and releases when the commits since the last
-# vX.Y.Z tag carry a feat, a fix or a breaking change. The tag is the version, computed from those
-# commits by svu, pinned through mise (mise.toml, locked in mise.lock): a breaking
+# vX.Y.Z tag carry a feat, a fix or a breaking change, or when go.mod or go.sum differs from that
+# tag (a dependency or Go toolchain bump, which is a patch). The tag is the version, computed from
+# those commits by svu, pinned through mise (mise.toml, locked in mise.lock): a breaking
 # change a major (a minor before 1.0, svu's --v0), a feat a minor, a fix a patch; with none of
-# them nothing is released and the job ends green. With no tag yet the last version is 0.0.0, so
+# them, and go.mod and go.sum unchanged, nothing is released and the job ends green. With no tag
+# yet the last version is 0.0.0, so
 # the first release is v0.1.0. Its one gate of its own is that version against go.mod's module
 # path: a major the path does not end in (/vN from v2, nothing below) fails the version step,
 # before any tag, since Go's module proxy would refuse that tag. Otherwise the push's CI is what
@@ -104,6 +106,11 @@ jobs:
           git rev-parse --quiet --verify "refs/tags/$last" > /dev/null || last=""
           if [ "$next" = "$current" ]; then
             next=""
+            # No feat, fix or breaking change, but a dependency or Go toolchain bump moves go.mod or
+            # go.sum: the binaries would keep the old modules, so it is a patch.
+            if [ -n "$last" ] && ! git diff --quiet "refs/tags/$last" HEAD -- go.mod go.sum; then
+              next=$(mise exec -- svu patch --tag.mode current)
+            fi
           fi
           next=${next#v}
           if [ -n "$next" ]; then
