@@ -7,7 +7,7 @@ min_version = "2026.10.22"
 # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 "github:golangci/golangci-lint" = "2.14.0"
 # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
-"github:donvargax/itos-cc" = "0.61.1"
+"github:donvargax/itos-cc" = "0.62.0"
 # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
 "github:fe3dback/go-arch-lint" = "1.19.2"
 # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
