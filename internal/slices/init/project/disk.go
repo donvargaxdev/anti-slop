@@ -79,10 +79,7 @@ func (d Disk) Configure(ctx context.Context, stacks port.Stacks) port.Failure {
 	if err != nil {
 		return classify(ctx, err)
 	}
-	generated, err := configuration(ctx, stacks, nodePinned)
-	if err != nil {
-		return classify(ctx, err)
-	}
+	generated := configuration(stacks, nodePinned)
 	layers := policy{data: take(generated, port.LayerFile), wanted: stacks.Layers != nil}
 	vale := policy{data: take(generated, port.ValeFile)}
 	if _, err := plan(root, port.ValeFile, vale); err != nil {
@@ -277,7 +274,7 @@ func planWhole(root configurationRoot, name string, data []byte) (change, error)
 		switch {
 		case bytes.Equal(existing, data):
 			return keep, nil
-		case initWrote(root, name, existing):
+		case initWrote(root, name, existing) || lockedSidecar(root, name, existing):
 			return replace, nil
 		}
 	}
@@ -502,4 +499,15 @@ func packageDirectories(ctx context.Context, tree fs.FS) ([]string, error) {
 		return nil
 	})
 	return slices.Sorted(maps.Keys(found)), err
+}
+
+// lockedSidecar is whether existing, the contents of the file called name, is a lock sidecar
+// an earlier init wrote that the project has not edited, by the digest its mise.lock holds.
+// A sidecar of an older release has no header and may differ from the one the release writes
+// now, such as a graph resolved before a newer publish.
+func lockedSidecar(root configurationRoot, name string, existing []byte) bool {
+	return port.LockedSidecar(name, existing, func(other string) ([]byte, bool) {
+		data, found, err := readExisting(root, other)
+		return data, found && err == nil
+	})
 }

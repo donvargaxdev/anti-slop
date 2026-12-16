@@ -1,13 +1,8 @@
 package project
 
 import (
-	"context"
-	"crypto/sha256"
-	"crypto/sha512"
 	_ "embed"
-	"encoding/base64"
 	"encoding/json"
-	"fmt"
 	"maps"
 	"strings"
 
@@ -122,51 +117,23 @@ const proseRunner = `  vale:
 
 type files map[string][]byte
 
-func configuration(ctx context.Context, stacks port.Stacks, nodePinned bool) (files, error) {
+// configuration is the files init writes for the stacks. It reads no registry: the npm tools'
+// locks are the ones the release ships.
+func configuration(stacks port.Stacks, nodePinned bool) files {
 	generated := make(files)
 	lock := lockHeader
 	if stacks.TypeScript {
-		resolved, err := npmLock(ctx, generated)
-		if err != nil {
-			return nil, err
-		}
-		lock = resolved
+		lock = shippedNPMLock(generated)
 	}
 	render(generated, stacks, lock, nodePinned)
-	return generated, nil
-}
-
-func ConfigurationWithoutNPMLock(stacks port.Stacks) map[string][]byte {
-	generated := make(files)
-	lock := lockHeader
-	if stacks.TypeScript {
-		lock = stubNPMLock(generated)
-	}
-	render(generated, stacks, lock, false)
 	return generated
 }
 
-func stubNPMLock(generated files) string {
-	var lock strings.Builder
-	lock.WriteString(lockHeader)
-	integrity := "sha512-" + base64.StdEncoding.EncodeToString(make([]byte, sha512.Size))
-	for _, pkg := range []struct{ name, version, directory string }{
-		{"oxlint", oxlintVersion, "npm-oxlint"},
-		{"@interfere/landmines", landminesVersion, "npm-interfere-landmines"},
-	} {
-		dir := ".mise/locks/" + pkg.directory + "/" + pkg.version
-		graph := fmt.Appendf(nil, "lockfileVersion: '9.0'\npackages:\n  %q:\n    resolution:\n      integrity: %s\n",
-			pkg.name+"@"+pkg.version, integrity)
-		if pkg.name == "@interfere/landmines" {
-			graph = fmt.Appendf(graph, "snapshots:\n  '%s@%s(oxlint@%s)': {}\n", pkg.name, pkg.version, oxlintVersion)
-		}
-		generated[dir+"/aube-lock.yaml"] = graph
-		generated[dir+"/package.json"] = []byte("{}\n")
-		digest := fmt.Sprintf("sha256:%x", sha256.Sum256(graph))
-		fmt.Fprintf(&lock, "\n[[tools.%q]]\nversion = %q\naube = { path = %q, digest = %q }\n",
-			"npm:"+pkg.name, pkg.version, dir, digest)
-	}
-	return lock.String()
+// ConfigurationWithoutNPMLock is the files init writes for the stacks in a project that pins no Node of
+// its own, for the fake of the project port. The name is the one it had when it stubbed the npm
+// lock; it now writes the lock the release ships, as init does.
+func ConfigurationWithoutNPMLock(stacks port.Stacks) map[string][]byte {
+	return configuration(stacks, false)
 }
 
 // render writes the generated files. A project that pins its own Node in .node-version

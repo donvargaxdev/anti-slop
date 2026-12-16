@@ -1,7 +1,12 @@
 package port
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"fmt"
+	"path"
+	"regexp"
 	"strings"
 
 	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
@@ -98,6 +103,45 @@ const headerMark = "anti-slop init"
 func Regenerable(_ string, existing []byte) bool {
 	first, _, _ := strings.Cut(string(existing), "\n")
 	return strings.Contains(first, headerMark)
+}
+
+// lockedGraph is the entry of a mise.lock that pins the aube graph in a folder under
+// .mise/locks/ by its digest.
+var lockedGraph = regexp.MustCompile(`(?m)^aube = \{ path = "([^"]+)", digest = "(sha256:[0-9a-f]+)" \}\r?$`)
+
+// LockedSidecar is whether the lock sidecar called name, which holds existing, is one an
+// earlier init wrote and the project has not edited since. The aube graph and the package.json
+// beside it have no header, so the project's own mise.lock tells them apart: it pins the
+// folder's graph by its digest. A graph that still has that digest is as the lock tool wrote
+// it, and the package.json beside it goes with it. project reads a file of the project and
+// says whether it has one.
+func LockedSidecar(name string, existing []byte, project func(name string) ([]byte, bool)) bool {
+	folder := path.Dir(name)
+	if path.Dir(path.Dir(folder)) != ".mise/locks" {
+		return false
+	}
+	graph := existing
+	switch path.Base(name) {
+	case "aube-lock.yaml":
+	case "package.json":
+		var ok bool
+		if graph, ok = project(folder + "/aube-lock.yaml"); !ok {
+			return false
+		}
+	default:
+		return false
+	}
+	lock, ok := project("mise.lock")
+	if !ok {
+		return false
+	}
+	digest := fmt.Sprintf("sha256:%x", sha256.Sum256(bytes.ReplaceAll(graph, []byte("\r\n"), []byte("\n"))))
+	for _, found := range lockedGraph.FindAllSubmatch(lock, -1) {
+		if string(found[1]) == folder && string(found[2]) == digest {
+			return true
+		}
+	}
+	return false
 }
 
 type Project interface {

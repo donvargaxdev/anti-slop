@@ -1,0 +1,53 @@
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+min_version = "2026.10.22"
+
+[tools]
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+"github:reviewdog/reviewdog" = "0.21.0"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+"go:github.com/donvargaxdev/anti-slop/cmd/anti-slop" = "0.1.23"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+"github:gitleaks/gitleaks" = "8.30.1"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+node = "26.12.1"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+"npm:oxlint" = { version = "1.92.0", minimum_release_age = "7d", allow_builds = false }
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+"npm:@interfere/landmines" = { version = "0.3.2", minimum_release_age = "7d", allow_builds = false }
+
+[settings]
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+lockfile = true
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+locked = true
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+minimum_release_age = "7d"
+
+[settings.npm]
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+package_manager = "aube"
+
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+[tasks.lint]
+description = "Report new lint findings against the default branch"
+run = """
+set -eu
+SHELL=$(command -v sh) || {
+  echo "The lint task needs a POSIX sh on the PATH; Git for Windows provides one." >&2
+  exit 1
+}
+export SHELL
+default_ref=$(git symbolic-ref --quiet refs/remotes/origin/HEAD) || {
+  echo "Set the default branch with git remote set-head origin --auto." >&2
+  exit 1
+}
+merge_base=$(git merge-base HEAD "$default_ref")
+test ! -f .anti-slop/reviewdog-caps.yml || reviewdog -conf .anti-slop/reviewdog-caps.yml -filter-mode=nofilter -reporter=local
+export ANTI_SLOP_MERGE_BASE=$merge_base
+exec reviewdog -conf .reviewdog.yml -diff="git diff $merge_base" -reporter=local
+"""
+
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+[tasks.secrets]
+description = "Scan the commits for credentials with gitleaks"
+run = "gitleaks git --redact --verbose --no-banner --no-color"

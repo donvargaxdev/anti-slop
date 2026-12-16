@@ -214,10 +214,13 @@ func (p *Project) RoleStore() rolesport.Store {
 }
 
 // initWrote is whether existing, the contents of the file called name, is one init wrote
-// and the project has not taken: it still has init's header. The fake does not model the
-// files that hold no comment and follow another file's header, as go.sum follows go.mod:
-// it refuses them whenever they differ, which the disk adapter does only for a go.mod
-// that has lost its header.
+// and the project has not taken: it still has init's header, or it is a lock sidecar that
+// still has the digest the project's mise.lock pins. The fake does not model the files that
+// hold no comment and follow another file's header, as go.sum follows go.mod: it refuses them
+// whenever they differ, which the disk adapter does only for a go.mod that has lost its header.
 func (p *Project) initWrote(name string, existing []byte) bool {
-	return port.Regenerable(name, existing)
+	return port.Regenerable(name, existing) || port.LockedSidecar(name, existing, func(other string) ([]byte, bool) {
+		data, found := p.Files[other]
+		return data, found
+	})
 }
