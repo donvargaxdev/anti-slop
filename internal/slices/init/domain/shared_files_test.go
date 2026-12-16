@@ -154,8 +154,6 @@ var fixedPortSurface = []string{
 	"Stacks.Hooks", "Hooks", "Hooks.PreCommit", "Hooks.PrePush", "HooksFile", "PreCommitHook", "PrePushHook",
 	// The import policy file, which the roles write and init may replace.
 	"LayerFile", "LayerHeader", "Regenerable",
-	// The lock sidecars an earlier init wrote, which the project's mise.lock tells from its edits.
-	"LockedSidecar",
 	// The Vale configuration, which follows the document caps and which init may replace as well.
 	"ValeFile", "ValeHeader",
 }

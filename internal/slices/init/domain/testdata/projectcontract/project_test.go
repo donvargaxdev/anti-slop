@@ -275,6 +275,15 @@ func TestProjectContractExistingNPMSidecar(t *testing.T) {
 				assertConfigurationFailure(t, p.Configure(t.Context(), stacks), name+" already exists")
 				assertSnapshot(t, p, before)
 			})
+			t.Run("edited manifest of an earlier release", func(t *testing.T) {
+				manifest := path.Dir(name) + "/package.json"
+				files := earlierRelease(want, name, identical, earlierGraph)
+				files[manifest] = append(files[manifest], "# user edit\n"...)
+				p := merging(t, files)
+				before := p.snapshot()
+				assertConfigurationFailure(t, p.Configure(t.Context(), stacks), manifest+" already exists")
+				assertSnapshot(t, p, before)
+			})
 		})
 	}
 }
@@ -504,7 +513,7 @@ func diskFixture(t *testing.T, sources map[string][]byte) fixture {
 }
 
 func fakeFixture(_ *testing.T, sources map[string][]byte) fixture {
-	p := &porttest.Project{Files: sources, Render: project.ConfigurationWithoutNPMLock, MergeFloors: project.MergeFloors}
+	p := &porttest.Project{Files: sources, Render: project.ConfigurationWithoutNPMLock, MergeFloors: project.MergeFloors, LockedSidecar: project.LockedSidecar}
 	return fixture{p, func() projectState {
 		files := make(map[string]string)
 		for name, data := range p.Files {

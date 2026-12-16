@@ -28,6 +28,10 @@ type Project struct {
 	// leave out. The contract suite supplies the disk adapter's merge.
 	// When nil, the files are written whole.
 	MergeMise func(existingMise, existingLock, generatedMise, generatedLock []byte) (mise, lock []byte, unlocked []string, err error)
+	// LockedSidecar says whether a lock sidecar holding existing is a graph an earlier init wrote
+	// and the project has not edited, given a reader of the project's files. The contract suite
+	// supplies the disk adapter's, so the fake imports no adapter. When nil, none is.
+	LockedSidecar func(name string, existing []byte, file func(name string) ([]byte, bool)) bool
 }
 
 const (
@@ -219,7 +223,10 @@ func (p *Project) RoleStore() rolesport.Store {
 // hold no comment and follow another file's header, as go.sum follows go.mod: it refuses them
 // whenever they differ, which the disk adapter does only for a go.mod that has lost its header.
 func (p *Project) initWrote(name string, existing []byte) bool {
-	return port.Regenerable(name, existing) || port.LockedSidecar(name, existing, func(other string) ([]byte, bool) {
+	if port.Regenerable(name, existing) {
+		return true
+	}
+	return p.LockedSidecar != nil && p.LockedSidecar(name, existing, func(other string) ([]byte, bool) {
 		data, found := p.Files[other]
 		return data, found
 	})

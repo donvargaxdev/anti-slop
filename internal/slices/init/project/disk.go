@@ -506,7 +506,7 @@ func packageDirectories(ctx context.Context, tree fs.FS) ([]string, error) {
 // A sidecar of an older release has no header and may differ from the one the release writes
 // now, such as a graph resolved before a newer publish.
 func lockedSidecar(root configurationRoot, name string, existing []byte) bool {
-	return port.LockedSidecar(name, existing, func(other string) ([]byte, bool) {
+	return LockedSidecar(name, existing, func(other string) ([]byte, bool) {
 		data, found, err := readExisting(root, other)
 		return data, found && err == nil
 	})

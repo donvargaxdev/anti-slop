@@ -176,3 +176,21 @@ func TestInitRefusesAnEditedLockGraphOfV0123(t *testing.T) {
 		t.Errorf("a refused init changed the files")
 	}
 }
+
+func TestInitRefusesAnEditedLockManifestOfV0123(t *testing.T) {
+	bin := initBinary(t)
+	withoutRegistry(t)
+	project := t.TempDir()
+	copyUpgradeFixture(t, project)
+	const manifest = ".mise/locks/npm-interfere-landmines/0.3.2/package.json"
+	edited := strings.Replace(snapshotTree(t, project)[manifest], `"private": true,`, `"private": true,`+"\n  "+`"description": "the project's own",`, 1)
+	writeInitFile(t, project, manifest, []byte(edited), 0o600)
+	before := snapshotTree(t, project)
+	if !strings.Contains(before[manifest], "the project's own") {
+		t.Fatal("the fixture's manifest took no edit")
+	}
+	checkInitConfigurationFailure(t, bin, project, manifest+" already exists and differs")
+	if after := snapshotTree(t, project); !maps.Equal(before, after) {
+		t.Errorf("a refused init changed the files")
+	}
+}
