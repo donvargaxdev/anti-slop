@@ -1,0 +1,14 @@
+# Written by anti-slop init. Delete this line to make the file yours.
+runner:
+  oxlint:
+    cmd: >-
+      prefix=$(mise where npm:@interfere/landmines) &&
+      plugin="$prefix/node_modules/@interfere/landmines" &&
+      link=.anti-slop/landmines &&
+      test -d "$plugin" &&
+      { [ "$link" -ef "$plugin" ] || { test ! -e "$link" && test ! -L "$link" && ln -s "$plugin" "$link"; }; } &&
+      oxlint --config oxlintrc.json --format checkstyle .
+    format: checkstyle
+  new-tools:
+    cmd: anti-slop new-tools --base "$ANTI_SLOP_MERGE_BASE"
+    errorformat: ["%f: new-tools: %m"]

@@ -3,10 +3,6 @@ set -eu
 
 root=$(CDPATH="" cd -- "$(dirname -- "$0")/.." && pwd)
 mode=${1:-go}
-if [ "$mode" = interrupt ]; then
-	cd "$root"
-	exec go test ./features -count=1 -run '^TestInitializeInterruptsToolResolution$'
-fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 (cd "$root" && go build -o "$tmp/anti-slop" ./cmd/anti-slop)
@@ -108,5 +104,5 @@ prose)
 	grep -Fq 'http:ai-tells' mise.lock
 	grep -Fq 'vale --config=.vale.ini' .reviewdog.yml
 	;;
-*) echo "usage: $0 [go|typescript|mixed|prose|interrupt]" >&2; exit 2 ;;
+*) echo "usage: $0 [go|typescript|mixed|prose]" >&2; exit 2 ;;
 esac

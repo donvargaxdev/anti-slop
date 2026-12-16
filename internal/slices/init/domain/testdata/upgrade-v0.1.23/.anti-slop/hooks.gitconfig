@@ -1,0 +1,8 @@
+# Written by anti-slop init. Git runs the hooks named anti-slop-pre-commit and
+# anti-slop-pre-push (Git 2.54 or later); init rewrites those two and keeps the rest.
+[hook "anti-slop-pre-commit"]
+	event = pre-commit
+	command = "mise exec -- gitleaks git --staged --redact --verbose --no-banner --no-color #"
+[hook "anti-slop-pre-push"]
+	event = pre-push
+	command = ": #"

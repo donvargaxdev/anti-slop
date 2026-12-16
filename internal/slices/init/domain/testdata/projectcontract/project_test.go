@@ -2,7 +2,9 @@ package projectcontract
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"maps"
@@ -169,12 +171,10 @@ func TestProjectContractSharedConfiguration(t *testing.T) {
 					"README.md", port.Stacks{Prose: true})
 			})
 			t.Run("owned npm sidecar", func(t *testing.T) {
-				t.Setenv("ANTI_SLOP_TEST_LOCK_RESOLVER", "pinned-sidecars")
 				checkOwnedConfiguration(t, open, ".mise/locks/npm-oxlint/1.92.0/aube-lock.yaml", "packages: {}\n",
 					"index.ts", port.Stacks{TypeScript: true})
 			})
 			t.Run("owned npm sidecar with empty versioned graph", func(t *testing.T) {
-				t.Setenv("ANTI_SLOP_TEST_LOCK_RESOLVER", "pinned-sidecars")
 				checkOwnedConfiguration(t, open, ".mise/locks/npm-oxlint/1.92.0/aube-lock.yaml",
 					"lockfileVersion: '9.0'\npackages: {}\n", "index.ts", port.Stacks{TypeScript: true})
 			})
@@ -210,7 +210,6 @@ func TestProjectContractMergesGoLockIntoMixedProject(t *testing.T) {
 		"disk": diskFixture,
 	} {
 		t.Run(name, func(t *testing.T) {
-			t.Setenv("ANTI_SLOP_TEST_LOCK_RESOLVER", "pinned-mixed-lock")
 			p := open(t, map[string][]byte{
 				"fixture.go": nil,
 				"index.ts":   nil,
@@ -230,7 +229,6 @@ func TestProjectContractMergesGoLockIntoMixedProject(t *testing.T) {
 }
 
 func TestProjectContractExistingNPMSidecar(t *testing.T) {
-	t.Setenv("ANTI_SLOP_TEST_LOCK_RESOLVER", "pinned-mixed-lock")
 	const name = ".mise/locks/npm-oxlint/1.92.0/aube-lock.yaml"
 	stacks := port.Stacks{TypeScript: true}
 	generated := project.ConfigurationWithoutNPMLock(stacks)
@@ -248,6 +246,10 @@ func TestProjectContractExistingNPMSidecar(t *testing.T) {
 		"fake": fakeFixture,
 	} {
 		t.Run(adapter, func(t *testing.T) {
+			merging := open
+			if adapter == "fake" {
+				merging = fakeMiseFixture
+			}
 			t.Run("identical", func(t *testing.T) {
 				p := open(t, map[string][]byte{"index.ts": nil, name: []byte(identical)})
 				if failure := p.Configure(t.Context(), stacks); failure != nil {
@@ -258,8 +260,51 @@ func TestProjectContractExistingNPMSidecar(t *testing.T) {
 			t.Run("changed", func(t *testing.T) {
 				checkOwnedConfiguration(t, open, name, identical+"# user edit\n", "index.ts", stacks)
 			})
+			t.Run("graph of an earlier release", func(t *testing.T) {
+				p := merging(t, earlierRelease(want, name, identical, earlierGraph))
+				if failure := p.Configure(t.Context(), stacks); failure != nil {
+					t.Fatalf("configuring over the graph an earlier release wrote: %v", failure)
+				}
+				if got := p.snapshot().files[name]; got != identical {
+					t.Errorf("%s = %q, want the graph this release writes", name, got)
+				}
+			})
+			t.Run("edited graph of an earlier release", func(t *testing.T) {
+				p := merging(t, earlierRelease(want, name, identical, earlierGraph+"# user edit\n"))
+				before := p.snapshot()
+				assertConfigurationFailure(t, p.Configure(t.Context(), stacks), name+" already exists")
+				assertSnapshot(t, p, before)
+			})
+			t.Run("edited manifest of an earlier release", func(t *testing.T) {
+				manifest := path.Dir(name) + "/package.json"
+				files := earlierRelease(want, name, identical, earlierGraph)
+				files[manifest] = append(files[manifest], "# user edit\n"...)
+				p := merging(t, files)
+				before := p.snapshot()
+				assertConfigurationFailure(t, p.Configure(t.Context(), stacks), manifest+" already exists")
+				assertSnapshot(t, p, before)
+			})
 		})
 	}
+}
+
+// earlierGraph is a graph an earlier release wrote, which has no header and differs from
+// the one this release writes at the same path.
+const earlierGraph = "lockfileVersion: '9.0'\npackages: {}\n"
+
+// earlierRelease is the project init wrote, as an earlier release would have: the graph
+// called name holds graph, and mise.lock pins that folder's graph as earlierGraph.
+func earlierRelease(written projectState, name, current, graph string) map[string][]byte {
+	files := make(map[string][]byte)
+	for file, data := range written.files {
+		if !strings.HasSuffix(file, "/") {
+			files[file] = []byte(data)
+		}
+	}
+	files[name] = []byte(graph)
+	digest := func(text string) string { return fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(text))) }
+	files["mise.lock"] = []byte(strings.Replace(written.files["mise.lock"], digest(current), digest(earlierGraph), 1))
+	return files
 }
 
 func checkOwnedConfiguration(t *testing.T, open func(*testing.T, map[string][]byte) fixture,
@@ -468,7 +513,7 @@ func diskFixture(t *testing.T, sources map[string][]byte) fixture {
 }
 
 func fakeFixture(_ *testing.T, sources map[string][]byte) fixture {
-	p := &porttest.Project{Files: sources, Render: project.ConfigurationWithoutNPMLock, MergeFloors: project.MergeFloors}
+	p := &porttest.Project{Files: sources, Render: project.ConfigurationWithoutNPMLock, MergeFloors: project.MergeFloors, LockedSidecar: project.LockedSidecar}
 	return fixture{p, func() projectState {
 		files := make(map[string]string)
 		for name, data := range p.Files {

@@ -19,7 +19,8 @@ A file that can hold no comment follows the header of the file init writes with 
 them while `go.mod` has its header, and refuses them when it does not or is not there.
 
 These files have no header, so init refuses them whenever they differ: `oxlintrc.json`, and the lock
-sidecars under `.mise/locks/`, which hold JSON or a lock whose digest `mise.lock` pins.
+sidecars under `.mise/locks/`, unless the digest that `mise.lock` pins for the folder's graph is the
+file's own, which marks a lock an earlier init wrote and the project has not edited.
 
 | Stack | Native configuration |
 | --- | --- |
@@ -34,13 +35,28 @@ Go uses the same anti-slop analyzers as the executable, including the
 test-table exemption in `funclen`. The upstream `funlen` rule applies its 70-line limit to
 non-test files. Go module builds require Git and Go 1.27 or later on PATH.
 
-Use mise 2026.10.22 or later. For TypeScript, initialization resolves the npm graph with
-embedded aube and requires registry access. It enforces a seven-day minimum release age during
-resolution and disables dependency build scripts. It resolves the Landmines plugin's `oxlint` peer
-to the pinned Oxlint version, so the same release of anti-slop writes the same locks after a newer
-Oxlint is published. Commit the generated `.mise/locks/` sidecars
-alongside `mise.lock`. When updating pins, use exact versions and regenerate the lock and
-sidecars together.
+Use mise 2026.10.22 or later. For TypeScript, init needs no registry and no mise: the locks of the Node,
+Oxlint and Landmines pins ship with the release, resolved with the seven-day minimum release age and
+with Landmines' `oxlint` peer set to the pinned Oxlint, and dependency build scripts disabled. The same
+release of anti-slop writes the same locks on any day, whatever npm has published since. Commit the
+generated `.mise/locks/` sidecars alongside `mise.lock`.
+
+An earlier release resolved those locks on the day init ran, so its sidecars have no header and can
+differ from the ones a later release ships at the same path. Init replaces such a sidecar, and updates
+the `mise.lock` entry, while the digest in your `mise.lock` still matches the file. A sidecar you edited
+is refused.
+
+To move the pins and the locks forward, which is the only step that reads the registry, change the exact
+versions of `oxlintVersion` and `landminesVersion` in `internal/slices/init/project/tools.go`, add each
+version's publish time to `testdata/npm-publish-times.json`, then run this with mise and the registry
+available, and commit `templates/npm`:
+
+```sh
+go run ./tools/refresh-npm-locks
+```
+
+`TestShippedNPMLocksMatchThePins` fails while a pin and its lock differ. The same holds for the pin of
+Node. To lock a tool of your own, run `mise lock` in your project:
 
 ```sh
 AUBE_MINIMUM_RELEASE_AGE_STRICT=true mise lock

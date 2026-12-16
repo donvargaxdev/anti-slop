@@ -5,4 +5,5 @@
 // .golangci.yml or .custom-gcl.yml is merged by golangci.go over the YAML merge in
 // yamlmerge.go, which is init itself and no check; its scenarios are in
 // features/init_golangci_test.go, its notes on Disk.Notes, and docs/init.md describes it.
+// The TypeScript locks are not resolved when init runs: npm.go and templates/npm ship them.
 package project
