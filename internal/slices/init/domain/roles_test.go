@@ -36,7 +36,6 @@ func invokeInitArgs(t *testing.T, bin, project string, args ...string) (int, str
 
 func TestInitDeclaresRolesFromFlags(t *testing.T) {
 	bin := initBinary(t)
-	installLockResolver(t)
 	project := t.TempDir()
 	writeInitFile(t, project, "go.mod", []byte("module example.test/fixture // comment\n\ngo 1.22\n"), 0o600)
 	writeInitFile(t, project, "core/core.go", []byte("package core\n"), 0o600)
@@ -73,7 +72,6 @@ func TestInitDeclaresRolesFromFlags(t *testing.T) {
 
 func TestInitRefusesBadRoleInput(t *testing.T) {
 	bin := initBinary(t)
-	installLockResolver(t)
 	cases := []struct {
 		name    string
 		files   map[string]string
@@ -104,7 +102,6 @@ func TestInitRefusesBadRoleInput(t *testing.T) {
 
 func TestInitAssignsRolesByGlob(t *testing.T) {
 	bin := initBinary(t)
-	installLockResolver(t)
 	dirs := []string{"a", "a/b", "a/b/c", "abc", "ac", "x/domain", "domain", "docs/y", "svc/billing/api", "svc/users"}
 	cases := []struct {
 		name  string
@@ -151,7 +148,6 @@ func TestInitAssignsRolesByGlob(t *testing.T) {
 
 func TestInitRefusesInvalidRoleDeclarations(t *testing.T) {
 	bin := initBinary(t)
-	installLockResolver(t)
 	flags := []struct{ value, message string }{
 		{"nothing", "write it as role=glob"},
 		{"ui=a", `"ui" is not one of`},
@@ -199,7 +195,6 @@ func TestInitRefusesInvalidRoleDeclarations(t *testing.T) {
 
 func TestInitReplacesAndKeepsDeclaredRoles(t *testing.T) {
 	bin := initBinary(t)
-	installLockResolver(t)
 	project := t.TempDir()
 	writeInitFile(t, project, "a.go", []byte("package a\n"), 0o600)
 	const existing = "version: 1\ngo:\n  module: old.example/m\n  roles:\n    - name: domain\n      paths: [old]\n    - name: cmd\n      paths: [\"cmd/*\"]\n  slices:\n    - name: a\n      paths: [old]\n    - name: b\n      paths: [keep]\n"
