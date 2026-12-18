@@ -1,6 +1,6 @@
 # Attribution through REUSE for every project
 
-`anti-slop init` now also pins `pipx:reuse` in `mise.toml` and `mise.lock`, writes the lock it installs from under
+`anti-slop init` now also pins `pipx:reuse` and the `aqua:astral-sh/uv` that installs it in `mise.toml` and `mise.lock`, writes the lock it installs from under
 `.mise/locks/pipx-reuse/`, a `reuse` task that reports and does not fail, an `attribution` task, and a starter
 `REUSE.toml` when you have none. Run init again and then `mise install --locked`: init merges into `mise.toml` and
 `mise.lock` and keeps your entries (`docs/upgrading/0086-mise-merge.md`). A `REUSE.toml`, a `NOTICE` and your licence

@@ -13,6 +13,23 @@ const reuseKey = "pipx:reuse"
 
 const reuseVersion = "6.3.0"
 
+// uv is the installer of reuse's lock. mise 2026.12 refuses to install a Python tool from a lock
+// unless uv is a tool of the configuration, installed first, so init pins it beside reuse. The
+// key is the aqua backend that mise's own "uv" resolves to: mise looks the dependency up by
+// that name, which a github: key does not match. The assets carry no "v" in the release tag,
+// so each names its whole URL.
+var uv = tool{"aqua:astral-sh/uv", "0.13.6", "", []release{
+	{"linux-x64", uvAsset("x86_64-unknown-linux-gnu.tar.gz"), "f29c3e94ffabd7e6f3ba521dba169a9b7ec12100bf3257087f0f24f6123f3645"},
+	{"linux-arm64", uvAsset("aarch64-unknown-linux-gnu.tar.gz"), "229e194255c7958d86d56e8790d969a6f74736592133f0dfd0076f754c642c1d"},
+	{"macos-x64", uvAsset("x86_64-apple-darwin.tar.gz"), "63ba17fdda55ad1a230d4b37fc6017ffa10c23688c83818bd3bfdf914c652a02"},
+	{"macos-arm64", uvAsset("aarch64-apple-darwin.tar.gz"), "60fbd5c8a1ed681845eea28d9d622fcde03c51e91a43465b64a1e17db1ed3472"},
+	{"windows-x64", uvAsset("x86_64-pc-windows-msvc.zip"), "a2a8820d5eea32f08ef467ef3b7f66883a9b076d5737a2fc2fbb5f458d1bb50f"},
+}, nil}
+
+func uvAsset(name string) string {
+	return "https://github.com/astral-sh/uv/releases/download/0.13.6/uv-" + name
+}
+
 // reuseFolder is the folder under .mise/locks/ that holds the uv lock of the reuse pin, and
 // reuseDigest the digest the entry of mise.lock pins it by: the SHA-256 of templates/reuse/uv.lock.
 const (
@@ -57,7 +74,7 @@ func init() {
 	registerStarter(reuseFile)
 	register(check{name: "attribution", doc: "attribution.md", plan: func(port.Stacks) *contribution {
 		return &contribution{
-			tools: []tool{{key: reuseKey, version: reuseVersion}},
+			tools: []tool{uv, {key: reuseKey, version: reuseVersion}},
 			files: map[string][]byte{
 				reuseFile:                       reuseStarter,
 				reuseFolder + "/pyproject.toml": reuseProject,

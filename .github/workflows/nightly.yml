@@ -61,7 +61,7 @@ jobs:
       # import rules, both as mise.toml pins them.
       - uses: ./.github/actions/mise
         with:
-          tools: github:donvargax/itos-cc github:fe3dback/go-arch-lint github:gitleaks/gitleaks pipx:reuse
+          tools: github:donvargax/itos-cc github:fe3dback/go-arch-lint github:gitleaks/gitleaks pipx:reuse aqua:astral-sh/uv
       # RAPID_CHECKS=1 as a push's tests run: the property tests explore in the explore job.
       - name: Tests
         if: ${{ !matrix.shard || startsWith(matrix.shard, '1/') }}

@@ -82,7 +82,7 @@ jobs:
       # itos-cc, as anti-slop init pinned it in mise.toml, at the checksum of mise.lock.
       - uses: ./.github/actions/mise
         with:
-          tools: github:donvargax/itos-cc github:gitleaks/gitleaks pipx:reuse
+          tools: github:donvargax/itos-cc github:gitleaks/gitleaks pipx:reuse aqua:astral-sh/uv
       # Each package held to its floor in itos-cc.yaml, by the unit tests and the scenarios
       # through the binary together; RAPID_CHECKS=1 as the push's unit tests run.
       - name: Coverage floors

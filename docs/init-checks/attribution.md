@@ -15,7 +15,8 @@ shared `NOTICE`. Every project gets it, whatever its language.
 - A copied file carries `SPDX-FileCopyrightText` and `SPDX-License-Identifier` header lines. A file that takes
   no header (data, images, front matter) gets an annotation in `REUSE.toml`, keyed by path or glob.
 - Init pins [reuse](https://github.com/fsfe/reuse-tool) in `mise.toml` and `mise.lock` (the `pipx:reuse` backend,
-  installed by uv from the lock init writes under `.mise/locks/pipx-reuse/`, which `mise.lock` pins by digest).
+  installed by uv from the lock init writes under `.mise/locks/pipx-reuse/`, which `mise.lock` pins by digest). mise 2026.12 installs a Python tool from a lock only when uv is a tool of
+  the configuration, so init pins `aqua:astral-sh/uv` beside it, and a CI job that names its tools lists both.
 - Init writes a `reuse` task, `reuse lint || test $? -eq 1`. It reports each file that lacks its information
   and does not fail on them, so a repository that has none yet adopts it on the first day. Call it in CI, and
   tighten it once the report is clean.

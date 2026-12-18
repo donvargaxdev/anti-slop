@@ -20,6 +20,7 @@ func TestConfigurationPinsReuseAndWritesItsTasksForEveryProject(t *testing.T) {
 		manifest, lock := string(files["mise.toml"]), string(files["mise.lock"])
 		for _, want := range []string{
 			`"pipx:reuse" = "6.3.0"`,
+			`"aqua:astral-sh/uv" = "0.13.6"`,
 			"[tasks.reuse]\n",
 			"run = \"reuse lint || test $? -eq 1\"\n",
 			"[tasks.attribution]\n",
