@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -447,6 +448,7 @@ func (w *world) exec(line string) error {
 	return w.execWords(words)
 }
 
+// execWords runs words and keeps the result. A program the machine lacks skips the scenario, except in CI (the CI variable set), where it fails so a job that forgot to install a tool cannot pass without running the scenario.
 func (w *world) execWords(words []string, needs ...string) error {
 	shop, err := w.workshop()
 	if err != nil {
@@ -454,7 +456,7 @@ func (w *world) execWords(words []string, needs ...string) error {
 	}
 	w.result, err = shop.Exec(words, needs...)
 	var missing interface{ ToolMissing() }
-	if errors.As(err, &missing) {
+	if errors.As(err, &missing) && os.Getenv("CI") == "" {
 		return godog.ErrSkip
 	}
 	return err
