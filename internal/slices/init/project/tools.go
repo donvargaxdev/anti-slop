@@ -110,6 +110,9 @@ func nativePins(tools []tool) (string, string) {
 		}
 		fmt.Fprintf(&lock, "\n[[tools.%q]]\nversion = %q\nbackend = %q\nspecifiers = [%q]\n",
 			tool.key, tool.version, tool.key, tool.version)
+		if graph, ok := uvLocks[tool.key]; ok {
+			fmt.Fprintf(&lock, "uv = { path = %q, digest = %q }\n", graph.folder, graph.digest)
+		}
 		if tool.key == stylesKey {
 			fmt.Fprint(&lock, "options = { strip_components = \"0\" }\n")
 		}

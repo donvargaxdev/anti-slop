@@ -115,3 +115,11 @@ func inOrder(commands []hookCommand) []string {
 	}
 	return out
 }
+
+// starters are the files init writes when the project has none and then leaves to the project:
+// it replaces none and refuses none, whatever one holds. A check registers its own from its init.
+var starters = map[string]bool{}
+
+func registerStarter(name string) {
+	starters[name] = true
+}

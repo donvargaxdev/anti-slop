@@ -1,0 +1,19 @@
+# Who wrote and licenses what in this repository, in the REUSE specification (https://reuse.software).
+# Init writes this file once, when the repository has none, and never changes it again.
+#
+# Every file needs its copyright and licence in a header of its own (SPDX-FileCopyrightText and
+# SPDX-License-Identifier lines) or in an annotation here. A file that takes no header, such as
+# data, images or front matter, gets an annotation. A file copied from another project keeps
+# its own header or annotation, with that project's copyright and licence.
+#
+# List the repository's own paths below, with the holder and the SPDX licence you choose for
+# them. The text of each licence goes in LICENSES/<SPDX-ID>.txt (`reuse download <SPDX-ID>`).
+# Do not annotate "**": it would give a copied file with no header the project's own licence.
+#
+# [[annotations]]
+# path = ["cmd/**", "internal/**", "README.md"]
+# precedence = "aggregate"
+# SPDX-FileCopyrightText = "2026 Example Authors"
+# SPDX-License-Identifier = "AGPL-3.0-only"
+
+version = 1

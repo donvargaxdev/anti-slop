@@ -277,3 +277,9 @@ url = "https://github.com/orhun/git-cliff/releases/download/v2.14.2/git-cliff-2.
 [tools."github:orhun/git-cliff"."platforms.windows-x64"]
 checksum = "sha256:6ece2112b3f4af462190ecbea4aeb1315fff6af415629b597f84319073c31131"
 url = "https://github.com/orhun/git-cliff/releases/download/v2.14.2/git-cliff-2.14.2-x86_64-pc-windows-msvc.zip"
+
+[[tools."pipx:reuse"]]
+version = "6.3.0"
+backend = "pipx:reuse"
+specifiers = ["6.3.0"]
+uv = { path = ".mise/locks/pipx-reuse/6.3.0", digest = "sha256:70240d9e8e7237cbb1d363b24bab620a53fa98a2eb6b11fe5b85e69330fcd3c0" }

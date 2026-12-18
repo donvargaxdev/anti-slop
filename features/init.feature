@@ -180,7 +180,7 @@ Feature: Initialize lint configuration
   # not in a NOTICE every branch edits. It runs the pinned reuse and Git, so only the binary driver
   # holds it. The REUSE.toml of the project lists its own files one by one: a catch-all would hide a
   # copied file that has no header.
-  @wip @init @binary-only @ID-INIT-20
+  @init @binary-only @ID-INIT-20
   Scenario: Pin REUSE for a project without a Go module, report a copied file with no header and merge branches that each add one
     Given the file "README.md" contains "# Docs"
     And the file "NOTICE" holds:

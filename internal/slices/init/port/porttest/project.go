@@ -92,7 +92,7 @@ func (p *Project) Configure(ctx context.Context, stacks port.Stacks) port.Failur
 		}
 	}
 	for name, data := range generated {
-		if existing, exists := p.Files[name]; !exists || p.initWrote(name, existing) {
+		if existing, exists := p.Files[name]; !exists || (p.initWrote(name, existing) && !p.starts(name)) {
 			p.Files[name] = bytes.Clone(data)
 		}
 	}
@@ -184,7 +184,7 @@ func (p *Project) checkTarget(name string, generated []byte, dirs map[string]boo
 		}
 	}
 	existing, exists := p.Files[name]
-	if dirs[name] || (exists && !bytes.Equal(existing, generated) && !p.initWrote(name, existing)) {
+	if dirs[name] || (exists && !bytes.Equal(existing, generated) && !p.initWrote(name, existing) && !p.starts(name)) {
 		return port.Failed{Detail: name + " already exists and differs from the generated file. A file from a release before headers can be deleted so init writes it again"}
 	}
 	return nil
@@ -230,4 +230,13 @@ func (p *Project) initWrote(name string, existing []byte) bool {
 		data, found := p.Files[other]
 		return data, found
 	})
+}
+
+// starters are the files init writes only when the project has none and keeps whatever the
+// project's holds. The contract suite holds the disk adapter to the same list.
+var starters = map[string]bool{"REUSE.toml": true}
+
+// starts is whether the file called name is one init leaves to the project once it exists.
+func (*Project) starts(name string) bool {
+	return starters[name]
 }
