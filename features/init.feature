@@ -175,3 +175,126 @@ Feature: Initialize lint configuration
     And its error output says ".reviewdog.yml already exists and differs from the generated file"
     And its error output says "A file from a release before headers can be deleted so init writes it again"
     And its error output does not say ".."
+
+  # Code or text copied into a repository keeps its credit beside it, through REUSE (reuse.software),
+  # not in a NOTICE every branch edits. It runs the pinned reuse and Git, so only the binary driver
+  # holds it. The REUSE.toml of the project lists its own files one by one: a catch-all would hide a
+  # copied file that has no header.
+  @init @binary-only @ID-INIT-20
+  Scenario: Pin REUSE for a project without a Go module, report a copied file with no header and merge branches that each add one
+    Given the file "README.md" contains "# Docs"
+    And the file "NOTICE" holds:
+      """
+      Third-party notices
+
+      Written by hand, kept as it is.
+      """
+    When anti-slop runs with "init"
+    Then it exits with code 0
+    And the file "mise.toml" says:
+      """
+      "pipx:reuse" = "6.3.0"
+      """
+    And the file "mise.toml" says:
+      """
+      [tasks.reuse]
+      description = "Report the files that lack copyright and licence information (REUSE)"
+      run = "reuse lint || test $? -eq 1"
+      """
+    And the file "mise.toml" says:
+      """
+      [tasks.attribution]
+      description = "Print the attribution list of the repository as an SPDX document"
+      run = "reuse spdx"
+      """
+    And the file "mise.lock" says:
+      """
+      uv = { path = ".mise/locks/pipx-reuse/6.3.0", digest = "sha256:70240d9e8e7237cbb1d363b24bab620a53fa98a2eb6b11fe5b85e69330fcd3c0" }
+      """
+    And the file ".mise/locks/pipx-reuse/6.3.0/pyproject.toml" says "reuse==6.3.0"
+    And the file "REUSE.toml" says "version = 1"
+    And the file "NOTICE" is, byte for byte:
+      """
+      Third-party notices
+
+      Written by hand, kept as it is.
+      """
+    Given the file "LICENSES/MIT.txt" holds:
+      """
+      MIT License
+
+      Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+      The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+      THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+      """
+    And the file "REUSE.toml" holds:
+      """
+      version = 1
+
+      [[annotations]]
+      path = ["README.md", "NOTICE", "REUSE.toml", "anti-slop.yaml", "mise.toml", "mise.lock", ".reviewdog.yml", ".vale.ini", ".anti-slop/**", ".mise/locks/**"]
+      precedence = "aggregate"
+      SPDX-FileCopyrightText = "2026 Example Authors"
+      SPDX-License-Identifier = "MIT"
+      """
+    When anti-slop runs with "init"
+    Then it exits with code 0
+    And the file "REUSE.toml" says:
+      """
+      SPDX-FileCopyrightText = "2026 Example Authors"
+      """
+    And the file "NOTICE" is, byte for byte:
+      """
+      Third-party notices
+
+      Written by hand, kept as it is.
+      """
+    When the command "git init -b main" runs
+    And the mise task "reuse" runs
+    Then it exits with code 0
+    And its standard output says "Congratulations"
+    When the file "copied.go" contains "package copied"
+    And the mise task "reuse" runs
+    Then it exits with code 0
+    And its standard output says "copied.go"
+    And its standard output does not say "Congratulations"
+    When the file "copied.go" holds:
+      """
+      // SPDX-FileCopyrightText: 2020 Upstream Authors
+      // SPDX-License-Identifier: MIT
+
+      package copied
+      """
+    And the mise task "reuse" runs
+    Then it exits with code 0
+    And its standard output says "Congratulations"
+    When the command "git add ." runs
+    And the command "git commit -m base" runs
+    And the command "git checkout -b first" runs
+    And the file "first.go" holds:
+      """
+      // SPDX-FileCopyrightText: 2021 First Upstream
+      // SPDX-License-Identifier: MIT
+
+      package first
+      """
+    And the command "git add first.go" runs
+    And the command "git commit -m first" runs
+    And the command "git checkout main" runs
+    And the command "git checkout -b second" runs
+    And the file "second.go" holds:
+      """
+      // SPDX-FileCopyrightText: 2022 Second Upstream
+      // SPDX-License-Identifier: MIT
+
+      package second
+      """
+    And the command "git add second.go" runs
+    And the command "git commit -m second" runs
+    And the command "git merge --no-edit first" runs
+    Then it exits with code 0
+    When the mise task "reuse" runs
+    Then it exits with code 0
+    And its standard output says "Congratulations"

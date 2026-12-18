@@ -91,7 +91,7 @@ area gets a new word and a new file.
 
 Each thing `anti-slop init` sets up (a stack, a check, a tool pin, a generated file, a rule) is an
 area of its own: its scenarios go in `init_<thing>.feature` under a word of its own, such as
-`INITCOVERAGE`, and `init.feature` takes no new scenario. The 19 scenarios already in `init.feature` stay there, with their IDs.
+`INITCOVERAGE`, and `init.feature` takes no new scenario. The scenarios already in `init.feature`, up to `@ID-INIT-20`, stay there, with their IDs.
 
 ## Commit rules
 
@@ -133,3 +133,5 @@ with the program named as the built binary is.
 | `its JSON output gives the stamped version and commit`                                | version's object: schema 1, ok, the stamped version and commit.  |
 | `its standard output is one line`                                                     | Exactly one line, as `--json` prints its object.                 |
 | `its JSON output reports the roles flag "…" as true|false`                            | That init's roles object holds the flag, as that boolean.      |
+| `the file "…" says "…"` / `says:` / `is, byte for byte:`                              | A scenario's file holds the text, or is exactly the doc string. Binary driver only. |
+| `the command "…" runs` / `the mise task "…" runs`                                    | Runs the words, or the run line of the mise.toml task, in the scratch folder, and keeps the result for the steps above. Skipped when the program is not to be found. Binary driver only. |

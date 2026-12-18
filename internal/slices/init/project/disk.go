@@ -272,7 +272,7 @@ func planWhole(root configurationRoot, name string, data []byte) (change, error)
 			return keep, err
 		}
 		switch {
-		case bytes.Equal(existing, data):
+		case bytes.Equal(existing, data), starters[name]:
 			return keep, nil
 		case initWrote(root, name, existing) || lockedSidecar(root, name, existing):
 			return replace, nil

@@ -109,7 +109,7 @@ func TestProjectContract(t *testing.T) {
 			t.Run("unselected Go config", func(t *testing.T) { checkUnselectedGoConfig(t, open) })
 			t.Run("blocked npm lock directory", func(t *testing.T) { checkBlockedNPMLockDirectory(t, open) })
 			t.Run("blocked npm sidecar directory", func(t *testing.T) { checkBlockedNPMSidecarDirectory(t, open) })
-			t.Run("unselected npm lock directory", func(t *testing.T) { checkUnselectedNPMLockDirectory(t, open) })
+			t.Run("blocked reuse lock directory", func(t *testing.T) { checkBlockedReuseLockDirectory(t, open) })
 			t.Run("import policy follows the roles", func(t *testing.T) { checkPolicyFollowsRoles(t, open) })
 			t.Run("import policy without a go.mod", func(t *testing.T) { checkPolicyOfAProjectWithoutAGoMod(t, open) })
 			t.Run("import policy of someone else's", func(t *testing.T) { checkForeignPolicy(t, open) })
@@ -120,6 +120,7 @@ func TestProjectContract(t *testing.T) {
 			t.Run("floors drop with the roles", func(t *testing.T) { checkFloorsDropWithTheRoles(t, open) })
 			t.Run("a file with init's header is replaced", func(t *testing.T) { checkHeaderedFilesAreReplaced(t, open) })
 			t.Run("a file with no header is refused", func(t *testing.T) { checkHeaderlessFilesAreRefused(t, open) })
+			t.Run("a starter is written once and then the project's", func(t *testing.T) { checkStarterIsTheProjects(t, open) })
 			t.Run("files that hold no comment follow go.mod", func(t *testing.T) { checkCompanionsFollowTheirHeader(t, open) })
 		})
 	}
@@ -441,16 +442,15 @@ func checkBlockedNPMLockDirectory(t *testing.T, open func(*testing.T, map[string
 	}
 }
 
-func checkUnselectedNPMLockDirectory(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+// checkBlockedReuseLockDirectory: every project pins reuse, so a file where its lock folder's
+// parent must be is refused and nothing is written, as for the npm tools' folders.
+func checkBlockedReuseLockDirectory(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
 	t.Helper()
-	const owned = "owned\n"
-	p := open(t, map[string][]byte{"fixture.go": []byte("package fixture\n"), ".mise": []byte(owned)})
-	if failure := domain.Initialize(t.Context(), p); failure != nil {
-		t.Fatalf("initializing Go with a user-owned .mise file: %v", failure)
-	}
-	if got := p.snapshot().files[".mise"]; got != owned {
-		t.Errorf(".mise = %q, want %q", got, owned)
-	}
+	p := open(t, map[string][]byte{"fixture.go": []byte("package fixture\n"), ".mise": []byte("owned\n")})
+	before := p.snapshot()
+	failure := domain.Initialize(t.Context(), p)
+	assertConfigurationFailure(t, failure, ".mise must be a project directory")
+	assertSnapshot(t, p, before)
 }
 
 func checkBlockedNPMSidecarDirectory(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
@@ -670,6 +670,28 @@ func checkHeaderlessFilesAreRefused(t *testing.T, open func(*testing.T, map[stri
 			assertConfigurationFailure(t, failure, refusal)
 			assertSnapshot(t, p, before)
 		})
+	}
+}
+
+// checkStarterIsTheProjects: REUSE.toml is written when the project has none, and a later init
+// keeps it as the project edited it, however it differs and whatever its first line says.
+func checkStarterIsTheProjects(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	p := open(t, map[string][]byte{"README.md": []byte("# Docs\n")})
+	if failure := p.Configure(t.Context(), port.Stacks{Prose: true}); failure != nil {
+		t.Fatalf("init without a REUSE.toml: %v", failure)
+	}
+	if got := p.snapshot().files["REUSE.toml"]; !strings.HasPrefix(got, "# ") || !strings.Contains(got, "version = 1\n") {
+		t.Fatalf("init wrote REUSE.toml %q, want a version 1 starter", got)
+	}
+	for _, edited := range []string{"version = 1\n", "# Written by anti-slop init. Delete this line to make the file yours.\nversion = 1\n"} {
+		p := open(t, map[string][]byte{"README.md": []byte("# Docs\n"), "REUSE.toml": []byte(edited)})
+		if failure := p.Configure(t.Context(), port.Stacks{Prose: true}); failure != nil {
+			t.Fatalf("init with the project's REUSE.toml: %v", failure)
+		}
+		if got := p.snapshot().files["REUSE.toml"]; got != edited {
+			t.Errorf("init changed the project's REUSE.toml to %q, want %q", got, edited)
+		}
 	}
 }
 

@@ -13,12 +13,15 @@ package features
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/cucumber/godog"
+	toml "github.com/pelletier/go-toml/v2"
 )
 
 // stampedVersion is the version the binary under test is stamped with, as a
@@ -54,6 +57,17 @@ type Driver interface {
 	Teardown()
 	Write(name string, data []byte) error
 	Run(Run) (Result, error)
+}
+
+// Workshop is what only the binary driver gives a scenario: its files read back, and the
+// programs it leaves in its folder, Git and the pinned tools, run there. A scenario that needs
+// it carries @binary-only.
+type Workshop interface {
+	Read(name string) ([]byte, error)
+	// Exec runs words in the scenario's folder, with the pinned tools on the PATH, and returns
+	// an error with a ToolMissing method when words[0] or one of needs is not to be found, so the
+	// scenario reports skipped, not failed.
+	Exec(words []string, needs ...string) (Result, error)
 }
 
 // world is one scenario's state.
@@ -171,6 +185,18 @@ func Initialize(sc *godog.ScenarioContext, d Driver) {
 	sc.Step(`^its JSON output gives the stamped version and commit$`, w.jsonGivesBuild)
 	sc.Step(`^its JSON output reports the roles flag "([^"]*)" as (true|false)$`, w.jsonReportsRolesFlag)
 	sc.Step(`^its standard output is one line$`, w.stdoutIsOneLine)
+
+	sc.Step(`^the file "([^"]*)" is, byte for byte:$`, func(name string, doc *godog.DocString) error {
+		return w.fileIs(name, doc.Content+"\n")
+	})
+	sc.Step(`^the file "([^"]*)" says "([^"]*)"$`, w.fileSays)
+	sc.Step(`^the file "([^"]*)" says:$`, func(name string, doc *godog.DocString) error {
+		return w.fileSays(name, doc.Content)
+	})
+	sc.Step(`^the command "([^"]*)" runs$`, func(line string) error {
+		return w.exec(line)
+	})
+	sc.Step(`^the mise task "([^"]*)" runs$`, w.task)
 
 	sc.Step(`^the file "([^"]*)" holds:$`, func(name string, doc *godog.DocString) error {
 		return w.d.Write(name, []byte(doc.Content+"\n"))
@@ -368,4 +394,95 @@ func (w *world) stdoutIsOneLine() error {
 		return fmt.Errorf("standard output is not one line\n%s", w.report())
 	}
 	return nil
+}
+
+// The steps of a scenario that reads the files init wrote and runs the programs beside it.
+
+func (w *world) workshop() (Workshop, error) {
+	shop, ok := w.d.(Workshop)
+	if !ok {
+		return nil, errors.New("this driver cannot read files or run other programs: tag the scenario @binary-only")
+	}
+	return shop, nil
+}
+
+// fileIs is whether the scenario's file holds exactly want.
+func (w *world) fileIs(name, want string) error {
+	shop, err := w.workshop()
+	if err != nil {
+		return err
+	}
+	got, err := shop.Read(name)
+	if err != nil {
+		return err
+	}
+	if string(got) != want {
+		return fmt.Errorf("%s is not as it was, byte for byte\n--- want\n%s--- got\n%s", name, want, got)
+	}
+	return nil
+}
+
+// fileSays is whether the scenario's file contains text.
+func (w *world) fileSays(name, text string) error {
+	shop, err := w.workshop()
+	if err != nil {
+		return err
+	}
+	got, err := shop.Read(name)
+	if err != nil {
+		return err
+	}
+	if !strings.Contains(string(got), text) {
+		return fmt.Errorf("%s does not say %q\n%s", name, text, got)
+	}
+	return nil
+}
+
+// exec runs a command line of words, split as a scenario wrote them and run without a shell,
+// and keeps what it gave for the steps that read a run's result.
+func (w *world) exec(line string) error {
+	words, err := commandWords(line)
+	if err != nil {
+		return err
+	}
+	return w.execWords(words)
+}
+
+// execWords runs words and keeps the result. A program the machine lacks skips the scenario, except in CI (the CI variable set), where it fails so a job that forgot to install a tool cannot pass without running the scenario.
+func (w *world) execWords(words []string, needs ...string) error {
+	shop, err := w.workshop()
+	if err != nil {
+		return err
+	}
+	w.result, err = shop.Exec(words, needs...)
+	var missing interface{ ToolMissing() }
+	if errors.As(err, &missing) && os.Getenv("CI") == "" {
+		return godog.ErrSkip
+	}
+	return err
+}
+
+// task runs the command of a task of mise.toml in the scenario's folder, by the shell, as mise does
+// when it runs a one-line task.
+func (w *world) task(name string) error {
+	shop, err := w.workshop()
+	if err != nil {
+		return err
+	}
+	manifest, err := shop.Read("mise.toml")
+	if err != nil {
+		return err
+	}
+	var parsed struct {
+		Tasks map[string]struct{ Run string }
+	}
+	if err := toml.Unmarshal(manifest, &parsed); err != nil {
+		return fmt.Errorf("mise.toml is not TOML: %w", err)
+	}
+	command := parsed.Tasks[name].Run
+	if command == "" {
+		return fmt.Errorf("mise.toml has no task %q with a run line", name)
+	}
+	// The first word of a task is the pinned tool it runs.
+	return w.execWords([]string{"sh", "-c", command}, strings.Fields(command)[0])
 }

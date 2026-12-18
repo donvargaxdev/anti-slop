@@ -34,7 +34,78 @@ func (b *binary) Setup() error {
 func (b *binary) Teardown() { _ = os.RemoveAll(b.dir) }
 
 func (b *binary) Write(name string, data []byte) error {
-	return os.WriteFile(filepath.Join(b.dir, name), data, 0o600)
+	path := filepath.Join(b.dir, name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o600)
+}
+
+// Read is a file of the scratch folder.
+func (b *binary) Read(name string) ([]byte, error) {
+	return os.ReadFile(filepath.Join(b.dir, name))
+}
+
+// Exec runs words in the scratch folder, in the clean environment, with the folder of each
+// program it needs, and of words[0], put on the PATH. A missing one is a toolMissing error.
+func (b *binary) Exec(words []string, needs ...string) (Result, error) {
+	env := b.env()
+	for _, program := range append([]string{words[0]}, needs...) {
+		dir, err := programDir(program)
+		if err != nil {
+			return Result{}, toolMissing{program, err}
+		}
+		env = setEnv(env, "PATH", dir+string(os.PathListSeparator)+pathOf(env))
+	}
+	cmd := exec.Command(words[0], words[1:]...)
+	cmd.Dir = b.dir
+	cmd.Env = env
+	var stdout, stderr strings.Builder
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	err := cmd.Run()
+	result := Result{Stdout: stdout.String(), Stderr: stderr.String()}
+	var exit *exec.ExitError
+	switch {
+	case err == nil:
+	case errors.As(err, &exit):
+		result.Exit = exit.ExitCode()
+	default:
+		return result, fmt.Errorf("running %s: %w", words[0], err)
+	}
+	return result, nil
+}
+
+// toolMissing is the error of a program the scenario needs and the machine lacks. The steps
+// read it by its method alone, so the driver and the steps share no name.
+type toolMissing struct {
+	program string
+	cause   error
+}
+
+func (e toolMissing) Error() string {
+	return "a program the scenario runs is not available: " + e.program + ": " + e.cause.Error()
+}
+func (toolMissing) ToolMissing() {}
+
+// programDir is the folder of the program called name: the one the PATH has, and else the one
+// mise installed from the lock init wrote (mise install --locked), which the CI jobs run before
+// these scenarios.
+func programDir(name string) (string, error) {
+	if found, err := exec.LookPath(name); err == nil {
+		return filepath.Dir(found), nil
+	}
+	root, err := moduleRoot()
+	if err != nil {
+		return "", err
+	}
+	cmd := exec.Command("mise", "which", name)
+	cmd.Dir = root
+	out, err := cmd.Output()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Dir(strings.TrimSpace(string(out))), nil
 }
 
 func (b *binary) Mkdir(name string) error { return os.Mkdir(filepath.Join(b.dir, name), 0o755) }

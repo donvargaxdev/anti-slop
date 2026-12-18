@@ -28,6 +28,10 @@ min_version = "2026.10.22"
 "github:caarlos0/svu" = "3.4.4"
 "github:orhun/git-cliff" = "2.14.2"
 "github:goreleaser/goreleaser" = "2.18.2"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+"aqua:astral-sh/uv" = "0.13.6"
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+"pipx:reuse" = "6.3.0"
 
 [settings]
 # anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
@@ -69,3 +73,13 @@ run = "GOROOT=$(go env GOROOT) go-licenses save ./... --save_path third_party/li
 [tasks.secrets]
 description = "Scan the commits for credentials with gitleaks"
 run = "gitleaks git --redact --verbose --no-banner --no-color"
+
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+[tasks.reuse]
+description = "Report the files that lack copyright and licence information (REUSE)"
+run = "reuse lint || test $? -eq 1"
+
+# anti-slop init: managed by init, which updates it on a later run. Delete this line to make it yours.
+[tasks.attribution]
+description = "Print the attribution list of the repository as an SPDX document"
+run = "reuse spdx"
