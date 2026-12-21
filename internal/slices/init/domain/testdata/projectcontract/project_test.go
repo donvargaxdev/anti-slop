@@ -11,12 +11,14 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/donvargaxdev/anti-slop/internal/cli"
 	rolesconfig "github.com/donvargaxdev/anti-slop/internal/engine/roles/config"
+	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/command"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/domain"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
@@ -102,6 +104,7 @@ func TestProjectContract(t *testing.T) {
 			t.Run("cancellation", func(t *testing.T) { checkCancellation(t, open) })
 			t.Run("go.mod", func(t *testing.T) { checkGoMod(t, open) })
 			t.Run("packages", func(t *testing.T) { checkPackages(t, open) })
+			t.Run("manifests", func(t *testing.T) { checkManifests(t, open) })
 			t.Run("idempotence", func(t *testing.T) { checkIdempotence(t, open) })
 			t.Run("conflict", func(t *testing.T) { checkConflict(t, open) })
 			t.Run("lock conflict", func(t *testing.T) { checkLockConflict(t, open) })
@@ -725,4 +728,32 @@ func checkCompanionsFollowTheirHeader(t *testing.T, open func(*testing.T, map[st
 		assertConfigurationFailure(t, p.Configure(t.Context(), stacks), module+" already exists")
 		assertSnapshot(t, p, before)
 	})
+}
+
+func checkManifests(t *testing.T, open func(*testing.T, map[string][]byte) fixture) {
+	t.Helper()
+	p := open(t, map[string][]byte{
+		"package.json":                []byte(`{"name": "root", "devDependencies": {"typescript": "^5"}}`),
+		"apps/web/package.json":       []byte(`{"name": "@app/web", "dependencies": {"react": "1"}, "peerDependencies": {"react-dom": "1"}, "optionalDependencies": {"fsevents": "1"}, "devDependencies": {"react": "1"}}`),
+		"apps/web/src/a.ts":           nil,
+		"node_modules/n/package.json": []byte(`{"name": "n"}`),
+		"vendor/v/package.json":       []byte(`{"name": "v"}`),
+	})
+	got, failure := p.Manifests(t.Context())
+	want := []rolesport.Manifest{
+		{Dir: ".", Name: "root", Dependencies: []string{"typescript"}},
+		{Dir: "apps/web", Name: "@app/web", Dependencies: []string{"fsevents", "react", "react-dom"}},
+	}
+	if failure != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("Manifests = %+v, %v, want %+v", got, failure, want)
+	}
+	bad := open(t, map[string][]byte{"a/package.json": []byte(`{"dependencies": {"a*b": "1"}}`)})
+	if _, failure := bad.Manifests(t.Context()); !errors.As(failure, new(port.Failed)) || !strings.Contains(failure.Error(), "a/package.json") {
+		t.Errorf("Manifests with a dependency that is no package name = %v, want a failure naming a/package.json", failure)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, failure := p.Manifests(ctx); failure != (port.Cancelled{}) {
+		t.Errorf("Manifests with a done context = %v, want Cancelled", failure)
+	}
 }

@@ -142,7 +142,7 @@ var fixedPortSurface = []string{
 	"Failure",
 	"Invalid", "Invalid.Error", "Invalid.Problems",
 	"Unsupported", "Unsupported.Error",
-	"Project", "Project.Configure", "Project.GoMod", "Project.Packages", "Project.RoleStore", "Project.Visit",
+	"Project", "Project.Configure", "Project.GoMod", "Project.Manifests", "Project.Packages", "Project.RoleStore", "Project.Visit",
 	"SkipDirectory",
 	// What init detects. Layers, Coverage, Vulncheck, Notices and Self were each one check's before the rule; they
 	// stay, and no field is added for a check: it reads what it needs from the project.
