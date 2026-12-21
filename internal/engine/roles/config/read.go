@@ -33,6 +33,8 @@ func parse(data []byte) (port.Config, []string) {
 			c.Version = integer(entry.value, "version", &problems)
 		case "go":
 			c.Go, c.Renamed = readGo(entry.value, &problems)
+		case "typescript":
+			c.TypeScript, _, _ = readSection(entry.value, "typescript", &problems)
 		case "doc_caps":
 			c.DocCaps = readDocCaps(entry.value, &problems)
 		default:
@@ -163,32 +165,43 @@ func list(n *yaml.Node, path string, problems *[]string) []*yaml.Node {
 }
 
 func readGo(n *yaml.Node, problems *[]string) (port.Go, bool) {
-	var g port.Go
+	d, module, renamed := readSection(n, "go", problems)
+	return port.Go{Module: module, Roles: d.Roles, Slices: d.Slices, CoreImports: d.CoreImports, CoreTestImports: d.CoreTestImports}, renamed
+}
+
+// readSection reads the section of a language: its roles, features and allowed packages. Only
+// go has a module, and only go has the former names domain, cmd and slices to read.
+func readSection(n *yaml.Node, language string, problems *[]string) (port.TypeScript, string, bool) {
+	var d port.TypeScript
+	var module string
 	renamed := false
 	given := map[string]bool{}
-	for _, entry := range mapping(n, "go", problems) {
-		key := "go." + entry.key
+	for _, entry := range mapping(n, language, problems) {
+		key := language + "." + entry.key
 		given[entry.key] = true
-		switch entry.key {
-		case "module":
-			g.Module = text(entry.value, key, problems)
-		case "roles":
+		switch {
+		case entry.key == "module" && language == "go":
+			module = text(entry.value, key, problems)
+		case entry.key == "roles":
 			for i, item := range list(entry.value, key, problems) {
 				name, paths := readNamed(item, fmt.Sprintf("%s[%d]", key, i), problems)
-				current := domain.Canonical(name)
+				current := name
+				if language == "go" {
+					current = domain.Canonical(name)
+				}
 				renamed = renamed || current != name
-				g.Roles = append(g.Roles, port.Role{Name: current, Paths: paths})
+				d.Roles = append(d.Roles, port.Role{Name: current, Paths: paths})
 			}
-		case "features", "slices":
+		case entry.key == "features", entry.key == "slices" && language == "go":
 			renamed = renamed || entry.key == "slices"
 			for i, item := range list(entry.value, key, problems) {
 				name, paths := readNamed(item, fmt.Sprintf("%s[%d]", key, i), problems)
-				g.Slices = append(g.Slices, port.Slice{Name: name, Paths: paths})
+				d.Slices = append(d.Slices, port.Slice{Name: name, Paths: paths})
 			}
-		case "core_imports":
-			g.CoreImports = readStrings(entry.value, key, problems)
-		case "core_test_imports":
-			g.CoreTestImports = readStrings(entry.value, key, problems)
+		case entry.key == "core_imports":
+			d.CoreImports = readStrings(entry.value, key, problems)
+		case entry.key == "core_test_imports":
+			d.CoreTestImports = readStrings(entry.value, key, problems)
 		default:
 			*problems = append(*problems, key+": is not a key of the format")
 		}
@@ -196,7 +209,7 @@ func readGo(n *yaml.Node, problems *[]string) (port.Go, bool) {
 	if given["features"] && given["slices"] {
 		*problems = append(*problems, "go.slices: is the former name of go.features, which is given too")
 	}
-	return g, renamed
+	return d, module, renamed
 }
 
 func readStrings(n *yaml.Node, path string, problems *[]string) []string {

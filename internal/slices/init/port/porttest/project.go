@@ -2,12 +2,14 @@ package porttest
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"maps"
 	"path"
 	"slices"
 	"strings"
 
+	roles "github.com/donvargaxdev/anti-slop/internal/engine/roles/domain"
 	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
 	rolestest "github.com/donvargaxdev/anti-slop/internal/engine/roles/port/porttest"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
@@ -239,4 +241,23 @@ var starters = map[string]bool{"REUSE.toml": true}
 // starts is whether the file called name is one init leaves to the project once it exists.
 func (*Project) starts(name string) bool {
 	return starters[name]
+}
+
+func (p *Project) Manifests(ctx context.Context) ([]rolesport.Manifest, port.Failure) {
+	if ctx.Err() != nil {
+		return nil, port.Cancelled{}
+	}
+	var manifests []rolesport.Manifest
+	for _, name := range slices.Sorted(maps.Keys(p.Files)) {
+		if skipped(name) || path.Base(name) != "package.json" {
+			continue
+		}
+		manifest, err := roles.ParseManifest(path.Dir(name), p.Files[name])
+		if err != nil {
+			return nil, port.Failed{Detail: err.Error()}
+		}
+		manifests = append(manifests, manifest)
+	}
+	slices.SortFunc(manifests, func(a, b rolesport.Manifest) int { return cmp.Compare(a.Dir, b.Dir) })
+	return manifests, nil
 }

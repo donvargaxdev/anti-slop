@@ -111,6 +111,10 @@ type Project interface {
 	Packages(ctx context.Context) ([]string, Failure)
 	// RoleStore is where the project keeps its role configuration.
 	RoleStore() rolesport.Store
+	// Manifests lists the package.json files of the project, sorted by folder. It skips the
+	// directories SkipDirectory names. A file that is not JSON, or names a dependency that
+	// is no npm package name, is a Failed failure naming it.
+	Manifests(ctx context.Context) ([]rolesport.Manifest, Failure)
 }
 
 func SkipDirectory(name string) bool {

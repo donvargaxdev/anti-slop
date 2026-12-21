@@ -12,7 +12,7 @@ import (
 
 type CLI struct {
 	JSON  bool     `name:"json" negatable:"" env:"ANTI_SLOP_JSON" help:"Print one JSON object with schema and ok, or problems."`
-	Roles []string `name:"roles" sep:"none" help:"Declare the role of Go package directories as role=glob[,glob...], once for each role. The roles are core, features, adapters and entry, and features:name=glob declares the packages a feature owns. The former names domain, slices and cmd still read as core, features and entry, and init writes the new names back. A glob is a directory from the project root: * and ? match inside a directory name and a whole ** segment matches any number of directories. They are saved in anti-slop.yaml, and a role there is replaced when its name is given again."`
+	Roles []string `name:"roles" sep:"none" help:"Declare the role of Go package directories, or in a project with TypeScript and no Go of TypeScript files, as role=glob[,glob...], once for each role. The roles are core, features, adapters and entry, and features:name=glob declares the packages a feature owns. The former names domain, slices and cmd still read as core, features and entry, and init writes the new names back. A glob is a directory from the project root: * and ? match inside a directory name and a whole ** segment matches any number of directories. For TypeScript a glob also names a file, such as apps/api/src/server.ts, and a directory holds the files below it. They are saved in anti-slop.yaml, under go or typescript, and a role there is replaced when its name is given again."`
 }
 
 func (CLI) Help() string {
@@ -73,7 +73,7 @@ func (c CLI) printJSON(ui *cli.UI, report domain.Report) int {
 		OK     bool         `json:"ok"`
 		Roles  *rolesReport `json:"roles,omitempty"`
 	}{Schema: 1, OK: true}
-	if report.Go {
+	if report.Go || report.TypeScript {
 		out.Roles = &rolesReport{Declared: report.Declared, Imports: report.Imports, Coverage: report.Coverage, Vulncheck: report.Vulncheck, Notices: report.Notices, Packages: []assignment{}}
 		for _, p := range report.Packages {
 			out.Roles.Packages = append(out.Roles.Packages, assignment{p.Dir, p.Role, p.Slice})
@@ -84,6 +84,9 @@ func (c CLI) printJSON(ui *cli.UI, report domain.Report) int {
 }
 
 func printRoles(ui *cli.UI, report domain.Report) int {
+	if report.TypeScript {
+		return printTypeScriptRoles(ui, report)
+	}
 	if !report.Go {
 		return 0
 	}
@@ -144,4 +147,15 @@ func Classify(err error) ([]*cli.Problem, bool) {
 		return []*cli.Problem{cli.Interrupted()}, true
 	}
 	return []*cli.Problem{cli.Internal(failure)}, true
+}
+
+func printTypeScriptRoles(ui *cli.UI, report domain.Report) int {
+	line := "No TypeScript roles are declared in anti-slop.yaml, so there are no import boundaries."
+	if report.Declared {
+		line = "TypeScript roles declared in anti-slop.yaml. Import boundaries: oxlintrc.json holds them as no-restricted-imports overrides."
+	}
+	if _, err := fmt.Fprintln(ui.Stdout, line); err != nil {
+		return ui.Fail(err, false)
+	}
+	return 0
 }

@@ -17,6 +17,9 @@ const header = `# Roles of the Go packages, read by the layer and coverage check
 # it. Nothing is guessed from a directory's name: role-based rules only report
 # until a role or a feature is declared here.
 #
+# The typescript key declares the same for TypeScript files: its globs name files, such as
+# packages/core/** or apps/api/src/server.ts, and its two lists name npm packages.
+#
 # core_imports lists the third-party packages core's code may import, and
 # core_test_imports the ones its tests may import too: core imports nothing else
 # outside the standard library.
@@ -27,9 +30,17 @@ const header = `# Roles of the Go packages, read by the layer and coverage check
 `
 
 type document struct {
-	Version int             `yaml:"version"`
-	Go      *goPart         `yaml:"go,omitempty"`
-	DocCaps *map[string]int `yaml:"doc_caps,omitempty"`
+	Version    int             `yaml:"version"`
+	Go         *goPart         `yaml:"go,omitempty"`
+	TypeScript *tsPart         `yaml:"typescript,omitempty"`
+	DocCaps    *map[string]int `yaml:"doc_caps,omitempty"`
+}
+
+type tsPart struct {
+	Roles           []named  `yaml:"roles"`
+	Features        []named  `yaml:"features"`
+	CoreImports     []string `yaml:"core_imports"`
+	CoreTestImports []string `yaml:"core_test_imports"`
 }
 
 type goPart struct {
@@ -62,6 +73,18 @@ func render(c port.Config) ([]byte, error) {
 	}
 	for _, feature := range c.Go.Slices {
 		doc.Go.Features = append(doc.Go.Features, named{feature.Name, feature.Paths})
+	}
+	if t := c.TypeScript; len(t.Roles) > 0 || len(t.Slices) > 0 || len(t.CoreImports) > 0 || len(t.CoreTestImports) > 0 {
+		doc.TypeScript = &tsPart{
+			Roles: []named{}, Features: []named{},
+			CoreImports: append([]string{}, t.CoreImports...), CoreTestImports: append([]string{}, t.CoreTestImports...),
+		}
+		for _, role := range t.Roles {
+			doc.TypeScript.Roles = append(doc.TypeScript.Roles, named{role.Name, role.Paths})
+		}
+		for _, feature := range t.Slices {
+			doc.TypeScript.Features = append(doc.TypeScript.Features, named{feature.Name, feature.Paths})
+		}
 	}
 	if c.DocCaps != nil {
 		doc.DocCaps = &c.DocCaps

@@ -169,7 +169,7 @@ func render(generated files, stacks port.Stacks, lock string, nodePinned bool) {
 		manifest += typeScriptTools
 		settings += "minimum_release_age = \"7d\"\n" + npmSettings
 		runners += typeScriptRunner
-		generated["oxlintrc.json"] = oxlintConfig
+		generated[oxlintFile] = oxlintrc(stacks)
 	}
 	if stacks.Prose {
 		runners += proseRunner
