@@ -134,7 +134,7 @@ reviewdog runner is unchanged, so the findings show on changed lines only, as ev
 | -------- | --------------------------------------------------- | ----------------------------------------------------------------------- |
 | core     | core, the platform's own modules, `core_imports`    | any other dependency of a `package.json`, any other role's files        |
 | feature  | core, the features no feature owns, its own files   | adapters, entry, another feature                                        |
-| adapters | core, other adapters                                | features, entry                                                         |
+| adapters | core, its own files, a feature that holds it        | other adapters (each glob is one), other features, entry                |
 | entry    | everything                                          |                                                                         |
 
 Core's tests, which are the `*.test.*` and `*.spec.*` files and the `__tests__` folders of core's
@@ -153,15 +153,20 @@ What the static patterns cover. They match the text of a static `import` or `exp
 
 - a package by its name, `@app/api-client` and anything under it, for an adapter, an entry or a
   feature that a `package.json` names, when a glob holds the whole package folder;
-- a relative specifier to the folder or file of a role, from the files of a glob and from up to
-  four folders below the folder the glob fixes (`apps/api/src/routes/x` for
-  `apps/api/src/routes/x/**`), with the file extension or without;
+- a relative specifier to the folder or file of a role, from the files of a glob and from any
+  folder below the folder the glob fixes (`apps/api/src/routes/x` for `apps/api/src/routes/x/**`),
+  with the file extension or without. Up to four folders deep the pattern counts the `../`; below
+  that a `**` segment stands for the rest, so no folder is left out, and a specifier that climbs
+  that far may match a path with a real folder among its `../`;
+- a specifier with no `../`, `./my-app` or `./store/db`, from a file that sits beside or above
+  what it imports, as in a starter project whose core, adapter and entry are files of one folder.
+  Its pattern leads with `**/`, so it also matches a longer path that ends the same;
 - an npm dependency, and its subpaths, for core.
 
-They do not cover a path alias from `tsconfig.json`, a computed `import()` or `require`, a
-specifier that reaches a file by a symbolic link, or a feature's own adapters, which are not told
-apart from other adapters. A specifier from a file that sits beside the folder it imports, with no
-`../`, is not matched either.
+They do not cover a path alias from `tsconfig.json`, a computed `import()` or `require`, or a
+specifier that reaches a file by a symbolic link. A feature's own adapters are the adapters whose
+folder a feature's glob holds, such as `apps/api/src/routes/x/store/**` in feature `x`, and an
+adapter may import the feature that holds it.
 Files no role names are not judged and may be imported by any file but core's, which has no way to
 tell them from a dependency. Two roles that name the same file give it the first role listed;
 a feature's files are before the role `features` itself.

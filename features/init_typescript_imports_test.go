@@ -70,6 +70,63 @@ var importTable = []importCase{
 	{"apps/web/src/lib/util.ts", "../routes/y/view", false, "or any file of its own package"},
 }
 
+// moreImportTable are imports the first table's layout leaves to chance: folders of a feature
+// deeper than any fixed count, and adapters that import each other or themselves.
+var moreImportTable = []importCase{
+	{"apps/api/src/routes/x/a/b/c/d/e/deep.ts", "../../../../../../../store", true, "a nested folder of a feature, deeper than any count"},
+	{"apps/api/src/routes/x/a/b/c/d/e/deep.ts", "../../../../../../../store/db", true, "a file of the adapter from there"},
+	{"apps/api/src/routes/x/a/b/c/d/e/deep.ts", "../../../../../view", false, "a parent import within the same feature from there"},
+	{"apps/api/src/store/index.ts", "@app/api-client", true, "one adapter imports another adapter's package"},
+	{"apps/api/src/store/index.ts", "../store/db", false, "an adapter imports its own files"},
+	{"apps/api/src/store/index.ts", "./db", false, "an adapter imports its own folder"},
+	{"packages/api-client/src/client.ts", "./fetch", false, "an adapter package imports its own files"},
+	{"packages/api-client/src/client.ts", "@app/core", false, "an adapter package imports core"},
+}
+
+// singleFileConfig is a starter project: core, an adapter and entry are single files that sit
+// in one folder, and import each other as "./name".
+const singleFileConfig = `version: 1
+typescript:
+  roles:
+    - name: core
+      paths:
+        - src/model.ts
+    - name: adapters
+      paths:
+        - src/my-app.ts
+        - src/x/store/**
+    - name: entry
+      paths:
+        - src/main.ts
+  features:
+    - name: x
+      paths:
+        - src/x/**
+`
+
+var singleFileTable = []importCase{
+	{"src/model.ts", "./my-app", true, "core imports an adapter beside it"},
+	{"src/model.ts", "./my-app.js", true, "with its extension"},
+	{"src/main.ts", "./my-app", false, "entry wires the adapter"},
+	{"src/my-app.ts", "./model", false, "an adapter imports core"},
+	{"src/my-app.ts", "./main", true, "an adapter imports entry"},
+	{"src/my-app.ts", "./x/view", true, "an adapter imports a feature that does not hold it"},
+	{"src/x/store/db.ts", "../view", false, "an adapter imports the feature that holds it"},
+	{"src/x/store/db.ts", "../../my-app", true, "an adapter imports another adapter"},
+}
+
+func TestInitTypeScriptSingleFileRoles(t *testing.T) {
+	bin := rolesBinary(t)
+	project := typeScriptProject(t, map[string]string{"anti-slop.yaml": singleFileConfig, "src/model.ts": "export {};\n"})
+	initOK(t, bin, project)
+	config := readOxlint(t, readProjectFile(t, project, "oxlintrc.json"))
+	for _, tc := range singleFileTable {
+		if got := config.reports(t, tc.file, tc.spec); got != tc.reported {
+			t.Errorf("%s importing %q is reported = %v, want %v: %s", tc.file, tc.spec, got, tc.reported, tc.why)
+		}
+	}
+}
+
 func TestInitTypeScriptImportRules(t *testing.T) {
 	bin := rolesBinary(t)
 	project := typeScriptProject(t, map[string]string{"anti-slop.yaml": layoutConfig, "packages/core/src/ports.ts": "export {};\n"})
@@ -78,7 +135,7 @@ func TestInitTypeScriptImportRules(t *testing.T) {
 	if !slices.Equal(config.Extends, []string{".anti-slop/landmines/configs/recommended.json"}) || !slices.Equal(config.IgnorePatterns, []string{".anti-slop/**"}) {
 		t.Errorf("the generated configuration lost the landmines extension or the ignores: %+v %+v", config.Extends, config.IgnorePatterns)
 	}
-	for _, tc := range importTable {
+	for _, tc := range append(slices.Clone(importTable), moreImportTable...) {
 		if got := config.reports(t, tc.file, tc.spec); got != tc.reported {
 			t.Errorf("%s importing %q is reported = %v, want %v: %s", tc.file, tc.spec, got, tc.reported, tc.why)
 		}

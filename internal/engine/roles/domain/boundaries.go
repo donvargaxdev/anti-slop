@@ -12,10 +12,10 @@ import (
 )
 
 // nestedFolders is how many folders below the fixed folder of a declared glob a relative
-// specifier is written for. A glob such as apps/api/src/routes/x/** holds files in
+// specifier is written for exactly. A glob such as apps/api/src/routes/x/** holds files in
 // apps/api/src/routes/x, in a folder below it and so on, and each folder adds one "../" to the
-// specifier that reaches the same file. Static patterns cannot count, so each depth is one
-// pattern, up to this one.
+// specifier that reaches the same file. Static patterns cannot count, so each depth up to this
+// one is one pattern, and one more with a "**" segment covers every deeper folder.
 const nestedFolders = 4
 
 // ownedFeature is the kind of a component that is one named feature's packages. The other
@@ -65,6 +65,8 @@ type tsComponent struct {
 	name  string
 	kind  string
 	globs []string
+	// owners are the names of the features that hold the folder of an adapter.
+	owners []string
 }
 
 // describe is how a message names the component.
@@ -85,12 +87,27 @@ func components(d port.TypeScript) []tsComponent {
 			out = append(out, tsComponent{name: featurePrefix + feature.Name, kind: ownedFeature, globs: feature.Paths})
 		}
 	}
+	adapter := func(glob string) tsComponent {
+		c := tsComponent{name: "adapters:" + glob, kind: Adapters, globs: []string{glob}}
+		for _, feature := range d.Slices {
+			if slices.ContainsFunc(feature.Paths, func(own string) bool { return holdsFolder(own, glob) }) {
+				c.owners = append(c.owners, featurePrefix+feature.Name)
+			}
+		}
+		return c
+	}
 	placed := false
 	for _, role := range d.Roles {
 		name := Canonical(role.Name)
 		if name == Features {
 			owned()
 			placed = true
+		}
+		if name == Adapters {
+			for _, glob := range role.Paths {
+				out = append(out, adapter(glob))
+			}
+			continue
 		}
 		out = append(out, tsComponent{name: name, kind: name, globs: role.Paths})
 	}
@@ -100,10 +117,24 @@ func components(d port.TypeScript) []tsComponent {
 	return out
 }
 
+// holdsFolder is whether the glob names a whole folder, with no wildcard but a closing "**", that
+// is the fixed folder of other or holds it.
+func holdsFolder(glob, other string) bool {
+	folder := segments(glob)
+	if n := len(folder); n > 0 && folder[n-1] == "**" {
+		folder = folder[:n-1]
+	}
+	if len(folder) == 0 || slices.ContainsFunc(folder, func(s string) bool { return strings.ContainsAny(s, "*?") }) || sourceFile(folder[len(folder)-1]) {
+		return false
+	}
+	return within(folder, parse(other).prefix)
+}
+
 // refuses is whether files of the component c may not import files of d. Core imports only
 // core. A feature, and the features no feature owns, import core and the features no feature
-// owns, and never an adapter, entry or another feature. An adapter imports core and its own
-// kind. Entry imports everything. A feature's own adapters are not told apart from the others.
+// owns, and never an adapter, entry or another feature. An adapter, each glob of the role being
+// one, imports core, its own files and the features that hold its folder, and never another
+// adapter, a feature or entry. Entry imports everything.
 func (c tsComponent) refuses(d tsComponent) bool {
 	switch c.kind {
 	case Core:
@@ -113,7 +144,13 @@ func (c tsComponent) refuses(d tsComponent) bool {
 	case ownedFeature:
 		return d.name != c.name && (d.kind == ownedFeature || d.kind == Adapters || d.kind == Entry)
 	case Adapters:
-		return d.kind == Features || d.kind == ownedFeature || d.kind == Entry
+		switch d.kind {
+		case Adapters:
+			return d.name != c.name
+		case ownedFeature:
+			return !slices.Contains(c.owners, d.name)
+		}
+		return d.kind == Features || d.kind == Entry
 	}
 	return false
 }
@@ -355,8 +392,10 @@ func sourceFile(segment string) bool {
 }
 
 // relative are the patterns of the relative specifiers that name the files of target from the
-// files of source, at each depth up to nestedFolders below source's fixed folder. A target in
-// source's own folder or inside it is written with no "../" and is not matched.
+// files of source: at each depth up to nestedFolders below source's fixed folder, and with a "**"
+// segment past it, so that no folder is left out. A target in source's own folder or inside it is
+// written "./name", which a matcher may read with or without its "./", so its patterns lead with
+// "**/", which matches both.
 func relative(source, target scope) []string {
 	common := 0
 	for common < len(source.prefix) && common < len(target.segments) &&
@@ -381,16 +420,24 @@ func relative(source, target scope) []string {
 		tails = []string{path, path + "/**"}
 	}
 	var out []string
+	ups := len(source.prefix) - common
+	if ups == 0 {
+		for _, tail := range tails {
+			out = append(out, "**/"+tail)
+		}
+		return out
+	}
 	for depth := range nestedFolders + 1 {
 		if depth > 0 && source.file {
 			break
 		}
-		ups := len(source.prefix) - common + depth
-		if ups == 0 {
-			continue
-		}
 		for _, tail := range tails {
-			out = append(out, strings.Repeat("../", ups)+tail)
+			out = append(out, strings.Repeat("../", ups+depth)+tail)
+		}
+	}
+	if !source.file {
+		for _, tail := range tails {
+			out = append(out, strings.Repeat("../", ups+nestedFolders+1)+"**/"+tail)
 		}
 	}
 	return out
