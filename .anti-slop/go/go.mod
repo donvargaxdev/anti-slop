@@ -7,5 +7,5 @@ toolchain go1.27.5
 
 require (
 	github.com/golangci/plugin-module-register v0.1.2
-	golang.org/x/tools v0.53.0
+	golang.org/x/tools v0.54.0
 )
