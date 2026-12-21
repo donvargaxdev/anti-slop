@@ -1,6 +1,7 @@
 package features
 
 import (
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -196,4 +197,114 @@ func matchSegments(glob, name []string) bool {
 	}
 	ok, err := path.Match(glob[0], name[0])
 	return err == nil && ok && matchSegments(glob[1:], name[1:])
+}
+
+// overlapCase is a declaration the layout of issue #155 does not exercise: roles whose globs
+// overlap, wildcard folders that two roles share, and the files a glob names by extension.
+type overlapCase struct {
+	name   string
+	config string
+	files  map[string]string
+	table  []importCase
+}
+
+var overlapCases = []overlapCase{
+	{
+		name: "a package of a higher-priority role is not the lower role's",
+		config: `version: 1
+typescript:
+  roles:
+    - name: core
+      paths:
+        - packages/core/**
+    - name: adapters
+      paths:
+        - packages/**
+`,
+		table: []importCase{
+			{"packages/core/src/index.ts", "@app/core", false, "core imports its own package though a later glob holds it"},
+			{"packages/core/src/index.ts", "@app/core/ports", false, "a subpath of it"},
+			{"packages/core/src/index.ts", "@app/api-client", true, "core imports the package the later glob gives to adapters"},
+		},
+	},
+	{
+		name: "a core glob of an extension holds its tests",
+		config: `version: 1
+typescript:
+  roles:
+    - name: core
+      paths:
+        - packages/core/src/**/*.ts
+        - packages/core/test/__tests__/helper.ts
+  core_imports:
+    - zod
+  core_test_imports:
+    - fast-check
+`,
+		table: []importCase{
+			{"packages/core/src/index.ts", "fast-check", true, "production core imports a test-only dependency"},
+			{"packages/core/src/index.test.ts", "fast-check", false, "a test of the glob imports it"},
+			{"packages/core/src/deep/index.spec.ts", "fast-check", false, "a spec of a nested folder does too"},
+			{"packages/core/src/__tests__/index.ts", "fast-check", false, "a file of a tests folder does too"},
+			{"packages/core/test/__tests__/helper.ts", "fast-check", false, "a file named in a tests folder does too"},
+			{"packages/core/src/index.test.ts", "hono", true, "a test still imports no framework"},
+		},
+	},
+	{
+		name: "roles that share wildcard folders",
+		config: `version: 1
+typescript:
+  roles:
+    - name: core
+      paths:
+        - packages/*/src/domain/**
+    - name: adapters
+      paths:
+        - packages/*/src/infra/**
+`,
+		table: []importCase{
+			{"packages/core/src/domain/model.ts", "../infra/db", true, "core imports an adapter of its package"},
+			{"packages/core/src/domain/deep/model.ts", "../../infra/db", true, "from a nested folder"},
+			{"packages/core/src/domain/model.ts", "./other", false, "core imports core"},
+			{"packages/core/src/infra/db.ts", "../domain/model", false, "an adapter imports core"},
+		},
+	},
+	{
+		name: "entry listed before the roles it wires",
+		config: `version: 1
+typescript:
+  roles:
+    - name: entry
+      paths:
+        - src/main.ts
+    - name: adapters
+      paths:
+        - src/store/**
+    - name: features
+      paths:
+        - src/**
+`,
+		table: []importCase{
+			{"src/main.ts", "./store/db", false, "entry wires an adapter, though a lower role holds its file"},
+			{"src/route.ts", "./store/db", true, "a feature does not"},
+		},
+	},
+}
+
+func TestInitTypeScriptOverlappingRoles(t *testing.T) {
+	bin := rolesBinary(t)
+	for _, tc := range overlapCases {
+		t.Run(tc.name, func(t *testing.T) {
+			files := map[string]string{"anti-slop.yaml": tc.config}
+			maps.Copy(files, tc.files)
+			project := typeScriptProject(t, files)
+			initOK(t, bin, project)
+			config := readOxlint(t, readProjectFile(t, project, "oxlintrc.json"))
+			for _, c := range tc.table {
+				if got := config.reports(t, c.file, c.spec); got != c.reported {
+					t.Errorf("%s importing %q is reported = %v, want %v: %s", c.file, c.spec, got, c.reported, c.why)
+				}
+			}
+		})
+	}
 }

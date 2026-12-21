@@ -172,10 +172,18 @@ func Boundaries(c port.Config, manifests []port.Manifest) []port.Boundary {
 		return cmp.Compare(x.Dir, y.Dir)
 	}), config: c.TypeScript, all: components(c.TypeScript)}
 	out := b.packages()
-	for _, comp := range slices.Backward(b.all) {
-		out = append(out, b.boundaries(comp)...)
+	for i, comp := range slices.Backward(b.all) {
+		out = append(out, b.boundaries(comp, b.restrictsBelow(i))...)
 	}
 	return out
+}
+
+// restrictsBelow is whether a component of lower priority than the i-th holds a restriction, so
+// that the i-th must say it holds none for its own files, or they keep that one.
+func (b builder) restrictsBelow(i int) bool {
+	return slices.ContainsFunc(b.all[i+1:], func(lower tsComponent) bool {
+		return lower.kind == Core || len(b.refusals(lower)) > 0
+	})
 }
 
 type builder struct {
@@ -210,8 +218,9 @@ func reach(patterns []string) port.Restriction {
 }
 
 // boundaries are the boundaries of the component comp: its files, and for core's tests the
-// files that may import more.
-func (b builder) boundaries(comp tsComponent) []port.Boundary {
+// files that may import more. A component with no restriction still has its files' boundary
+// when a lower-priority component's would otherwise apply to them.
+func (b builder) boundaries(comp tsComponent, below bool) []port.Boundary {
 	restrictions := b.refusals(comp)
 	if comp.kind == Core {
 		prod := append(slices.Clone(restrictions), b.dependencies(b.config.CoreImports, "core may import only core and the packages typescript.core_imports lists")...)
@@ -223,7 +232,7 @@ func (b builder) boundaries(comp tsComponent) []port.Boundary {
 		}
 		return out
 	}
-	if len(restrictions) == 0 {
+	if len(restrictions) == 0 && !below {
 		return nil
 	}
 	return []port.Boundary{{Files: filesOf(comp.globs), Restrictions: restrictions}}
@@ -238,7 +247,7 @@ func (b builder) refusals(comp tsComponent) []port.Restriction {
 		}
 		restriction := port.Restriction{Message: fmt.Sprintf("%s may not import %s.", comp.describe(), other.describe())}
 		for _, target := range other.globs {
-			names, patterns := b.targets(target)
+			names, patterns := b.targets(target, other)
 			restriction.Names = appendNew(restriction.Names, names)
 			restriction.Patterns = appendNew(restriction.Patterns, patterns)
 			for _, source := range comp.globs {
@@ -259,17 +268,28 @@ func (b builder) refusals(comp tsComponent) []port.Restriction {
 	return out
 }
 
-// targets are the names of the workspace packages the glob names whole, and the patterns of
-// their subpaths. A package an import reaches by its name is the one its package.json names.
-func (b builder) targets(glob string) ([]string, []string) {
+// targets are the names of the workspace packages the glob names whole that are the component's,
+// not a higher-priority component's, and the patterns of their subpaths. A package an import
+// reaches by its name is the one its package.json names.
+func (b builder) targets(glob string, of tsComponent) ([]string, []string) {
 	var names, patterns []string
 	for _, m := range b.workspace() {
-		if m.Name != "" && Match(glob, m.Dir) {
+		if m.Name != "" && Match(glob, m.Dir) && b.owner(m.Dir).name == of.name {
 			names = append(names, m.Name)
 			patterns = append(patterns, m.Name+"/**")
 		}
 	}
 	return names, patterns
+}
+
+// owner is the component that holds the package in dir: the first by priority that names it.
+func (b builder) owner(dir string) tsComponent {
+	for _, comp := range b.all {
+		if anyMatch(comp.globs, dir) {
+			return comp
+		}
+	}
+	return tsComponent{}
 }
 
 // crossPackage is the patterns of the relative specifiers that reach from the files of source
@@ -397,10 +417,20 @@ func sourceFile(segment string) bool {
 // written "./name", which a matcher may read with or without its "./", so its patterns lead with
 // "**/", which matches both.
 func relative(source, target scope) []string {
+	// The folders both globs name the same way, a wildcard folder such as packages/*/src among
+	// them, are the same folder for a file of one and a file of the other.
+	folder := source.segments
+	if source.file {
+		folder = folder[:len(folder)-1]
+	}
 	common := 0
-	for common < len(source.prefix) && common < len(target.segments) &&
-		source.prefix[common] == target.segments[common] && !strings.ContainsAny(target.segments[common], "*?") {
+	for common < len(folder) && common < len(target.segments) &&
+		folder[common] == target.segments[common] && folder[common] != "**" {
 		common++
+	}
+	fixed := 0
+	for common+fixed < len(folder) && !strings.ContainsAny(folder[common+fixed], "*?") {
+		fixed++
 	}
 	rest := target.segments[common:]
 	for len(rest) > 0 && rest[len(rest)-1] == "**" {
@@ -420,7 +450,7 @@ func relative(source, target scope) []string {
 		tails = []string{path, path + "/**"}
 	}
 	var out []string
-	ups := len(source.prefix) - common
+	ups := fixed
 	if ups == 0 {
 		for _, tail := range tails {
 			out = append(out, "**/"+tail)
@@ -462,21 +492,37 @@ func filesOf(globs []string) []string {
 }
 
 // testSuffixes are the globs, below a folder, of the files a test holds.
-var testSuffixes = []string{"**/*.test.*", "**/*.spec.*", "**/__tests__/**"}
+var testSuffixes = []string{"**/*.test.*", "**/*.spec.*", "**/" + testFolder + "/**"}
+
+// testFolder is the folder name that holds tests.
+const testFolder = "__tests__"
 
 // testFilesOf are the globs of the test files among the files the globs name.
 func testFilesOf(globs []string) []string {
 	var out []string
 	for _, glob := range globs {
 		segments := segments(glob)
-		if n := len(segments); n > 0 && sourceFile(segments[n-1]) {
-			if base := segments[n-1]; strings.Contains(base, ".test.") || strings.Contains(base, ".spec.") {
+		n := len(segments)
+		if n > 0 && sourceFile(segments[n-1]) {
+			base := segments[n-1]
+			dir := segments[:n-1]
+			switch {
+			case strings.Contains(base, ".test.") || strings.Contains(base, ".spec.") || slices.Contains(dir, testFolder):
 				out = appendNew(out, []string{glob})
+			case strings.ContainsAny(base, "*?"):
+				// A glob of every file of an extension holds the tests among them.
+				ext := base[strings.LastIndex(base, "."):]
+				for _, suffix := range []string{"**/*.test" + ext, "**/*.spec" + ext, "**/" + testFolder + "/**/*" + ext} {
+					out = appendNew(out, []string{strings.Join(append(slices.Clone(dir), suffix), "/")})
+				}
 			}
 			continue
 		}
-		if n := len(segments); n > 0 && segments[n-1] == "**" {
+		if n > 0 && segments[n-1] == "**" {
 			segments = segments[:n-1]
+		}
+		if slices.Contains(segments, testFolder) {
+			out = appendNew(out, []string{glob})
 		}
 		for _, suffix := range testSuffixes {
 			out = appendNew(out, []string{strings.Join(append(slices.Clone(segments), suffix), "/")})
