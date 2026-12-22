@@ -307,4 +307,5 @@ url = "https://github.com/astral-sh/uv/releases/download/0.13.6/uv-x86_64-pc-win
 version = "6.3.0"
 backend = "pipx:reuse"
 specifiers = ["6.3.0"]
-uv = { path = ".mise/locks/pipx-reuse/6.3.0", digest = "sha256:70240d9e8e7237cbb1d363b24bab620a53fa98a2eb6b11fe5b85e69330fcd3c0" }
+uv = { path = ".mise/locks/pipx-reuse/6.3.0", digest = "sha256:84d629facffaff2d06a152c30b464004024597fad47beeea4cde22dfbf933f41" }
+options = { extras = "charset-normalizer" }

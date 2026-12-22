@@ -19,7 +19,7 @@ func TestConfigurationPinsReuseAndWritesItsTasksForEveryProject(t *testing.T) {
 		files := ConfigurationWithoutNPMLock(stacks)
 		manifest, lock := string(files["mise.toml"]), string(files["mise.lock"])
 		for _, want := range []string{
-			`"pipx:reuse" = "6.3.0"`,
+			`"pipx:reuse" = { version = "6.3.0", extras = "charset-normalizer" }`,
 			`"aqua:astral-sh/uv" = "0.13.6"`,
 			"[tasks.reuse]\n",
 			"run = \"reuse lint || test $? -eq 1\"\n",
@@ -31,16 +31,17 @@ func TestConfigurationPinsReuseAndWritesItsTasksForEveryProject(t *testing.T) {
 			}
 		}
 		want := "[[tools.\"pipx:reuse\"]]\nversion = \"6.3.0\"\nbackend = \"pipx:reuse\"\nspecifiers = [\"6.3.0\"]\n" +
-			"uv = { path = \".mise/locks/pipx-reuse/6.3.0\", digest = \"sha256:70240d9e8e7237cbb1d363b24bab620a53fa98a2eb6b11fe5b85e69330fcd3c0\" }\n"
+			"uv = { path = \".mise/locks/pipx-reuse/6.3.0\", digest = \"sha256:84d629facffaff2d06a152c30b464004024597fad47beeea4cde22dfbf933f41\" }\n" +
+			"options = { extras = \"charset-normalizer\" }\n"
 		if !strings.Contains(lock, want) {
 			t.Errorf("%s: mise.lock lacks %q:\n%s", name, want, lock)
 		}
 		graph := files[".mise/locks/pipx-reuse/6.3.0/uv.lock"]
-		if got := fmt.Sprintf("sha256:%x", sha256.Sum256(graph)); got != "sha256:70240d9e8e7237cbb1d363b24bab620a53fa98a2eb6b11fe5b85e69330fcd3c0" {
+		if got := fmt.Sprintf("sha256:%x", sha256.Sum256(graph)); got != "sha256:84d629facffaff2d06a152c30b464004024597fad47beeea4cde22dfbf933f41" {
 			t.Errorf("%s: the uv lock has digest %s, which mise.lock does not pin", name, got)
 		}
-		if !strings.Contains(string(files[".mise/locks/pipx-reuse/6.3.0/pyproject.toml"]), `"reuse==6.3.0"`) {
-			t.Errorf("%s: the pyproject beside the uv lock does not require reuse 6.3.0", name)
+		if !strings.Contains(string(files[".mise/locks/pipx-reuse/6.3.0/pyproject.toml"]), `"reuse[charset-normalizer]==6.3.0"`) {
+			t.Errorf("%s: the pyproject beside the uv lock does not require reuse 6.3.0 with its encoding detector", name)
 		}
 	}
 }
