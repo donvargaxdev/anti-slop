@@ -75,7 +75,7 @@ func quote(s string) string {
 
 func init() {
 	register(check{name: "import-rules", doc: "import-rules.md", plan: func(stacks port.Stacks) *contribution {
-		if stacks.Layers == nil {
+		if stacks.Layers == nil || stacks.Layers.BoundariesOnly {
 			return nil
 		}
 		files := map[string][]byte{".anti-slop/go/suppressions/suppressions.go": source(suppressions.Source)}

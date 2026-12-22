@@ -18,14 +18,16 @@ A file that can hold no comment follows the header of the file init writes with 
 `.anti-slop/go/go.sum` and `.anti-slop/go/LICENSE` follow `.anti-slop/go/go.mod`: init replaces
 them while `go.mod` has its header, and refuses them when it does not or is not there.
 
-These files have no header, so init refuses them whenever they differ: `oxlintrc.json`, and the lock
-sidecars under `.mise/locks/`, unless the digest that `mise.lock` pins for the folder's graph is the
-file's own, which marks a lock an earlier init wrote and the project has not edited.
+The lock sidecars under `.mise/locks/` have no header, so init refuses them whenever they differ,
+unless the digest that `mise.lock` pins for the folder's graph is the file's own, which marks a lock
+an earlier init wrote and the project has not edited. `oxlintrc.json` has a header only once it holds
+the import boundaries of declared TypeScript roles: until then it is the plain JSON an earlier init
+wrote, which init replaces when it is exactly that, and refuses when it differs.
 
 | Stack | Native configuration |
 | --- | --- |
 | Go | `.golangci.yml`, `.custom-gcl.yml`, and the analyzer source and module checksums under `.anti-slop/go/` |
-| TypeScript | `oxlintrc.json` extending the pinned landmines plugin |
+| TypeScript | `oxlintrc.json` extending the pinned landmines plugin, with the import boundaries of the declared roles |
 | Prose | `.vale.ini` using the pinned ai-tells styles, and the rules and sections of the document caps |
 
 Every project gets one `.reviewdog.yml`, `mise.toml`, `mise.lock`, and the Git hooks in

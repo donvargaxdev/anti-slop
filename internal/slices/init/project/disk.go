@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 
+	roles "github.com/donvargaxdev/anti-slop/internal/engine/roles/domain"
 	rolesport "github.com/donvargaxdev/anti-slop/internal/engine/roles/port"
 	"github.com/donvargaxdev/anti-slop/internal/slices/init/port"
 )
@@ -285,7 +286,7 @@ func planWhole(root configurationRoot, name string, data []byte) (change, error)
 // and the project has not taken: it still begins with init's header, or it can hold no
 // header and follows the header of the file init writes with it.
 func initWrote(root configurationRoot, name string, existing []byte) bool {
-	if port.Regenerable(name, existing) {
+	if port.Regenerable(name, existing) || replacesOxlint(name, existing) {
 		return true
 	}
 	leader, follows := companions[name]
@@ -510,4 +511,55 @@ func lockedSidecar(root configurationRoot, name string, existing []byte) bool {
 		data, found, err := readExisting(root, other)
 		return data, found && err == nil
 	})
+}
+
+// maxManifest bounds a package.json that is read: a manifest is a few kilobytes.
+const maxManifest = 1 << 20
+
+func (d Disk) Manifests(ctx context.Context) ([]rolesport.Manifest, port.Failure) {
+	root, err := d.openRoot()
+	if err != nil {
+		return nil, classify(ctx, err)
+	}
+	defer func() { _ = root.Close() }()
+	var manifests []rolesport.Manifest
+	err = fs.WalkDir(root.FS(), ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if entry.IsDir() && port.SkipDirectory(entry.Name()) {
+			return fs.SkipDir
+		}
+		if !entry.Type().IsRegular() || entry.Name() != "package.json" {
+			return nil
+		}
+		data, err := readLimited(root, name, maxManifest)
+		if err != nil {
+			return err
+		}
+		manifest, err := roles.ParseManifest(path.Dir(name), data)
+		if err == nil {
+			manifests = append(manifests, manifest)
+		}
+		return err
+	})
+	slices.SortFunc(manifests, func(a, b rolesport.Manifest) int { return cmp.Compare(a.Dir, b.Dir) })
+	return manifests, classify(ctx, err)
+}
+
+// readLimited is the file called name, which must be no larger than limit bytes.
+func readLimited(root *os.Root, name string, limit int64) ([]byte, error) {
+	f, err := root.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err == nil && int64(len(data)) > limit {
+		err = fmt.Errorf("%s is larger than %d bytes", name, limit)
+	}
+	return data, err
 }

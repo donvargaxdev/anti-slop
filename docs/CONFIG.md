@@ -118,6 +118,9 @@ role-based rules only report until it declares one.
 | `go.features[].paths` | list of strings | yes     |         | Globs of the package directories the feature owns.                   |
 | `go.core_imports`  | list of strings  | no       | `[]`    | Third-party packages, as import paths, that core's code may import. A path covers the packages under it. |
 | `go.core_test_imports` | list of strings | no   | `[]`    | Third-party packages core's tests may import too, such as `pgregory.net/rapid`. |
+| `typescript.roles`, `typescript.features` | lists of objects | no | `[]` | The same as `go.roles` and `go.features`, for a project with TypeScript source. A glob names files from the project root: a directory, such as `packages/core`, holds the files below it, and `apps/api/src/server.ts` is one file. `*`, `?` and `**` work as for Go, and the role names are `core`, `features`, `adapters` and `entry` only. |
+| `typescript.core_imports` | list of strings | no | `[]` | npm packages, by name (`zod`, `@scope/name`), that core's files may import. A name covers its subpaths. |
+| `typescript.core_test_imports` | list of strings | no | `[]` | npm packages core's tests may import too, such as `fast-check`. |
 | `doc_caps`         | map              | no       | five caps | Path of a document to the most characters it may hold. Absent: `init` writes `AGENTS.md: 8192`, `MAP.md: 2048` and 2048 for each of the three always-read architecture sections. `{}` caps nothing. |
 
 A package that no role names and a feature owns has the role `features`. A package a feature owns
@@ -163,3 +166,38 @@ A file or a flag that still says `domain`, `slices` or `cmd` (and `slices:name`,
 key) reads as `core`, `features` and `entry`, so a project that upgrades has nothing to edit. The
 next `init` writes the new names back, once, and an unchanged file after that. The rules each role
 gets are in `docs/init-checks/import-rules.md`.
+
+For TypeScript the same roles go under `typescript`. Init takes `--roles` for them in a project with
+TypeScript source and no Go; in a project with Go the flags stay Go's, and `typescript` is edited in the
+file. A role or feature named by a flag replaces the globs of the one in the file as it does for Go, and
+the two `core_*imports` lists are read from the file only.
+
+```yaml
+version: 1
+typescript:
+  roles:
+    - name: core
+      paths:
+        - packages/core/**
+    - name: adapters
+      paths:
+        - apps/api/src/store/**
+        - packages/api-client/**
+    - name: entry
+      paths:
+        - apps/api/src/server.ts
+        - apps/web/src/main.tsx
+  features:
+    - name: x
+      paths:
+        - apps/api/src/routes/x/**
+        - apps/web/src/routes/x/**
+  core_imports:
+    - zod
+  core_test_imports:
+    - fast-check
+```
+
+`typescript.core_imports` and `typescript.core_test_imports` name packages, not import paths: a name that
+is not an npm package name, `@scope/name` or `name`, is refused. Init turns the declaration into
+`oxlintrc.json` (`docs/init-checks/import-rules.md`).

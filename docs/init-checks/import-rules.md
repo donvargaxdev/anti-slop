@@ -1,9 +1,11 @@
 # Import rules
 
 - Start: `roles/domain/layers.go` (the policy), `init/project/layers.go` (go-arch-lint's file,
-  its runner and its registration) and `features/init_layers_test.go`.
+  its runner and its registration) and `features/init_layers_test.go`. For TypeScript start in
+  `roles/domain/boundaries.go` (the overrides) and `init/project/tsimports.go` (`oxlintrc.json`).
 - Test: `go test ./features -run TestInitGoLayerRules` over the binary; `TestInitCoreFeatureRoles`
-  holds the rules below against an itos-container-shaped fixture.
+  holds the rules below against an itos-container-shaped fixture. For TypeScript, `go test ./features -run
+  'TestInitTypeScript'` runs `TestInitTypeScriptRoles` and `TestInitTypeScriptImportRules`.
 - Roles: the declaration, globs and merge are `internal/engine/roles/domain`; `anti-slop.yaml`
   is read and written by `internal/engine/roles/config` behind the port in `roles/port` (fake and
   contract in `port/porttest`); `features/init_roles_test.go` runs `TestInitDeclaredGoRoles`.
@@ -91,8 +93,87 @@ the roles name no package, and refuses a file at that path it did not write. The
 `third_party/licenses`, where the notices task copies the sources of dependencies, and init lists no
 package under it. A project without a `go.mod` gets none of this.
 
-TypeScript follows in #155, after #85, with Oxlint's `no-restricted-imports`; Python and Kotlin
-come later with import-linter and Gradle modules or Konsist.
+Python and Kotlin come later with import-linter and Gradle modules or Konsist.
+
+## TypeScript
+
+A project with TypeScript source declares the same roles under `typescript` in `anti-slop.yaml`, or
+with `--roles` in a project that has no Go (with Go the flags stay Go's). A glob names files from the
+project's root: `packages/core/**` or `packages/core` is every file below the folder, and
+`apps/api/src/server.ts` is one file. Roles, features, first-listed-role order and the flag merge are
+Go's; a feature named alone has the role `features`. The init and the test are
+`features/init_typescript_test.go` (`TestInitTypeScriptRoles`) and
+`features/init_typescript_imports_test.go` (`TestInitTypeScriptImportRules`).
+
+```sh
+anti-slop init \
+  --roles 'core=packages/core/**' \
+  --roles 'adapters=apps/api/src/store/**,packages/api-client/**' \
+  --roles 'entry=apps/api/src/server.ts,apps/web/src/main.tsx' \
+  --roles 'features:x=apps/api/src/routes/x/**,apps/web/src/routes/x/**' \
+  --roles 'features:y=apps/api/src/routes/y/**,apps/web/src/routes/y/**'
+```
+
+Core's allowances are `typescript.core_imports` and `typescript.core_test_imports`, npm package names
+in `anti-slop.yaml`:
+
+```yaml
+typescript:
+  core_imports: [zod]
+  core_test_imports: [fast-check]
+```
+
+Init writes the roles into `oxlintrc.json`, beside the landmines extension and the ignores, as
+overrides of Oxlint's upstream [`no-restricted-imports`](https://oxc.rs/docs/guide/usage/linter/rules/eslint/no-restricted-imports.html),
+each scoped to the files its role declares. The generated file starts with a header comment, so a
+later init replaces it, and Oxlint reads the comment. Until a role or a feature is declared the file
+has no override, and an `oxlintrc.json` you wrote yourself, with no header, is refused as it was. The
+reviewdog runner is unchanged, so the findings show on changed lines only, as every lint finding does.
+
+| Role     | May import                                          | May not import                                                          |
+| -------- | --------------------------------------------------- | ----------------------------------------------------------------------- |
+| core     | core, the platform's own modules, `core_imports`    | any other dependency of a `package.json`, any other role's files        |
+| feature  | core, the features no feature owns, its own files   | adapters, entry, another feature                                        |
+| adapters | core, its own files, a feature that holds it        | other adapters (each glob is one), other features, entry                |
+| entry    | everything                                          |                                                                         |
+
+Core's tests, which are the `*.test.*` and `*.spec.*` files and the `__tests__` folders of core's
+globs, may also import `core_test_imports`. A test is found within the folder depth and the file
+name its core glob takes: `src/*.ts` holds `src/index.test.ts`, not `src/ui/view.test.ts`, which
+keeps the role that names it. Core's deny list is every dependency of the root and of
+each workspace `package.json`, dependencies, devDependencies, peerDependencies and
+optionalDependencies, less what core may import and the workspace packages core's own globs hold, so
+`react/jsx-runtime` is caught by `react`. To refresh it after adding a dependency, run `anti-slop init`
+again: it reads every `package.json` outside `node_modules` and rewrites `oxlintrc.json`.
+
+Rule 5 has no upstream rule in Oxlint 1.92.0: `import/no-relative-packages` is refused with
+`Rule 'no-relative-packages' not found in plugin 'import'`. Init writes it as patterns instead, one
+for each workspace package that a relative specifier could reach from the files of a glob, so a
+file that does not exist yet is covered. The root `package.json` is a package too: its files, such
+as `src/main.ts`, may not reach into a workspace package by `../packages/core/src/index` either.
+A parent import within one package is allowed.
+
+What the static patterns cover. They match the text of a static `import` or `export ... from`:
+
+- a package by its name, `@app/api-client` and anything under it, for an adapter, an entry or a
+  feature that a `package.json` names, when a glob holds the whole package folder;
+- a relative specifier to the folder or file of a role, from the files of a glob and from any
+  folder below the folder the glob fixes (`apps/api/src/routes/x` for `apps/api/src/routes/x/**`),
+  with the file extension or without. Up to four folders deep the pattern counts the `../`; below
+  that a `**` segment stands for the rest, so no folder is left out, and a specifier that climbs
+  that far may match a path with a real folder among its `../`;
+- a specifier with no `../`, `./my-app` or `./store/db`, from a file that sits beside or above
+  what it imports, as in a starter project whose core, adapter and entry are files of one folder.
+  Its pattern leads with `**/`, so it also matches a longer path that ends the same;
+- an npm dependency, and its subpaths, for core.
+
+They do not cover a path alias from `tsconfig.json`, a computed `import()` or `require`, or a
+specifier that reaches a file by a symbolic link. A feature's own adapters are the adapters whose
+folder a feature's glob holds, such as `apps/api/src/routes/x/store/**` in feature `x`, and an
+adapter may import the feature that holds it.
+Files no role names are not judged and may be imported by any file but core's, which has no way to
+tell them from a dependency. Two roles that name the same file give it the first role listed;
+a feature's files are before the role `features` itself.
 
 go-arch-lint is pinned in `mise.toml` and `mise.lock` with the checksum of each archive from its
 [release](https://github.com/fe3dback/go-arch-lint/releases/tag/v1.19.2). The generated golangci-lint

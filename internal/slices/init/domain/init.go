@@ -41,6 +41,10 @@ type Report struct {
 	// that names a module path.
 	Notices  bool
 	Packages []Package
+	// TypeScript is whether init found TypeScript source and no Go, so that the declaration,
+	// Declared, and Imports, whether init wrote import restrictions, are the TypeScript
+	// roles'. It lists no packages.
+	TypeScript bool
 }
 
 // Run writes the project's lint configuration and, for Go, its role
@@ -59,10 +63,10 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 		return Report{}, failure
 	}
 	if !stacks.Go {
-		if len(request.Roles) > 0 {
-			return Report{}, port.Invalid{Problems: []string{"--roles needs Go source files in the project"}}
+		if len(request.Roles) > 0 && !stacks.TypeScript {
+			return Report{}, port.Invalid{Problems: []string{"--roles needs Go source files in the project, or TypeScript source files in one with no Go"}}
 		}
-		return Report{}, configureWithoutGo(ctx, project, stacks)
+		return configureWithoutGo(ctx, project, stacks, declared)
 	}
 	base, _, failure := loadRoles(ctx, store)
 	if failure != nil {
@@ -93,6 +97,16 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 		stacks.Vulncheck = true
 		stacks.Notices = noticesModule(modulePath(gomod))
 	}
+	if stacks.TypeScript {
+		layers.Boundaries, failure = boundaries(ctx, project, stacks, merged)
+		if failure != nil {
+			return Report{}, failure
+		}
+		if stacks.Layers == nil && len(layers.Boundaries) > 0 {
+			layers.BoundariesOnly = true
+			stacks.Layers = &layers
+		}
+	}
 	if failure := project.Configure(ctx, stacks); failure != nil {
 		return Report{}, failure
 	}
@@ -107,27 +121,56 @@ func Run(ctx context.Context, project port.Project, request Request) (Report, po
 	return report, nil
 }
 
-// configureWithoutGo writes the configuration of a project with no Go source. It has no roles,
-// but it has document caps, which anti-slop.yaml holds for every project.
-func configureWithoutGo(ctx context.Context, project port.Project, stacks port.Stacks) port.Failure {
+// configureWithoutGo writes the configuration of a project with no Go source. It has document
+// caps, which anti-slop.yaml holds for every project, and TypeScript roles when it has
+// TypeScript source: the roles declared, which replace those of the same name in the file.
+func configureWithoutGo(ctx context.Context, project port.Project, stacks port.Stacks, declared rolesport.Go) (Report, port.Failure) {
 	store := project.RoleStore()
 	base, _, failure := loadRoles(ctx, store)
 	if failure != nil {
-		return failure
+		return Report{}, failure
 	}
 	merged := roles.Merge(base, "", rolesport.Go{})
+	if stacks.TypeScript {
+		merged = roles.MergeTypeScript(base, declared)
+	}
 	if problems := roles.Validate(merged); len(problems) > 0 {
-		return port.Invalid{Problems: problems}
+		return Report{}, port.Invalid{Problems: problems}
 	}
 	stacks.Hooks = &port.Hooks{}
 	stacks.DocCaps = docCaps(merged)
+	var layers rolesport.Layers
+	if stacks.TypeScript {
+		layers.Boundaries, failure = boundaries(ctx, project, stacks, merged)
+		if failure != nil {
+			return Report{}, failure
+		}
+		if len(layers.Boundaries) > 0 {
+			layers.BoundariesOnly = true
+			stacks.Layers = &layers
+		}
+	}
 	if failure := project.Configure(ctx, stacks); failure != nil {
-		return failure
+		return Report{}, failure
 	}
 	if failure := store.Save(ctx, merged); failure != nil {
-		return roleFailure(failure)
+		return Report{}, roleFailure(failure)
 	}
-	return nil
+	return Report{TypeScript: stacks.TypeScript, Declared: roles.DeclaredTypeScript(merged), Imports: len(layers.Boundaries) > 0}, nil
+}
+
+// boundaries are the TypeScript import restrictions of the roles in c, none for a project
+// with no TypeScript or no declared role. It reads the project's package.json files only when
+// there is a role to judge by them.
+func boundaries(ctx context.Context, project port.Project, stacks port.Stacks, c rolesport.Config) ([]rolesport.Boundary, port.Failure) {
+	if !stacks.TypeScript || !roles.DeclaredTypeScript(c) {
+		return nil, nil
+	}
+	manifests, failure := project.Manifests(ctx)
+	if failure != nil {
+		return nil, failure
+	}
+	return roles.Boundaries(c, manifests), nil
 }
 
 // docCaps are the caps the configuration holds, sorted by path.

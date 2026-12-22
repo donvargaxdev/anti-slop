@@ -77,10 +77,23 @@ type Go struct {
 	CoreTestImports []string
 }
 
+// TypeScript is what the configuration says about the project's TypeScript code. Its roles
+// and features are globs of file paths from the project's root, and its two import lists name
+// npm packages.
+type TypeScript struct {
+	Roles  []Role
+	Slices []Slice
+	// CoreImports are the npm packages that core's code may import besides core and the
+	// platform's own modules. CoreTestImports are the ones core's tests may import too.
+	CoreImports     []string
+	CoreTestImports []string
+}
+
 // Config is the whole configuration. The domain package judges it.
 type Config struct {
-	Version int
-	Go      Go
+	Version    int
+	Go         Go
+	TypeScript TypeScript
 	// Renamed is whether the file spelled a role or the features list with a name
 	// the format has since renamed (domain, cmd, slices). Load reads the new
 	// names; Save writes them back when Renamed is set, and changes nothing for a
@@ -132,4 +145,34 @@ type Layers struct {
 	// Globs are every glob of the declared roles, then of the features, in the order
 	// declared and without repeats. Empty until a role or a feature is declared.
 	Globs []string
+	// Boundaries are the TypeScript import restrictions, from the lowest priority to the
+	// highest. Empty until the project declares a TypeScript role or feature.
+	Boundaries []Boundary
+	// BoundariesOnly is set for a project with no go.mod, which has TypeScript boundaries
+	// and no Go import rules.
+	BoundariesOnly bool
+}
+
+// Manifest is what a package.json of the project says: the folder it is in, from the project's
+// root with "/" and "." for the root itself, the package's name, "" for none, and the names of
+// every package it depends on, whatever the kind of dependency, sorted and each once.
+type Manifest struct {
+	Dir          string
+	Name         string
+	Dependencies []string
+}
+
+// Restriction is one reason imports are refused: the exact module names and the gitignore-style
+// patterns, which Oxlint's no-restricted-imports reads, that a message explains.
+type Restriction struct {
+	Message  string
+	Names    []string
+	Patterns []string
+}
+
+// Boundary is the import restrictions for the files its globs name, from the project's root.
+// A file that several boundaries name has the last one's.
+type Boundary struct {
+	Files        []string
+	Restrictions []Restriction
 }
