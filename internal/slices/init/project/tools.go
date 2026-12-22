@@ -103,15 +103,20 @@ func nativePins(tools []tool) (string, string) {
 		if tool.built != nil {
 			fmt.Fprintf(&config, "# %s is built from %s, whose go.sum checksum is %s\n", tool.key, tool.built.module, tool.built.sum)
 		}
-		if tool.key == stylesKey {
+		graph, locked := uvLocks[tool.key]
+		switch {
+		case tool.key == stylesKey:
 			fmt.Fprintf(&config, "%q = { version = %q, url = %q, strip_components = 0 }\n", tool.key, tool.version, stylesURL)
-		} else {
+		case locked:
+			fmt.Fprintf(&config, "%q = { version = %q, extras = %q }\n", tool.key, tool.version, graph.extra)
+		default:
 			fmt.Fprintf(&config, "%q = %q\n", tool.key, tool.version)
 		}
 		fmt.Fprintf(&lock, "\n[[tools.%q]]\nversion = %q\nbackend = %q\nspecifiers = [%q]\n",
 			tool.key, tool.version, tool.key, tool.version)
-		if graph, ok := uvLocks[tool.key]; ok {
+		if locked {
 			fmt.Fprintf(&lock, "uv = { path = %q, digest = %q }\n", graph.folder, graph.digest)
+			fmt.Fprintf(&lock, "options = { extras = %q }\n", graph.extra)
 		}
 		if tool.key == stylesKey {
 			fmt.Fprint(&lock, "options = { strip_components = \"0\" }\n")

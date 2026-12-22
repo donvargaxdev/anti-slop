@@ -193,7 +193,7 @@ Feature: Initialize lint configuration
     Then it exits with code 0
     And the file "mise.toml" says:
       """
-      "pipx:reuse" = "6.3.0"
+      "pipx:reuse" = { version = "6.3.0", extras = "charset-normalizer" }
       """
     And the file "mise.toml" says:
       """
@@ -209,9 +209,10 @@ Feature: Initialize lint configuration
       """
     And the file "mise.lock" says:
       """
-      uv = { path = ".mise/locks/pipx-reuse/6.3.0", digest = "sha256:70240d9e8e7237cbb1d363b24bab620a53fa98a2eb6b11fe5b85e69330fcd3c0" }
+      uv = { path = ".mise/locks/pipx-reuse/6.3.0", digest = "sha256:84d629facffaff2d06a152c30b464004024597fad47beeea4cde22dfbf933f41" }
+      options = { extras = "charset-normalizer" }
       """
-    And the file ".mise/locks/pipx-reuse/6.3.0/pyproject.toml" says "reuse==6.3.0"
+    And the file ".mise/locks/pipx-reuse/6.3.0/pyproject.toml" says "reuse[charset-normalizer]==6.3.0"
     And the file "REUSE.toml" says "version = 1"
     And the file "NOTICE" is, byte for byte:
       """

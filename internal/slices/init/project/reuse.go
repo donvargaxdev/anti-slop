@@ -32,16 +32,20 @@ func uvAsset(name string) string {
 
 // reuseFolder is the folder under .mise/locks/ that holds the uv lock of the reuse pin, and
 // reuseDigest the digest the entry of mise.lock pins it by: the SHA-256 of templates/reuse/uv.lock.
+// reuseExtra is the extra of reuse that detects encodings with no system library; mise refuses
+// a lock resolved with an extra the tool entry does not declare.
 const (
+	reuseExtra  = "charset-normalizer"
 	reuseFolder = ".mise/locks/pipx-reuse/" + reuseVersion
-	reuseDigest = "sha256:70240d9e8e7237cbb1d363b24bab620a53fa98a2eb6b11fe5b85e69330fcd3c0"
+	reuseDigest = "sha256:84d629facffaff2d06a152c30b464004024597fad47beeea4cde22dfbf933f41"
 )
 
-// uvLock is where mise finds the uv lock of a tool, and the digest the lock entry gives it.
-type uvLock struct{ folder, digest string }
+// uvLock is where mise finds the uv lock of a tool, the digest the lock entry gives it and the
+// extra it was resolved with.
+type uvLock struct{ folder, digest, extra string }
 
 // uvLocks are the tools whose entry in mise.lock pins a uv lock that init ships.
-var uvLocks = map[string]uvLock{reuseKey: {reuseFolder, reuseDigest}}
+var uvLocks = map[string]uvLock{reuseKey: {reuseFolder, reuseDigest, reuseExtra}}
 
 //go:embed templates/reuse/pyproject.toml
 var reuseProject []byte
