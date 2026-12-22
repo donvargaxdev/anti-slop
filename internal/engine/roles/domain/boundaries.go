@@ -198,16 +198,37 @@ func (b builder) workspace() []port.Manifest {
 }
 
 // packages hold every package to rule 5 alone: the lowest boundaries, which the files that a
-// component names leave for their own.
+// component names leave for their own. The root package's, when the root has a package.json, is
+// the lowest of all, and each workspace package's follows it.
 func (b builder) packages() []port.Boundary {
 	var out []port.Boundary
-	for _, m := range b.workspace() {
-		patterns := b.crossPackage(directory(m.Dir))
+	for _, m := range b.manifests {
+		files, patterns := m.Dir+"/**", b.crossPackage(directory(m.Dir))
+		if m.Dir == "." {
+			files, patterns = "**", b.fromRoot()
+		}
 		if len(patterns) > 0 {
-			out = append(out, port.Boundary{Files: []string{m.Dir + "/**"}, Restrictions: []port.Restriction{reach(patterns)}})
+			out = append(out, port.Boundary{Files: []string{files}, Restrictions: []port.Restriction{reach(patterns)}})
 		}
 	}
 	return out
+}
+
+// hasRoot is whether the project's root holds a package.json, so that the files no workspace
+// package holds are the root package's.
+func (b builder) hasRoot() bool {
+	return slices.ContainsFunc(b.manifests, func(m port.Manifest) bool { return m.Dir == "." })
+}
+
+// fromRoot is the patterns of the relative specifiers that reach from the root package into a
+// workspace package. The root holds none of them, so crossPackage, which skips the packages a
+// folder holds, would name none.
+func (b builder) fromRoot() []string {
+	var patterns []string
+	for _, m := range b.workspace() {
+		patterns = appendNew(patterns, relative(directory("."), directory(m.Dir)))
+	}
+	return patterns
 }
 
 func reach(patterns []string) port.Restriction {
@@ -309,7 +330,8 @@ func (b builder) crossPackage(source scope) []string {
 }
 
 // holders are the folders whose files the glob names: the glob's fixed folder when a package
-// holds it, and otherwise the packages under it.
+// holds it, and otherwise the packages under it, or when there are none the glob's own folder, in
+// the root package when the root has a package.json.
 func (b builder) holders(source scope) []scope {
 	for _, m := range slices.Backward(b.workspace()) {
 		if within(strings.Split(m.Dir, "/"), source.prefix) {
@@ -321,6 +343,9 @@ func (b builder) holders(source scope) []scope {
 		if within(source.prefix, strings.Split(m.Dir, "/")) {
 			out = append(out, directory(m.Dir))
 		}
+	}
+	if len(out) == 0 && b.hasRoot() {
+		return []scope{source}
 	}
 	return out
 }
@@ -510,10 +535,14 @@ func testFilesOf(globs []string) []string {
 			case strings.Contains(base, ".test.") || strings.Contains(base, ".spec.") || slices.Contains(dir, testFolder):
 				out = appendNew(out, []string{glob})
 			case strings.ContainsAny(base, "*?"):
-				// A glob of every file of an extension holds the tests among them.
-				ext := base[strings.LastIndex(base, "."):]
-				for _, suffix := range []string{"**/*.test" + ext, "**/*.spec" + ext, "**/" + testFolder + "/**/*" + ext} {
-					out = appendNew(out, []string{strings.Join(append(slices.Clone(dir), suffix), "/")})
+				// A glob of files by name holds the tests among them: those of its own folder and file
+				// name, and those of a tests folder only when its folder takes every depth.
+				dot := strings.LastIndex(base, ".")
+				for _, kind := range []string{".test", ".spec"} {
+					out = appendNew(out, []string{strings.Join(append(slices.Clone(dir), base[:dot]+kind+base[dot:]), "/")})
+				}
+				if len(dir) > 0 && dir[len(dir)-1] == "**" {
+					out = appendNew(out, []string{strings.Join(append(slices.Clone(dir), testFolder, "**", base), "/")})
 				}
 			}
 			continue

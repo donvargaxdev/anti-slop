@@ -251,6 +251,49 @@ typescript:
 		},
 	},
 	{
+		name: "the root package is a package too",
+		config: `version: 1
+typescript:
+  roles:
+    - name: core
+      paths:
+        - packages/core/**
+    - name: entry
+      paths:
+        - src/**
+`,
+		table: []importCase{
+			{"src/main.ts", "../packages/core/src/index", true, "a file of the root package reaches into a workspace package"},
+			{"src/main.ts", "../packages/core/src/not-yet-written", true, "to a file that does not exist yet"},
+			{"src/deep/main.ts", "../../packages/core/src/index", true, "from a nested folder of the root package"},
+			{"scripts/build.ts", "../packages/core/src/index", true, "from a file of the root package no role names"},
+			{"src/main.ts", "@app/core", false, "the root package imports a workspace package by its name"},
+			{"src/deep/main.ts", "../main", false, "a parent import within the root package"},
+		},
+	},
+	{
+		name: "a core glob that takes one folder holds only that folder's tests",
+		config: `version: 1
+typescript:
+  roles:
+    - name: core
+      paths:
+        - src/*.ts
+    - name: adapters
+      paths:
+        - src/ui/**
+  core_test_imports:
+    - fast-check
+`,
+		table: []importCase{
+			{"src/index.ts", "react", true, "core imports a UI framework"},
+			{"src/index.test.ts", "react", true, "so does a core test"},
+			{"src/index.test.ts", "fast-check", false, "a core test imports a test-only dependency"},
+			{"src/ui/view.test.ts", "react", false, "a test of the adapter keeps the adapter's role"},
+			{"src/ui/__tests__/view.ts", "react", false, "so does a file of the adapter's tests folder"},
+		},
+	},
+	{
 		name: "roles that share wildcard folders",
 		config: `version: 1
 typescript:

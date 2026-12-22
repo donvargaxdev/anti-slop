@@ -138,7 +138,9 @@ reviewdog runner is unchanged, so the findings show on changed lines only, as ev
 | entry    | everything                                          |                                                                         |
 
 Core's tests, which are the `*.test.*` and `*.spec.*` files and the `__tests__` folders of core's
-globs, may also import `core_test_imports`. Core's deny list is every dependency of the root and of
+globs, may also import `core_test_imports`. A test is found within the folder depth and the file
+name its core glob takes: `src/*.ts` holds `src/index.test.ts`, not `src/ui/view.test.ts`, which
+keeps the role that names it. Core's deny list is every dependency of the root and of
 each workspace `package.json`, dependencies, devDependencies, peerDependencies and
 optionalDependencies, less what core may import and the workspace packages core's own globs hold, so
 `react/jsx-runtime` is caught by `react`. To refresh it after adding a dependency, run `anti-slop init`
@@ -147,7 +149,9 @@ again: it reads every `package.json` outside `node_modules` and rewrites `oxlint
 Rule 5 has no upstream rule in Oxlint 1.92.0: `import/no-relative-packages` is refused with
 `Rule 'no-relative-packages' not found in plugin 'import'`. Init writes it as patterns instead, one
 for each workspace package that a relative specifier could reach from the files of a glob, so a
-file that does not exist yet is covered. A parent import within one package is allowed.
+file that does not exist yet is covered. The root `package.json` is a package too: its files, such
+as `src/main.ts`, may not reach into a workspace package by `../packages/core/src/index` either.
+A parent import within one package is allowed.
 
 What the static patterns cover. They match the text of a static `import` or `export ... from`:
 
