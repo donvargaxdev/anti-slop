@@ -145,10 +145,12 @@ with each platform's paths, shell and line endings.
   `go test -json` kept for the report.
 - `macos`: platform's macOS entry runs in a run of its own, the workflow dispatched with
   `macos_sha`, since GitHub sometimes has no macOS runner and cancels the job unstarted. This job
-  starts that run on the same commit, waits, and starts one more 15 minutes later when no runner
-  took it. With none either time, the Nightly's summary says "no macOS runner" and the night is
-  incomplete: not red, and no issue is opened, commented on or closed. Any other end but success
-  is red. Its "Check macOS runner outcomes" step runs those decisions on recorded API answers.
+  starts that run on the same commit and waits. When no runner took it, `macos-retry` starts one
+  more 15 minutes later, in a job of its own so each wait has its own time budget; a job that
+  times out is red. With none either time, the Nightly's summary says "no macOS runner" and the
+  night is incomplete: not red, and no issue is opened, commented on or closed. Any other end but
+  success is red. Its "Check macOS runner outcomes" step runs those decisions on recorded API
+  answers.
 - `explore`, on Linux, every step run whatever an earlier one said: the race detector;
   `mise exec -- itos-cc fuzz run`, each `Fuzz` target for a minute; `mise run properties`, the
   tests of `cmd` and `internal` at a thousand checks (rapid reads `RAPID_CHECKS` and `RAPID_SEED`
