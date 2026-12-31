@@ -14,25 +14,71 @@ name: Nightly
 # first red night opens it, each red night after comments on it, naming each red job, its failed
 # steps and its failing tests from go test -json (itos-cc tests report), and a green night
 # closes it. A push's CI opens nothing.
+#
+# GitHub sometimes has no macOS runner to give, and cancels the job unstarted. So macOS runs in a
+# run of its own, this workflow dispatched with macos_sha, which the macos job starts and waits
+# for. When no runner took it, the macos-retry job starts one more: a wait for a runner can take
+# hours, so each attempt is a job with a time budget of its own. With none either time the
+# Nightly's summary says "no macOS runner": that alone is not red, opens no issue, and closes
+# none, since macOS was not tested.
 on:
   schedule:
     - cron: "44 11 * * *" # 11:44 UTC every day
   workflow_dispatch:
+    inputs:
+      macos_sha:
+        description: Run only the macOS tests, of this commit (the macos job sets it)
+        type: string
+
+run-name: ${{ inputs.macos_sha && format('Nightly macOS of {0}', inputs.macos_sha) || 'Nightly' }}
 
 permissions:
   contents: read
 
 # A group of its own: the nightly never cancels a push's run, nor is cancelled by one. A second
-# nightly of a branch waits for the first.
+# nightly of a branch waits for the first. A macOS run, which its nightly waits for, waits for none.
 concurrency:
-  group: nightly-${{ github.ref }}
+  group: ${{ inputs.macos_sha && format('nightly-macos-{0}', github.run_id) || format('nightly-{0}', github.ref) }}
   cancel-in-progress: false
+
+env:
+  # What the macos and report jobs decide, held here once so that "Check macOS runner outcomes"
+  # runs the same code on recorded answers.
+  NIGHTLY_DECISIONS: |
+    # An attempt's answer, {job, annotations} from the API, as passed, no-runner or failed. A job
+    # no runner took has no runner_id, runner_name or steps, and GitHub's annotation says it was
+    # not acquired; a run someone cancelled looks the same without it. Anything else that is not
+    # a success is a failure.
+    macos_outcome() {
+      jq -r 'if .job.conclusion == "success" then "passed"
+        elif .job.conclusion == "cancelled" and .job.runner_id == 0 and .job.runner_name == "" and .job.steps == []
+          and any(.annotations[]; .message | contains("was not acquired by Runner")) then "no-runner"
+        else "failed" end'
+    }
+    # macos_night <first job's result> <its outcome> <second job's result> <its outcome>: the
+    # result and outcome of the night's macOS tests, the second attempt's unless it was skipped.
+    # An attempt's job that timed out has no outcome, so it is never no-runner.
+    macos_night() {
+      if [ "$3" = skipped ]; then echo "$1 $2"; else echo "$3 $4"; fi
+    }
+    # night_verdict <macOS outcome> <job result>...: red when a job did not succeed, else
+    # incomplete when macOS never ran, else green.
+    night_verdict() {
+      local macos=$1 result
+      shift
+      for result; do
+        [ "$result" = success ] || { echo red; return; }
+      done
+      if [ "$macos" = no-runner ]; then echo incomplete; else echo green; fi
+    }
 
 jobs:
   # Every test on each platform, as a person on it meets them: the paths, shell and line endings
   # of each, and the scenarios through the built binary, its real process and its signals, which a
   # push's macOS and Windows jobs leave out (decision 15). Each go test run is kept as go test
   # -json events for the report, and its log reads as go test prints it.
+  #
+  # macOS is the one entry of a macOS run, which the macos job starts.
   #
   # Windows runs the scenarios in two shards, one job each: its process starts cost several times
   # what Linux's do. A shard is the share i of n of the scenarios (-shard=i/n, features/shard.go);
@@ -42,11 +88,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-latest, label: linux }
-          - { os: macos-latest, label: macos }
-          - { os: windows-latest, label: windows-1of2, shard: 1/2 }
-          - { os: windows-latest, label: windows-2of2, shard: 2/2 }
+        include: >-
+          ${{ fromJSON(inputs.macos_sha
+          && '[{"os":"macos-latest","label":"macos"}]'
+          || '[{"os":"ubuntu-latest","label":"linux"},{"os":"windows-latest","label":"windows-1of2","shard":"1/2"},{"os":"windows-latest","label":"windows-2of2","shard":"2/2"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     defaults:
@@ -56,6 +101,8 @@ jobs:
       ANTI_SLOP_FEATURES_BINARY_DRIVER: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.macos_sha }} # empty, the run's own commit, but in a macOS run
       - uses: ./.github/actions/go-toolchain
       # itos-cc reads each run's go test -json events (tests report) and go-arch-lint checks the
       # import rules, both as mise.toml pins them.
@@ -102,9 +149,148 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+  # Starts the macOS run, waits for it and takes over its go test events for the report. A job no
+  # runner took cannot be rerun while its run goes on, and would leave that run red, so it is in
+  # another run. macos-retry is the second attempt, with this job's steps by their anchors.
+  macos:
+    name: platform (macos run)
+    if: ${{ !inputs.macos_sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions: &macos-permissions
+      actions: write # start, read and cancel the macOS run, and fetch its artifact
+      checks: read # the annotations of its job, where GitHub says no runner acquired it
+    outputs: &macos-outputs
+      outcome: ${{ steps.macos.outputs.outcome }}
+      run: ${{ steps.macos.outputs.run }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # NIGHTLY_DECISIONS on recorded answers, with no macOS runner and no issue write. The
+      # record is job 163489133104's, which waited almost three hours for a runner, the
+      # annotation run 51134025670's.
+      - name: Check macOS runner outcomes
+        run: |
+          eval "$NIGHTLY_DECISIONS"
+          none='{"job":{"conclusion":"cancelled","runner_id":0,"runner_name":"","steps":[],
+            "started_at":"2026-12-30T18:43:54Z","completed_at":"2026-12-30T21:40:00Z"},
+            "annotations":[{"message":"The job was not acquired by Runner of type hosted even after multiple attempts"}]}'
+          passed='{"job":{"conclusion":"success","runner_id":1,"runner_name":"runner","steps":[{"conclusion":"success"}]},"annotations":[]}'
+          failed='{"job":{"conclusion":"failure","runner_id":1,"runner_name":"runner","steps":[{"conclusion":"failure"}]},"annotations":[]}'
+          # expect <outcome> <answer>: what an attempt's answer counts as.
+          expect() {
+            local got
+            got=$(macos_outcome <<<"$2")
+            [ "$got" = "$1" ] || { echo "::error::want $1, got $got for: $2"; exit 1; }
+          }
+          expect no-runner "$none"
+          expect passed "$passed"
+          expect failed "$failed"
+          # None of these is a runner shortage: an assigned runner, a started step, a cancellation
+          # by hand and a missing API response.
+          for change in '.job.runner_id = 1' '.job.runner_name = "runner"' '.job.steps = [{}]' \
+            '.annotations = [{message: "The operation was canceled."}]' '{job: null, annotations: null}'; do
+            expect failed "$(jq -c "$change" <<<"$none")"
+          done
+          # night <verdict> <macos result> <its outcome> <macos-retry result> <its outcome> [<explore result>]
+          night() {
+            local result outcome got
+            read -r result outcome <<<"$(macos_night "${@:2:4}")"
+            got=$(night_verdict "$outcome" success "$result" "${6:-success}" success)
+            [ "$got" = "$1" ] || { echo "::error::want $1, got $got for: ${*:2}"; exit 1; }
+          }
+          none=$(macos_outcome <<<"$none") passed=$(macos_outcome <<<"$passed") failed=$(macos_outcome <<<"$failed")
+          night green success "$passed" skipped ""
+          night green success "$none" success "$passed"
+          night incomplete success "$none" success "$none" # two long unassigned attempts
+          night red failure "$failed" skipped ""
+          night red success "$none" failure "$failed"
+          night red success "$none" success "$none" failure
+          # A job that timed out wrote no outcome.
+          night red cancelled "" skipped ""
+          night red success "$none" cancelled ""
+      - &macos-tests
+        name: macOS tests in a run of their own
+        id: macos
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          eval "$NIGHTLY_DECISIONS"
+          macos_attempt() {
+            local run job annotations
+            run=$(gh api -X POST "repos/$GH_REPO/actions/workflows/nightly.yml/dispatches" \
+              -f ref="$BRANCH" -f "inputs[macos_sha]=$SHA" -F return_run_details=true --jq .workflow_run_id)
+            [ -n "$run" ] || { echo "::error::GitHub named no run for the dispatch" >&2; return 1; }
+            echo "run=$run" >> "$GITHUB_OUTPUT"
+            echo "macOS run: $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$run" >&2
+            until [ "$(gh api "repos/$GH_REPO/actions/runs/$run" --jq .status)" = completed ]; do sleep 60; done
+            job=$(gh api "repos/$GH_REPO/actions/runs/$run/jobs" --jq '.jobs[] | select(.name == "platform (macos)")')
+            annotations=$(gh api "repos/$GH_REPO/check-runs/$(jq .id <<<"$job")/annotations")
+            jq -n --argjson job "$job" --argjson annotations "$annotations" '{job: $job, annotations: $annotations}'
+          }
+          macos_attempt > "$RUNNER_TEMP/macos-answer.json"
+          outcome=$(macos_outcome < "$RUNNER_TEMP/macos-answer.json")
+          echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
+          echo "macOS: $outcome"
+          [ "$outcome" = passed ] || [ "$outcome" = no-runner ]
+      - &macos-cancel
+        name: Cancel the macOS run with this one
+        if: ${{ cancelled() && steps.macos.outputs.run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ steps.macos.outputs.run }}
+        run: gh run cancel "$RUN"
+      - &macos-fetch
+        name: Fetch the macOS run's go test events
+        if: ${{ !cancelled() && steps.macos.outputs.run }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: go-test-macos # a pattern, since a run no runner took has none
+          merge-multiple: true
+          run-id: ${{ steps.macos.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/results
+      - &macos-keep
+        name: Keep the go test events
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-test-macos
+          path: ${{ runner.temp }}/results
+          if-no-files-found: ignore
+          retention-days: 3
+
+  # The second attempt, when no runner took the first. It runs only after a macos job that
+  # succeeded, so it never hides a failure of that job.
+  macos-retry:
+    name: platform (macos run, second attempt)
+    needs: macos
+    if: ${{ needs.macos.outputs.outcome == 'no-runner' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions: *macos-permissions
+    outputs: *macos-outputs
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Wait before the second attempt
+        run: sleep 900
+      - *macos-tests
+      - *macos-cancel
+      - *macos-fetch
+      - *macos-keep
+
   # What explores, on Linux, each step after whatever the others said: a failing step does not
   # hide the next, and the report job names every red one.
   explore:
+    if: ${{ !inputs.macos_sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     # The binary driver, which the coverage floor and the mutation run need to reach cmd.
@@ -168,6 +354,7 @@ jobs:
   # fails the job. A shard is named by its paths in the Nightly red issue.
   mutation:
     name: mutation (${{ matrix.paths }})
+    if: ${{ !inputs.macos_sha }}
     strategy:
       fail-fast: false
       matrix:
@@ -236,8 +423,8 @@ jobs:
   # The issue is the one open issue titled "Nightly red on <branch>", under the label nightly-red.
   # The GitHub CLI is the runner's own. A cancelled run reports nothing.
   report:
-    needs: [platform, explore, mutation]
-    if: ${{ !cancelled() }}
+    needs: [platform, macos, macos-retry, explore, mutation]
+    if: ${{ !cancelled() && !inputs.macos_sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -268,11 +455,27 @@ jobs:
           PLATFORM: ${{ needs.platform.result }}
           EXPLORE: ${{ needs.explore.result }}
           MUTATION: ${{ needs.mutation.result }}
+          MACOS: ${{ needs.macos.result }}
+          MACOS_OUTCOME: ${{ needs.macos.outputs.outcome }}
+          RETRY: ${{ needs.macos-retry.result }}
+          RETRY_OUTCOME: ${{ needs.macos-retry.outputs.outcome }}
+          MACOS_RUN: ${{ needs.macos-retry.outputs.run || needs.macos.outputs.run }}
         run: |
+          eval "$NIGHTLY_DECISIONS"
+          read -r MACOS MACOS_OUTCOME <<<"$(macos_night "$MACOS" "$MACOS_OUTCOME" "$RETRY" "$RETRY_OUTCOME")"
+          verdict=$(night_verdict "$MACOS_OUTCOME" "$PLATFORM" "$MACOS" "$EXPLORE" "$MUTATION")
+          if [ "$MACOS_OUTCOME" = no-runner ]; then
+            echo "::warning::no macOS runner: macOS was not tested"
+            printf '### no macOS runner\n\nGitHub gave neither attempt a runner, so macOS was not tested. No test of it failed.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$verdict" = incomplete ]; then
+            echo "no macOS runner: no issue is opened, commented on or closed."
+            exit 0
+          fi
           title="Nightly red on $BRANCH"
           open=$(gh issue list --label nightly-red --state open --limit 200 --json number,title |
             jq -r --arg title "$title" '[.[] | select(.title == $title)][0].number // empty')
-          if [ "$PLATFORM" = success ] && [ "$EXPLORE" = success ] && [ "$MUTATION" = success ]; then
+          if [ "$verdict" = green ]; then
             if [ -z "$open" ]; then
               echo "Green, and no open issue: $title"
               exit 0
@@ -281,10 +484,17 @@ jobs:
             exit 0
           fi
           gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+          # A failed macOS run's job, whose steps say what failed.
+          if [ "$MACOS_OUTCOME" = failed ]; then
+            gh api "repos/$GH_REPO/actions/runs/$MACOS_RUN/jobs" >> "$RUNNER_TEMP/jobs.json"
+          fi
           body="$RUNNER_TEMP/nightly-red.md"
           full="$RUNNER_TEMP/nightly-red-full.md"
           {
             echo "Nightly run $RUN_URL is red on $BRANCH."
+            if [ "$MACOS_OUTCOME" = no-runner ]; then
+              printf '\nAlso, no macOS runner: macOS was not tested.\n'
+            fi
             # The red jobs, each with the steps that failed in it.
             jq -rs '[.[].jobs[]? | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped")]
               | if length == 0 then "\nNo job concluded red: see the run'"'"'s log." else .[] |
